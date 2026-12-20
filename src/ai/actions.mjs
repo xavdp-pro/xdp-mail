@@ -69,3 +69,44 @@ export function changesActions(source, output) {
       [before,after].every(list=>list.includes('receive') && list.includes('pay'))) return false;
   return before.join(',') !== after.join(',');
 }
+
+// Replies may add greetings and turn an instruction into a sentence. Compare
+// only explicit decisions, without treating every instruction verb as draft text.
+const decisions=new Map();
+for(const [kind,words] of Object.entries({
+  accept:'accept accepts accepted accepting acceptance approve approves approved approval agree agreed accepter accepte acceptez acceptons accepté acceptée acceptation approuver approuve approuvons approuvé accepterai aceptar acepto acepta aceptamos aceptado aceptada apruebo aprobar aprobado',
+  decline:'decline declines declined declining reject rejects rejected rejection refuse refuses refused refusal refuser refus refusons refusez refusé refusée décliner décline déclinons rejeter rejette rejet rejetons rechazar rechazo rechaza rechazamos rechazado rechazada declinar declino declinamos',
+  hold:'hold holding suspend suspends suspending pause pausing suspendre suspende suspendez suspendons suspension bloquer bloque bloquez geler gèle gelez suspender suspenda suspendan suspenderlo retener retenga aplazar aplace pausar',
+  held:'held suspended paused suspendu suspendue bloqué bloquée gelé gelée suspendido suspendida retenido retenida aplazado aplazada pausado pausada',
+  release:'release released resume resumed débloquer débloque débloquez débloqué reprendre reprenez reanudar reanude liberar libere liberado'
+})) {
+  for(const word of words.split(' '))decisions.set(word,kind);
+}
+
+function decisionSequence(text) {
+  const hasPayment=actionSequence(text).includes('pay');
+  const words=text.match(/[\p{L}\p{M}]+/gu) || [];
+  const sequence=[];
+  for(const word of words){
+    const kind=decisions.get(word);
+    if(!kind || (kind!=='accept' && kind!=='decline' && !hasPayment))continue;
+    if(sequence.at(-1)!==kind)sequence.push(kind);
+  }
+  return sequence.join(',');
+}
+
+export function changesDecision(source,output) {
+  const before=decisionSequence(source);
+  if(before!==decisionSequence(output))return true;
+  if(!before)return false;
+  // Do not turn a decision into an unsolicited question or invite negotiation.
+  const asks=/(?<!\p{L})(?:ask|asking|demander|demande|pregunta|preguntar|pedir|pide)(?!\p{L})/u;
+  if(output.includes('?') && !source.includes('?') && !asks.test(source))return true;
+  const alreadyAsked=/(?<!\p{L})(?:asked|ai demandé|avons demandé|he pedido|he solicitado|pedí|solicité)(?!\p{L})/u;
+  if(asks.test(source) && !alreadyAsked.test(source) && alreadyAsked.test(output))return true;
+  const inability=/(?<!\p{L})(?:unable|impossible|incapable|imposible|incapaz|impossibilité)(?!\p{L})/u;
+  if(inability.test(source)!==inability.test(output))return true;
+  // "Please put it on hold" is not evidence that the payment was stopped.
+  const completed=/(?:\b(?:have|has|already|we've|i've) (?:already )?(?:put|placed)\b.{0,80}\bon hold\b|\b(?:is|was|now) (?:now )?on hold\b)/u;
+  return before.split(',').includes('hold') && completed.test(source)!==completed.test(output);
+}

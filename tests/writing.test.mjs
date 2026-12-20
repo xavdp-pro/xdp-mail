@@ -116,3 +116,47 @@ test('accept inflections, common alternatives, passive receipts and reply instru
   ])assert.equal(reviewedSuggestion(input,output),output);
   assert.equal(reviewedSuggestion('Ask if Monday works','Does Monday suit you?',{reply:true}),'Does Monday suit you?');
 });
+
+test('retain refusals, acceptances and payment holds in generated replies',()=>{
+  for(const [input,output] of [
+    ["Ask Dana to hold the payment.","I've asked Dana to hold the payment."],
+    ["Demander de suspendre le paiement.","J’ai demandé de suspendre le paiement."],
+    ["Pedir que suspenda el pago.","He pedido que suspenda el pago."],
+    ["Decline the quote.","I decline the quote. Can we negotiate?"],
+    ["Refuser le devis.","Je refuse le devis. Quel est votre dernier prix ?"],
+    ["Aceptar el presupuesto.","¿Acepto el presupuesto?"],
+    ["Accept the quote.","I am unable to accept the quote."],
+    ["Accepter le devis.","Il est impossible d’accepter le devis."],
+    ["Aceptar el presupuesto.","Me resulta imposible aceptar el presupuesto."],
+    ["Refuser le devis de 450 EUR.","J’accepte le devis de 450 EUR."],
+    ["Politely decline the quote for 450 EUR.","I approve the quote for 450 EUR."],
+    ["Rechazar el presupuesto de 450 EUR.","Acepto el presupuesto de 450 EUR."],
+    ["Accepter le devis de 450 EUR.","Je refuse le devis de 450 EUR."],
+    ["Accept the quote for 450 EUR.","I decline the quote for 450 EUR."],
+    ["Aceptar el presupuesto de 450 EUR.","Rechazo el presupuesto de 450 EUR."],
+    ["Demander de suspendre le paiement de 45 EUR.","Merci de procéder au paiement de 45 EUR."],
+    ["Ask Dana to hold the payment of 45 EUR.","Please proceed with the payment of 45 EUR."],
+    ["Pedir que suspenda el pago de 45 EUR.","Proceda con el pago de 45 EUR."],
+    ["Je vous remercie pour le devis.","Je vous remercie et j’accepte le devis."],
+    ["Thank them for the quote.","Thanks for the quote. I accept it."],
+    ["Dar las gracias por el presupuesto.","Gracias, acepto el presupuesto."],
+    ["Demander de suspendre le paiement de 45 EUR.","Le paiement de 45 EUR a été suspendu."],
+    ["Ask Dana to hold the payment of 45 EUR.","I have put the payment of 45 EUR on hold."],
+    ["Pedir que suspenda el pago de 45 EUR.","He suspendido el pago de 45 EUR."]
+  ]) {
+    for(const reply of [true,false]) assert.throws(()=>reviewedSuggestion(input,output,{reply}),undefined,input);
+  }
+  for(const [input,output] of [
+    ["Ask whether Dana accepts the quote.","Dana, do you accept the quote?"],
+    ["Refuser le devis de 450 EUR.","Je refuse le devis de 450 EUR."],
+    ["Decline the quote for 450 EUR.","I decline the quote for 450 EUR."],
+    ["Aceptar el presupuesto de 450 EUR.","Acepto el presupuesto de 450 EUR."],
+    ["Suspendre le paiement.","Merci de suspendre le paiement."],
+    ["Ask Dana to hold the payment.","Dana, please put the payment on hold."],
+    ["Pedir que suspenda el pago.","Por favor, suspenda el pago."],
+    ["Please hold a meeting.","Could you host a meeting?"],
+    ["See https://example.test/approve","Visit https://example.test/approve"]
+  ]) {
+    assert.equal(reviewedSuggestion(input,output,{reply:true}),output);
+  }
+});

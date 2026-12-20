@@ -1,4 +1,4 @@
-import {changesActions} from './actions.mjs';
+import {changesActions,changesDecision} from './actions.mjs';
 import {tr} from '../locale.js';
 
 // Reject explicit commitments even if a later sentence still hedges the claim.
@@ -82,6 +82,9 @@ export function reviewedSuggestion(source, generated, {reply=false}={}) {
   }
   if (!reply && questionCount(source)>questionCount(text)) {
     throw new Error(tr("La proposition supprime une question. Texte conservé."));
+  }
+  if (changesDecision(normalize(source).replace(details,' '),normalize(text).replace(details,' '))) {
+    throw new Error(tr("La proposition change une décision ou le statut d’un paiement. Texte conservé."));
   }
   if (!reply && changesActions(normalize(source).replace(details,' '),normalize(text).replace(details,' '))) {
     throw new Error(tr("La reformulation risque de modifier une action. Texte conservé."));

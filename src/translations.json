@@ -2318,5 +2318,9 @@
   "Les citations et la signature sont exclues. Pour une réponse ou un transfert, l’objet est aussi exclu.": [
     "Quotes and the signature are excluded. The subject is also excluded for replies and forwards.",
     "Se excluyen las citas y la firma. En respuestas y reenvíos también se excluye el asunto."
+  ],
+  "La proposition change une décision ou le statut d’un paiement. Texte conservé.": [
+    "The suggestion changes a decision or payment status. Your text was kept.",
+    "La propuesta cambia una decisión o el estado de un pago. Se conservó tu texto."
   ]
 }

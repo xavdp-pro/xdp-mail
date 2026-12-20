@@ -85,3 +85,9 @@ Use two synthetic mailboxes. Leave the delivery bridge disconnected.
 These changes are on the development branch. On 1.1.0, select the sender before filling in a message. Recheck all recipients, including Bcc, the subject and attachments whenever changing the sender.
 
 Save a template from a synthetic reply with a distinct subject, marked signature and quoted text. The template must contain only the intended reusable body, with no inherited subject, signature or blockquote. The original draft must retain those elements. Manually pasted excerpts without markup still need review. The update does not edit previously stored templates.
+
+## Reply decisions
+
+Use synthetic instructions such as “Decline the quote for 450 EUR”, “Demander de suspendre le paiement de 45 EUR” and “Aceptar el presupuesto de 450 EUR”. Check that the draft does not claim a request was already made, change the decision, or offer to negotiate without being asked. Compare the original instruction and preview before opening the draft. The review step remains mandatory.
+
+The local guard compares selected decision words and payment states. It can miss role reversals or additions. It may also block valid synonyms or polite negative constructions. If it blocks the result, the instruction remains editable. No recipient is contacted. This check is separate from the spelling and grammar path.
