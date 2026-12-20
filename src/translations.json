@@ -2606,5 +2606,37 @@
   "Aperçu du message": [
     "Message preview",
     "Vista previa del mensaje"
+  ],
+  "Dictée hors ligne": [
+    "Offline dictation",
+    "Dictado sin conexión"
+  ],
+  "Ouverture du micro…": [
+    "Starting microphone…",
+    "Activando el micrófono…"
+  ],
+  "Je vous écoute…": [
+    "Listening…",
+    "Escuchando…"
+  ],
+  "Transcription…": [
+    "Transcribing…",
+    "Transcribiendo…"
+  ],
+  "Reprise du micro…": [
+    "Resuming microphone…",
+    "Reanudando el micrófono…"
+  ],
+  "Annuler la dictée": [
+    "Cancel dictation",
+    "Cancelar dictado"
+  ],
+  "Touchez le micro pour commencer, puis arrêtez pour relire.": [
+    "Tap the mic to start, then stop to review.",
+    "Toca el micrófono para empezar y detén el dictado para revisar."
+  ],
+  "Raccourcissez la consigne à 600 caractères avant de continuer.": [
+    "Shorten the instruction to 600 characters before continuing.",
+    "Acorta la instrucción a 600 caracteres antes de continuar."
   ]
 }

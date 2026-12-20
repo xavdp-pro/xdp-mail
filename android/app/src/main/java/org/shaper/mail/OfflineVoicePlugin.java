@@ -32,7 +32,60 @@ public class OfflineVoicePlugin extends Plugin {
         downloader = null;
     };
     private final Runnable probeTimeout = () -> completeProbe("unknown", null);
+    private final StringBuilder transcript = new StringBuilder();
+    private String partial = "";
+    private boolean continuous, ending;
+    private long turn;
     private final Runnable listenTimeout = () -> finish(null, "Dictée non reconnue");
+    private final Runnable endTimeout = () -> completeTurn(partial);
+
+    private void progress(String phase) {
+        if (!continuous || pending == null) return;
+        JSObject event = new JSObject();
+        event.put("session", pending.getString("session", ""));
+        event.put("phase", phase);
+        event.put("text", transcript.toString());
+        event.put("partial", partial);
+        notifyListeners("dictation", event);
+    }
+
+    private void completeTurn(String words) {
+        if (pending == null) return;
+        if (words != null && !words.trim().isEmpty()) {
+            if (transcript.length() > 0) transcript.append(' ');
+            transcript.append(words.trim());
+        }
+        partial = "";
+        if (!continuous || ending) {
+            finish(transcript.length() == 0 ? null : transcript.toString(), "Dictée non reconnue");
+            return;
+        }
+        // Android ends one recognition request at a silence. Keep the same
+        // foreground session, invalidating callbacks from the finished turn.
+        long next = ++turn;
+        PluginCall owner = pending;
+        closeRecorder();
+        progress("restarting");
+        main.postDelayed(() -> {
+            if (turn == next && pending == owner && resumed && !destroyed) startVoice(owner);
+        }, 220);
+    }
+
+    @PluginMethod public void endDictation(PluginCall call) {
+        main.post(() -> {
+            if (continuous && pending != null && !ending
+                    && call.getString("session", "").equals(pending.getString("session", ""))) {
+                ending = true;
+                if (recognizer == null) completeTurn(null);
+                else {
+                    main.postDelayed(endTimeout, 2500);
+                    try { recognizer.stopListening(); }
+                    catch (RuntimeException e) { completeTurn(partial); }
+                }
+            }
+            call.resolve();
+        });
+    }
 
     boolean available() { return available(getContext()); }
 
@@ -140,6 +193,7 @@ public class OfflineVoicePlugin extends Plugin {
                 return;
             }
             pending = call;
+            continuous = call.getBoolean("continuous", false);
             try {
                 awaitingPermission = getPermissionState("microphone") != PermissionState.GRANTED;
                 if (awaitingPermission) requestPermissionForAlias("microphone", call, "startVoice");
@@ -168,32 +222,41 @@ public class OfflineVoicePlugin extends Plugin {
                 String tag = VoiceLanguage.preferred(lang);
                 if (installedTag != null && (installedTag.equals(lang) || installedTag.startsWith(lang + "-")))
                     tag = installedTag;
-                main.postDelayed(listenTimeout, 30000);
-                openRecorder(request(tag), new RecognitionListener() {
+                if (!continuous) main.postDelayed(listenTimeout, 30000);
+                long id = ++turn;
+                Intent intent = request(tag).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, continuous);
+                openRecorder(intent, new RecognitionListener() {
+                    private boolean current() { return pending == call && turn == id; }
                     public void onResults(Bundle b) {
-                        if (pending != call) return;
+                        if (!current()) return;
                         java.util.List<String> values = b == null ? null : b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                         String text = values == null || values.isEmpty() ? null : values.get(0);
-                        finish(text == null || text.trim().isEmpty() ? null : text, "Dictée non reconnue");
+                        completeTurn(text == null || text.trim().isEmpty() ? partial : text);
                     }
                     public void onError(int code) {
-                        if (pending != call) return;
+                        if (!current()) return;
                         switch (code) {
                             case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
                                 finish(null, "Microphone non autorisé"); break;
                             case SpeechRecognizer.ERROR_NO_MATCH:
                             case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
-                                finish(null, "Dictée non reconnue"); break;
+                                completeTurn(ending ? partial : null); break;
                             case SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE:
                                 finish(null, "Pack vocal hors ligne manquant."); break;
                             default:
                                 finish(null, "Dictée indisponible. Vérifiez la langue hors connexion ou saisissez votre demande.");
                         }
                     }
-                    public void onReadyForSpeech(Bundle b) {}
-                    public void onPartialResults(Bundle b) {}
-                    public void onBeginningOfSpeech() {}
-                    public void onEndOfSpeech() {}
+                    public void onReadyForSpeech(Bundle b) { if (current()) progress("ready"); }
+                    public void onPartialResults(Bundle b) {
+                        if (!current() || !continuous || b == null) return;
+                        java.util.List<String> values = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                        if (values == null || values.isEmpty() || values.get(0) == null) return;
+                        partial = values.get(0);
+                        progress("speaking");
+                    }
+                    public void onBeginningOfSpeech() { if (current()) progress("speaking"); }
+                    public void onEndOfSpeech() { if (current()) progress("processing"); }
                     public void onRmsChanged(float v) {}
                     public void onBufferReceived(byte[] bytes) {}
                     public void onEvent(int e,Bundle b) {}
@@ -220,6 +283,11 @@ public class OfflineVoicePlugin extends Plugin {
     private void finish(String text,String error) {
         PluginCall call = pending;
         pending = null;
+        turn++;
+        main.removeCallbacks(endTimeout);
+        continuous = ending = false;
+        partial = "";
+        transcript.setLength(0);
         awaitingPermission = false;
         permissionReturned = false;
         main.removeCallbacks(listenTimeout);
