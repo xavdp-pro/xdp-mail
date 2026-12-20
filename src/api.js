@@ -35,6 +35,19 @@ const store = {
   },
 };
 
+// Never replace an unreadable collection with an empty one during a write.
+function storedMessages(key) {
+  const raw=localStorage.getItem('sm:'+key);
+  const list=key==='templates';
+  if(raw===null) return list ? [] : {};
+  const value=JSON.parse(raw);
+  if(!value || typeof value!=='object' || Array.isArray(value)!==list)
+    throw new Error(tr("Stockage local illisible."));
+  if(list && value.some(item=>!item || typeof item!=='object' || Array.isArray(item)))
+    throw new Error(tr("Stockage local illisible."));
+  return value;
+}
+
 function tagsFor(messageId) {
   const links = store.get('msgTags', {});
   const all = store.get('tags', []);
@@ -164,13 +177,15 @@ async function route(method, path, body) {
     store.set('tags', store.get('tags', []).filter((t) => t.id !== m[1]));
     return {};
   }
-  if (p === '/mail/templates' && method === 'GET') return { templates: store.get('templates', []) };
+  if (p === '/mail/templates' && method === 'GET') return { templates: storedMessages('templates') };
   if (p === '/mail/templates' && method === 'POST') {
-    const list = store.get('templates', []);
+    const list = storedMessages('templates');
     const bodyHtml = body.body_html ?? body.html ?? '';
     const existingIdx = body.id ? list.findIndex((t) => t.id === body.id) : -1;
     const tpl = {
       id: existingIdx >= 0 ? body.id : `tpl-${Date.now().toString(36)}`,
+      // Older templates did not record provenance. Require review when in doubt.
+      assisted: body.assisted !== false || (existingIdx >= 0 && list[existingIdx].assisted !== false),
       name: body.name || tr("Modèle"),
       subject: body.subject || '',
       body_html: bodyHtml,
@@ -181,7 +196,7 @@ async function route(method, path, body) {
     return { template: tpl };
   }
   if ((m = p.match(/^\/mail\/templates\/([^/]+)$/)) && method === 'DELETE') {
-    store.set('templates', store.get('templates', []).filter((t) => t.id !== decodeURIComponent(m[1])));
+    store.set('templates', storedMessages('templates').filter((t) => t.id !== decodeURIComponent(m[1])));
     return {};
   }
   if (p === '/mail/trusted-senders' && method === 'GET') return { senders: store.get('trusted', []) };
@@ -200,8 +215,12 @@ async function route(method, path, body) {
   }
   if ((m = p.match(/^\/mail\/drafts\/([^/]+)$/))) {
     const key = decodeURIComponent(m[1]);
-    const drafts = store.get('drafts', {});
-    if (method === 'GET') return { draft: drafts[key] || null };
+    const drafts = storedMessages('drafts');
+    const saved=drafts[key];
+    if(Object.hasOwn(drafts,key) && (!saved || typeof saved!=='object' || Array.isArray(saved)
+      || (saved.body_html!=null && typeof saved.body_html!=='string')))
+      throw new Error(tr("Stockage local illisible."));
+    if (method === 'GET') return { draft: saved || null };
     if (method === 'DELETE') {
       delete drafts[key];
       store.set('drafts', drafts);
@@ -209,6 +228,7 @@ async function route(method, path, body) {
     }
     drafts[key] = {
       ...body,
+      assisted: body.assisted !== false,
       to_addr: body.to_addr ?? body.to ?? '',
       cc_addr: body.cc_addr ?? body.cc ?? '',
       bcc_addr: body.bcc_addr ?? body.bcc ?? '',

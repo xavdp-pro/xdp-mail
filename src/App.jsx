@@ -600,9 +600,11 @@ export default function App() {
   }, []);
 
   // Android hardware / gesture Back button handler
+  const composerBack=useRef(null);
   const backStateRef = useRef({});
   backStateRef.current = {
     composeCtx,
+    replyRequest,
     briefing,
     showSettingsModal,
     showAccountsModal,
@@ -614,7 +616,9 @@ export default function App() {
     CapApp.addListener('backButton', () => {
       const s = backStateRef.current;
       if (s.composeCtx) {
-        setComposeCtx(null);
+        composerBack.current?.back();
+      } else if (s.replyRequest) {
+        setReplyRequest(null);
       } else if (s.briefing) {
         setBriefing(null);
       } else if (s.showSettingsModal) {
@@ -1012,6 +1016,7 @@ export default function App() {
 
       {composeCtx && (
         <MailCompose
+          backRef={composerBack}
           context={composeCtx}
           mailboxes={mailboxes}
           activeMailbox={activeMailbox}

@@ -69,30 +69,39 @@ function fileToBase64Attachment(file) {
   });
 }
 
-export default function MailCompose({ context, mailboxes = [], activeMailbox, aiSettings, onClose, onSent, notify }) {
+export default function MailCompose({ backRef, context, mailboxes = [], activeMailbox, aiSettings, onClose, onSent, notify }) {
   const orig = context?.message || null;
   const mode = context?.type || 'new';
   const [fromMailbox, setFromMailbox] = useState(context?.mailbox || activeMailbox || mailboxes[0]?.email || '');
-  const draftKey = orig ? `${fromMailbox}-${mode}-${orig.folder || 'INBOX'}-${orig.uid}` : `${fromMailbox}-new-compose`;
-  const [to, setTo] = useState(() => {
+  const sourceMailbox=useRef(fromMailbox);
+  const baseKey = orig ? `${fromMailbox}-${mode}-${orig.folder || 'INBOX'}-${orig.uid}` : `${fromMailbox}-new-compose`;
+  // UIDs are only unique within a source account and folder.
+  const draftKey=orig && fromMailbox!==sourceMailbox.current
+    ? JSON.stringify([baseKey,sourceMailbox.current]) : baseKey;
+  function initialTo() {
     if (mode === 'reply' || mode === 'replyAll') return orig?.from_address || '';
     return '';
-  });
-  const [cc, setCc] = useState(() => {
+  }
+  const [to,setTo]=useState(initialTo);
+  function initialCc() {
     if (mode !== 'replyAll' || !orig) return '';
     const all = [...(orig.to || []), ...(orig.cc || [])]
       .map((a) => a.address)
       .filter((a) => a && a.toLowerCase() !== (fromMailbox || '').toLowerCase() && a.toLowerCase() !== (orig.from_address || '').toLowerCase());
     return [...new Set(all)].join(', ');
-  });
+  }
+  const [cc,setCc]=useState(initialCc);
   const [bcc, setBcc] = useState('');
   const [showCcBcc, setShowCcBcc] = useState(Boolean(cc));
-  const [subject, setSubject] = useState(() => {
+  function initialSubject() {
     if (!orig) return '';
     const base = orig.subject || '';
     if (mode === 'forward') return /^fwd\s*:/i.test(base) ? base : `Fwd: ${base}`;
     return /^re\s*:/i.test(base) ? base : `Re: ${base}`;
-  });
+  }
+  const [subject,setSubject]=useState(initialSubject);
+  const filesByDraft=useRef(new Map());
+  const contactSearch=useRef(0);
   const [attachments, setAttachments] = useState([]);
   const [pendingFiles, setPendingFiles] = useState(0);
   const [templates, setTemplates] = useState([]);
@@ -126,7 +135,11 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
   const [review, setReview] = useState(null);
   const [assisted, setAssisted] = useState(Boolean(context?.aiDraftHtml));
   const [readyKey, setReadyKey] = useState(null);
-  const loading = readyKey !== draftKey;
+  const [loadError,setLoadError]=useState(false);
+  const [retryRead,setRetryRead]=useState(0);
+  const loading = readyKey !== draftKey || loadError;
+  const [saveError,setSaveError]=useState(false);
+  const [discardOpen,setDiscardOpen]=useState(false);
   const [showTplModal, setShowTplModal] = useState(false);
 
   const editorRef = useRef(null);
@@ -159,9 +172,15 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
     const cleanup = () => { disposed = true; clearTimeout(focusTimer); };
     setReview(null);
     setDictation(null);
-    if (context?.aiDraftHtml && editorRef.current) {
+    setSaveError(false);
+    setLoadError(false);
+    setDiscardOpen(false);
+    setAttachments(filesByDraft.current.get(draftKey) || []);
+    setContacts([]);
+    contactSearch.current++;
+    if (context?.aiDraftHtml && editorRef.current && readyKey===null && !retryRead) {
       setReadyKey(draftKey);
-      if (readyKey !== null) return cleanup;
+      setAssisted(true);
       editorRef.current.innerHTML = `${sanitizeRichHtml(context.aiDraftHtml, { allowStyle: false })}${sig}${quote}`;
       apiFetch('/mail/templates').then((r) => setTemplates(r.templates || [])).catch(() => {});
       if (mode === 'reply' || mode === 'replyAll') focusTimer = setTimeout(focusEditorStart, 120);
@@ -172,18 +191,15 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
     apiFetch(`/mail/drafts/${encodeURIComponent(draftKey)}`)
       .then((res) => {
         if (disposed) return;
-        setAssisted(Boolean(res.draft?.assisted));
-        if (res.draft && (res.draft.body_html || res.draft.to_addr || res.draft.subject)) {
-          if (res.draft.to_addr) setTo(res.draft.to_addr);
-          if (res.draft.cc_addr) {
-            setCc(res.draft.cc_addr);
-            setShowCcBcc(true);
-          }
-          if (res.draft.bcc_addr) {
-            setBcc(res.draft.bcc_addr);
-            setShowCcBcc(true);
-          }
-          if (res.draft.subject) setSubject(res.draft.subject);
+        setAssisted(Boolean(res.draft && res.draft.assisted!==false));
+        const saved=res.draft;
+        const nextCc=saved?.cc_addr ?? initialCc();
+        setTo(saved?.to_addr ?? initialTo());
+        setCc(nextCc);
+        setBcc(saved?.bcc_addr ?? '');
+        setShowCcBcc(Boolean(nextCc || saved?.bcc_addr));
+        setSubject(saved?.subject ?? initialSubject());
+        if (saved?.body_html!=null) {
           if (editorRef.current) editorRef.current.innerHTML = sanitizeRichHtml(res.draft.body_html, { allowStyle: true });
         } else if (editorRef.current) {
           editorRef.current.innerHTML = `<p><br/></p>${sig}${quote}`;
@@ -192,33 +208,28 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
       })
       .catch(() => {
         if (disposed) return;
-        if (editorRef.current) editorRef.current.innerHTML = `<p><br/></p>${sig}${quote}`;
-        if (mode === 'reply' || mode === 'replyAll') focusTimer = setTimeout(focusEditorStart, 120);
+        // A temporary read error must not cause a blank draft to overwrite the saved one.
+        setLoadError(true);
       }).finally(() => { if (!disposed) setReadyKey(draftKey); });
 
     apiFetch('/mail/templates')
       .then((r) => setTemplates(r.templates || []))
       .catch(() => {});
     return cleanup;
-  }, [draftKey]);
+  }, [draftKey,retryRead]);
 
-  // Switch signature cleanly when changing sender mailbox
-  function handleMailboxChange(nextEmail) {
-    if (loading || review || rewriting || sendingRef.current) return;
+  // Attachments stay in memory and belong only to the draft that selected them.
+  async function handleMailboxChange(nextEmail) {
+    if (loading || review || rewriting || pendingFiles || sendingRef.current) return;
+    if (nextEmail===fromMailbox || !(await scheduleDraftSave())) return;
+    filesByDraft.current.set(draftKey,attachments);
     setFromMailbox(nextEmail);
-    const box = mailboxes.find((m) => m.email === nextEmail);
-    if (editorRef.current && box) {
-      const existingSig = editorRef.current.querySelector('[data-gbs-sig="1"]');
-      if (existingSig) {
-        existingSig.innerHTML = sanitizeRichHtml(box.signature_html || '', { allowStyle: true });
-      }
-    }
   }
 
   function scheduleDraftSave(markAssisted = false) {
     if (loading || sendingRef.current || review) return;
     const html = editorRef.current?.innerHTML || '';
-    apiFetch(`/mail/drafts/${encodeURIComponent(draftKey)}`, {
+    return apiFetch(`/mail/drafts/${encodeURIComponent(draftKey)}`, {
       method: 'PUT',
       body: JSON.stringify({
         assisted: assisted || markAssisted === true,
@@ -231,15 +242,41 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
         inReplyTo: orig?.messageId || '',
         references: orig?.references ? `${orig.references} ${orig.messageId || ''}`.trim() : (orig?.messageId || ''),
       }),
-    }).catch(() => {});
+    }).then(()=>{
+      setSaveError(false);
+      return true;
+    },()=>{
+      setSaveError(true);
+      return false;
+    });
   }
 
+  async function closeDraft() {
+    if (pendingFiles || rewriting || sendingRef.current || loading) return;
+    if (await scheduleDraftSave()) onClose();
+  }
+
+  React.useImperativeHandle(backRef,()=>({
+    back(){
+      if (loadError) return onClose();
+      if (discardOpen) return setDiscardOpen(false);
+      if (showTplModal) return setShowTplModal(false);
+      if (dictation) return setDictation(null);
+      if (proposal) return setProposal(null);
+      if (review) return setReview(null);
+      if (showAiMenu) return setShowAiMenu(false);
+      if (showTemplates) return setShowTemplates(false);
+      return closeDraft();
+    }
+  }));
+
   async function handleToSearch(val) {
+    const request=++contactSearch.current;
     setTo(val);
     const lastToken = val.split(',').pop().trim();
     if (lastToken.length >= 2) {
       const res = await apiFetch(`/mail/contacts?q=${encodeURIComponent(lastToken)}`).catch(() => ({ contacts: [] }));
-      setContacts(res.contacts || []);
+      if(request===contactSearch.current) setContacts(res.contacts || []);
     } else {
       setContacts([]);
     }
@@ -251,7 +288,7 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
   }
 
   function applyTemplate(tpl) {
-    if (tpl.assisted) setAssisted(true);
+    if (tpl.assisted!==false) setAssisted(true);
     if (tpl.subject && !subject) setSubject(tpl.subject);
     if (editorRef.current) {
       const safeTpl = sanitizeRichHtml(tpl.body_html || '', { allowStyle: true });
@@ -302,7 +339,7 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
 
   function handleSend(e) {
     e.preventDefault();
-    if (loading || pendingFiles || sendingRef.current || review || rewriting || proposal || dictation || showTplModal) return;
+    if (loading || pendingFiles || sendingRef.current || review || rewriting || proposal || dictation || discardOpen || showTplModal) return;
     if (!to.trim()) {
       notify?.(tr("Veuillez renseigner au moins un destinataire"), 'error');
       return;
@@ -417,7 +454,7 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
       <form
         onSubmit={handleSend}
         onBlur={() => scheduleDraftSave()}
-        inert={Boolean(review || proposal || dictation || sending || loading)}
+        inert={Boolean(review || proposal || dictation || discardOpen || sending || loading)}
         className={`flex flex-col bg-white overflow-hidden transition-all w-full h-full sm:rounded-2xl sm:shadow-2xl sm:border sm:border-slate-200 ${
           maximized ? 'sm:h-[94vh]' : 'sm:max-w-3xl sm:h-[82vh]'
         }`}
@@ -427,10 +464,8 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
           <div className="flex items-center gap-1 min-w-0">
             <button
               type="button"
-              onClick={() => {
-                scheduleDraftSave();
-                onClose();
-              }}
+              disabled={Boolean(pendingFiles || rewriting)}
+              onClick={closeDraft}
               aria-label={tr("Fermer et enregistrer le brouillon")}
               className="h-11 w-11 inline-flex items-center justify-center rounded-xl hover:bg-slate-800 text-slate-200 shrink-0 cursor-pointer"
             >
@@ -469,7 +504,7 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
             </button>
             <button
               type="submit"
-              disabled={Boolean(sending || loading || pendingFiles || rewriting || proposal || dictation || review || showTplModal)}
+              disabled={Boolean(sending || loading || pendingFiles || rewriting || proposal || dictation || discardOpen || review || showTplModal)}
               data-testid="compose-send-btn"
               className="inline-flex items-center gap-1.5 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3.5 text-sm font-semibold text-white shadow-sm disabled:opacity-50 cursor-pointer"
             >
@@ -478,6 +513,16 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
             </button>
           </div>
         </div>
+
+        {saveError && (
+          <div role="alert" data-testid="draft-save-error" className="shrink-0 px-3 py-2 bg-amber-50 text-amber-950 text-sm">
+            <p>{tr("Brouillon non enregistré. Vérifiez le stockage ou copiez votre texte avant de fermer.")}</p>
+            <div className="flex flex-wrap gap-4 font-semibold">
+              <button type="button" className="min-h-11" onClick={()=>scheduleDraftSave()}>{tr("Réessayer")}</button>
+              <button type="button" className="min-h-11 text-red-800" onClick={()=>setDiscardOpen(true)}>{tr("Fermer sans enregistrer")}</button>
+            </div>
+          </div>
+        )}
 
         {/* Compact collapsible envelope header on mobile */}
         {!headersExpanded ? (
@@ -847,13 +892,30 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
       )}
 
       <UiDialogModal
+        open={loadError}
+        title={tr("Stockage local illisible.")}
+        message={tr("Impossible de charger ce brouillon. Le texte enregistré reste intact.")}
+        confirmLabel={tr("Réessayer")}
+        onConfirm={()=>{setReadyKey(null);setLoadError(false);setRetryRead(n=>n+1);}}
+        onCancel={()=>onClose()}
+      />
+      <UiDialogModal
+        open={discardOpen}
+        danger
+        title={tr("Fermer sans enregistrer")}
+        message={tr("Les modifications non enregistrées seront perdues.")}
+        confirmLabel={tr("Fermer sans enregistrer")}
+        onConfirm={()=>onClose()}
+        onCancel={()=>setDiscardOpen(false)}
+      />
+      <UiDialogModal
         open={showTplModal}
         mode="prompt"
         title={tr("Enregistrer comme modèle")}
         message={tr("Choisis le nom de ce modèle de réponse (enregistré localement).")}
         placeholder={tr("Ex : Réponse client / Devis...")}
         confirmLabel={tr("Enregistrer")}
-        onConfirm={(name) => saveCurrentAsTemplate(name)}
+        onConfirm={(name) => saveCurrentAsTemplate(name).catch(()=>notify?.(tr("Impossible d’enregistrer le modèle sur cet appareil."),'error'))}
         onCancel={() => setShowTplModal(false)}
       />
     </div>

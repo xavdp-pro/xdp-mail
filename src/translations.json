@@ -2286,5 +2286,33 @@
   "Ajouter au brouillon": [
     "Add to draft",
     "Añadir al borrador"
+  ],
+  "Stockage local illisible.": [
+    "Cannot read local storage.",
+    "No se puede leer el almacenamiento local."
+  ],
+  "Brouillon non enregistré. Vérifiez le stockage ou copiez votre texte avant de fermer.": [
+    "Draft not saved. Check storage or copy your text before closing.",
+    "No se ha guardado el borrador. Revisa el almacenamiento o copia el texto antes de cerrar."
+  ],
+  "Fermer sans enregistrer": [
+    "Close without saving",
+    "Cerrar sin guardar"
+  ],
+  "Les modifications non enregistrées seront perdues.": [
+    "Unsaved changes will be lost.",
+    "Se perderán los cambios sin guardar."
+  ],
+  "Impossible d’enregistrer le modèle sur cet appareil.": [
+    "Could not save this template on the device.",
+    "No se pudo guardar la plantilla en este dispositivo."
+  ],
+  "Réessayer": [
+    "Retry",
+    "Reintentar"
+  ],
+  "Impossible de charger ce brouillon. Le texte enregistré reste intact.": [
+    "Could not load this draft. The saved text is unchanged.",
+    "No se pudo cargar el borrador. El texto guardado sigue intacto."
   ]
 }
