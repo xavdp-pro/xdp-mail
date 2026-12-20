@@ -125,7 +125,7 @@ export default function SettingsModal({
         refreshModels();
       } else if (ev.status === 'error') {
         setProgress(null);
-        notify?.(ev.error || tr("Échec du téléchargement du modèle"), 'error');
+        // The rejected download promise reports the error once.
         refreshModels();
       }
     }).then((h) => { if (disposed) h?.remove?.(); else sub = h; });
@@ -138,12 +138,13 @@ export default function SettingsModal({
     if (!model) return;
     setPendingDownloadModel(null);
     const allowCellular = forceAllowCellular || Boolean(ai.allowCellularDownload) || modelStatus.networkType === 'cellular';
+    const {partialBytes = 0, expectedBytes} = modelStatus.models[model.id];
     setProgress({
       modelId: model.id,
       status: 'downloading',
-      bytesDownloaded: 0,
-      totalBytes: modelStatus.models[model.id].expectedBytes,
-      percent: 0,
+      bytesDownloaded: partialBytes,
+      totalBytes: expectedBytes,
+      percent: Math.min(99, Math.floor(100 * partialBytes / expectedBytes)),
       speedBps: 0,
     });
     try {
@@ -155,7 +156,7 @@ export default function SettingsModal({
       if (String(err?.message || '').includes('CELLULAR_BLOCKED')) {
         notify?.(tr("Téléchargement bloqué en données mobiles — activez l’option 4G/5G ci-dessous."), 'error');
       } else {
-        notify?.(err?.message || tr("Téléchargement impossible"), 'error');
+        if (err?.message !== "Téléchargement annulé") notify?.(tr(err?.message || "Téléchargement impossible"), 'error');
       }
     }
   }
@@ -165,7 +166,8 @@ export default function SettingsModal({
     if (!model) return;
     setPendingDeleteModel(null);
     try {
-      await deleteLocalModel(model.id);
+      const deleted = await deleteLocalModel(model.id);
+      if (!deleted?.ok) throw new Error(tr("Suppression impossible"));
       notify?.(tr("Modèle {} supprimé", model.label));
       await refreshModels();
     } catch (err) {
@@ -306,7 +308,7 @@ export default function SettingsModal({
                       </span>
                     )}
                     {modelStatus.freeBytes > 0 && (
-                      <span>{formatBytes(modelStatus.freeBytes)} libres</span>
+                      <span>{tr("Espace libre : {}.", formatBytes(modelStatus.freeBytes))}</span>
                     )}
                   </div>
                 </div>
@@ -356,7 +358,7 @@ export default function SettingsModal({
                           }}
                           className="w-full h-11 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3 text-xs font-bold text-white shadow-xs cursor-pointer"
                         >
-                          <Download size={14} /> {tr("Télécharger le modèle adapté (")}{recModel.sizeLabel})
+                          <Download size={14} /> {recInfo.partialBytes ? tr("Reprendre le téléchargement") : tr("Télécharger le modèle adapté (") + recModel.sizeLabel + ")"}
                         </button>
                       )}
                       {recInstalled && (
@@ -464,14 +466,14 @@ export default function SettingsModal({
                           </div>
                         )}
 
-                        {!isDownloading && isInstalled && (
+                        {!isDownloading && (isInstalled || info.partialBytes > 0) && (
                           <div className="flex items-center justify-between gap-2 pt-1">
                             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-                              <CheckCircle2 size={13} /> {tr("Installé (")}{formatBytes(info.bytes)})
+                              {isInstalled ? <><CheckCircle2 size={13} /> {tr("Installé (")}{formatBytes(info.bytes)})</> : tr("{} déjà reçus", formatBytes(info.partialBytes))}
                             </span>
                             <button
                               type="button"
-                              onClick={() => setPendingDeleteModel(m)}
+                              onClick={() => setPendingDeleteModel(isInstalled ? m : {...m,partial:true,sizeLabel:formatBytes(info.partialBytes)})}
                               className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50 cursor-pointer"
                             >
                               <Trash2 size={12} /> {tr("Supprimer")}
@@ -494,7 +496,7 @@ export default function SettingsModal({
                               }}
                               className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-400 disabled:cursor-not-allowed px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer"
                             >
-                              <Download size={12} /> {tr("Télécharger (")}{m.sizeLabel})
+                              <Download size={12} /> {info.partialBytes ? tr("Reprendre le téléchargement") : tr("Télécharger (") + m.sizeLabel + ")"}
                             </button>
                           </div>
                         )}
@@ -689,7 +691,7 @@ export default function SettingsModal({
                 ? tr('Wi-Fi (idéal)')
                 : modelStatus.networkType === 'cellular'
                   ? tr('Données mobiles (4G/5G) — autorisez seulement si votre forfait data (ex. Orange, Free…) est adapté.')
-                  : tr('Inconnu'), modelStatus.freeBytes > 0 ? `\nEspace libre : ${formatBytes(modelStatus.freeBytes)}.` : '')
+                  : tr('Inconnu'), modelStatus.freeBytes > 0 ? '\n' + tr('Espace libre : {}.', formatBytes(modelStatus.freeBytes)) : '')
             : ''
         }
         confirmLabel={
@@ -706,7 +708,7 @@ export default function SettingsModal({
         open={Boolean(pendingDeleteModel)}
         mode="confirm"
         danger
-        title={tr("Supprimer ce modèle IA local ?")}
+        title={pendingDeleteModel?.partial ? tr("Supprimer le fichier partiel ?") : tr("Supprimer ce modèle IA local ?")}
         message={tr("Supprimer {} ({}) de l’appareil ? Vous pourrez le retélécharger à tout moment.", pendingDeleteModel?.label || '', pendingDeleteModel?.sizeLabel || '')}
         confirmLabel={tr("Supprimer")}
         onConfirm={handleConfirmDeleteModel}

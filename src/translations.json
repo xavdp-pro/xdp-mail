@@ -2094,5 +2094,41 @@
   "Utilisez un brouillon de 6 000 caractères maximum pour Proofbird.": [
     "Use up to 6,000 characters for Proofbird.",
     "Usa un máximo de 6000 caracteres con Proofbird."
+  ],
+  "Reprendre le téléchargement": [
+    "Resume download",
+    "Reanudar descarga"
+  ],
+  "{} déjà reçus": [
+    "{} downloaded so far",
+    "{} descargados hasta ahora"
+  ],
+  "Supprimer le fichier partiel ?": [
+    "Delete partial file?",
+    "¿Eliminar el archivo parcial?"
+  ],
+  "Téléchargement interrompu": [
+    "Download interrupted",
+    "Descarga interrumpida"
+  ],
+  "Plage de téléchargement incorrecte": [
+    "Unexpected download range",
+    "Intervalo de descarga incorrecto"
+  ],
+  "Taille de modèle inattendue": [
+    "Unexpected model size",
+    "Tamaño de modelo inesperado"
+  ],
+  "Fichier modèle incomplet ou corrompu": [
+    "Incomplete or corrupted model file",
+    "Archivo de modelo incompleto o dañado"
+  ],
+  "Impossible de finaliser le fichier modèle": [
+    "Could not finish saving the model",
+    "No se pudo guardar el modelo"
+  ],
+  "Redirection invalide": [
+    "Invalid redirect",
+    "Redirección no válida"
   ]
 }

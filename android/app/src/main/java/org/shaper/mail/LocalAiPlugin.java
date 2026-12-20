@@ -14,17 +14,11 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-import java.io.BufferedInputStream;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
 import java.nio.charset.StandardCharsets;
-import java.io.FileInputStream;
-import java.security.MessageDigest;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -136,19 +130,6 @@ public class LocalAiPlugin extends Plugin {
     private final AtomicBoolean generating = new AtomicBoolean();
     private final Map<String,Long> checked = new java.util.concurrent.ConcurrentHashMap<>();
 
-    private static boolean verified(ModelSpec spec, File file) throws Exception {
-        if (file.length() != spec.expectedBytes) return false;
-        MessageDigest sha = MessageDigest.getInstance("SHA-256");
-        try (FileInputStream in = new FileInputStream(file)) {
-            byte[] buf = new byte[131072];
-            int n;
-            while ((n = in.read(buf)) != -1) sha.update(buf,0,n);
-        }
-        StringBuilder actual = new StringBuilder();
-        for (byte b : sha.digest()) actual.append(String.format(java.util.Locale.ROOT,"%02x",b & 255));
-        return spec.digest.equals(actual.toString());
-    }
-
     // Reserve the Android low-memory threshold before comparing available RAM with model limits.
     private long[] memory() {
         try {
@@ -179,7 +160,7 @@ public class LocalAiPlugin extends Plugin {
             JSObject info = new JSObject();
             boolean installed = f.isFile() && f.length()==e.getValue().expectedBytes;
             String reason=ModelPolicy.blocked(e.getKey(),mem[0],mem[1],ENGINE);
-            if (!installed && reason.isEmpty() && free < e.getValue().expectedBytes + 150_000_000L)
+            if (!installed && reason.isEmpty() && free < ModelTransfer.remaining(part,e.getValue().expectedBytes) + 150_000_000L)
                 reason="Stockage libre insuffisant";
             if (!installed && reason.isEmpty() && "offline".equals(network)) reason="Connexion nécessaire au téléchargement";
             info.put("downloaded",installed);
@@ -259,7 +240,7 @@ public class LocalAiPlugin extends Plugin {
             return;
         }
         long free = availableBytes();
-        if (free < spec.expectedBytes + 150_000_000L) {
+        if (free < ModelTransfer.remaining(new File(modelsDir(),spec.fileName + ".part"),spec.expectedBytes) + 150_000_000L) {
             call.reject("Espace de stockage insuffisant sur l'appareil");
             return;
         }
@@ -271,81 +252,20 @@ public class LocalAiPlugin extends Plugin {
             File dir = modelsDir();
             File target = new File(dir, spec.fileName);
             File part = new File(dir, spec.fileName + ".part");
-            HttpURLConnection conn = null;
             try {
-                URL url = new URL(spec.url);
-                conn = (HttpURLConnection) url.openConnection();
-                conn.setInstanceFollowRedirects(true);
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(30000);
-                conn.connect();
-
-                int code = conn.getResponseCode();
-                // Handle cross-protocol redirects (Hugging Face -> CDN)
-                int redirects = 0;
-                while ((code == 301 || code == 302 || code == 303 || code == 307 || code == 308) && redirects < 6) {
-                    String loc = conn.getHeaderField("Location");
-                    conn.disconnect();
-                    if (loc == null) throw new Exception("Redirection invalide");
-                    conn = (HttpURLConnection) new URL(loc).openConnection();
-                    conn.setConnectTimeout(15000);
-                    conn.setReadTimeout(30000);
-                    conn.connect();
-                    code = conn.getResponseCode();
-                    redirects++;
-                }
-                if (code < 200 || code >= 300) {
-                    throw new Exception("Erreur serveur HTTP " + code);
-                }
-
-                long total = conn.getContentLengthLong();
-                if (total <= 0) total = spec.expectedBytes;
-
-                long downloaded = 0L;
-                long lastEmit = 0L;
-                long startNs = System.nanoTime();
-                byte[] buf = new byte[64 * 1024];
-
-                try (InputStream in = new BufferedInputStream(conn.getInputStream());
-                     FileOutputStream out = new FileOutputStream(part, false)) {
-                    int n;
-                    while ((n = in.read(buf)) != -1) {
-                        if (cancelFlag.get()) {
-                            out.flush();
-                            part.delete();
-                            JSObject cancelled = new JSObject();
-                            cancelled.put("modelId", modelId);
-                            cancelled.put("status", "cancelled");
-                            notifyListeners("downloadProgress", cancelled);
-                            call.reject("Téléchargement annulé");
-                            return;
-                        }
-                        if (downloaded+n > spec.expectedBytes) throw new Exception("Taille de modèle inattendue");
-                        out.write(buf, 0, n);
-                        downloaded += n;
-                        long now = System.currentTimeMillis();
-                        if (now - lastEmit >= 150) {
-                            lastEmit = now;
-                            double elapsedSec = Math.max(0.1, (System.nanoTime() - startNs) / 1_000_000_000.0);
-                            JSObject ev = new JSObject();
-                            ev.put("modelId", modelId);
-                            ev.put("status", "downloading");
-                            ev.put("bytesDownloaded", downloaded);
-                            ev.put("totalBytes", total);
-                            ev.put("percent", Math.min(99, (int) ((downloaded * 100L) / Math.max(1L, total))));
-                            ev.put("speedBps", (long) (downloaded / elapsedSec));
-                            notifyListeners("downloadProgress", ev);
-                        }
-                    }
-                    out.flush();
-                }
-
-                if (!verified(spec,part)) throw new Exception("Fichier modèle incomplet ou corrompu");
-                if (cancelFlag.get()) throw new Exception("Téléchargement annulé");
-                if (!part.renameTo(target)) {
-                    throw new Exception("Impossible de finaliser le fichier modèle");
-                }
-
+                long downloaded = spec.expectedBytes;
+                boolean installed = new ModelTransfer().install(new URL(spec.url), part, target,
+                    downloaded, spec.digest, cancelFlag, (bytes,speed) -> {
+                        JSObject ev = new JSObject();
+                        ev.put("modelId", modelId);
+                        ev.put("status", "downloading");
+                        ev.put("bytesDownloaded", bytes);
+                        ev.put("totalBytes", downloaded);
+                        ev.put("percent", Math.min(99, (int) (bytes * 100L / downloaded)));
+                        ev.put("speedBps", speed);
+                        notifyListeners("downloadProgress", ev);
+                    });
+                if (!installed) throw new java.io.IOException("Téléchargement annulé");
                 checked.put(modelId,target.lastModified());
                 JSObject doneEv = new JSObject();
                 doneEv.put("modelId", modelId);
@@ -362,15 +282,13 @@ public class LocalAiPlugin extends Plugin {
                 res.put("bytes", downloaded);
                 call.resolve(res);
             } catch (Exception e) {
-                if (part.exists()) part.delete();
                 JSObject errEv = new JSObject();
                 errEv.put("modelId", modelId);
-                errEv.put("status", "error");
+                errEv.put("status", cancelFlag.get() ? "cancelled" : "error");
                 errEv.put("error", e.getMessage() != null ? e.getMessage() : "Erreur de téléchargement");
                 notifyListeners("downloadProgress", errEv);
                 call.reject(e.getMessage() != null ? e.getMessage() : "Erreur de téléchargement", e);
             } finally {
-                if (conn != null) conn.disconnect();
                 activeModelId = null;
             }
         });
@@ -391,7 +309,7 @@ public class LocalAiPlugin extends Plugin {
                 File f=new File(modelsDir(),spec.fileName);
                 if (!f.isFile()) throw new Exception("Modèle non installé");
                 if (!Long.valueOf(f.lastModified()).equals(checked.get(id))) {
-                    if (!verified(spec,f)) {
+                    if (!ModelTransfer.verified(f,spec.expectedBytes,spec.digest)) {
                         f.delete();
                         throw new Exception("Modèle endommagé, téléchargez-le à nouveau");
                     }
