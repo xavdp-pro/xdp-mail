@@ -14,3 +14,6 @@ android/xdp-keystore.properties
 dist-site/
 landing/release.json
 landing/public/SHA256SUMS
+
+/native/proof-cpu
+/models/*.onnx
