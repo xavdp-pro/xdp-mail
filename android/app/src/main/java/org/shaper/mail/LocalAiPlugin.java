@@ -204,7 +204,7 @@ public class LocalAiPlugin extends Plugin {
             return;
         }
         if (modelId.equals(activeModelId) || generating.get()) { call.reject("Modèle occupé"); return; }
-        if (ModelPolicy.isProofreader(modelId)) executor.execute(proof::close);
+        if (ModelPolicy.isProofreader(modelId)) executor.execute(this::releaseProofreader);
         checked.remove(modelId);
         File dir = modelsDir();
         File f = new File(dir, spec.fileName);
@@ -249,6 +249,7 @@ public class LocalAiPlugin extends Plugin {
         activeModelId = modelId;
 
         executor.execute(() -> {
+            releaseProofreader();
             File dir = modelsDir();
             File target = new File(dir, spec.fileName);
             File part = new File(dir, spec.fileName + ".part");
@@ -303,12 +304,18 @@ public class LocalAiPlugin extends Plugin {
         }
         executor.execute(() -> {
             try {
-                if (!proof.matches(id)) proof.close();
+                if (!proof.matches(id)) releaseProofreader();
                 String reason=blocked(id);
                 if (!reason.isEmpty()) throw new Exception(reason);
                 File f=new File(modelsDir(),spec.fileName);
-                if (!f.isFile()) throw new Exception("Modèle non installé");
-                if (!Long.valueOf(f.lastModified()).equals(checked.get(id))) {
+                if (!f.isFile()) {
+                    releaseProofreader();
+                    checked.remove(id);
+                    throw new Exception("Modèle non installé");
+                }
+                if (f.length()!=spec.expectedBytes || !Long.valueOf(f.lastModified()).equals(checked.get(id))) {
+                    releaseProofreader();
+                    checked.remove(id);
                     if (!ModelTransfer.verified(f,spec.expectedBytes,spec.digest)) {
                         f.delete();
                         throw new Exception("Modèle endommagé, téléchargez-le à nouveau");
@@ -323,7 +330,11 @@ public class LocalAiPlugin extends Plugin {
                     try {
                         response.put("tags", proof.run(id,f,call.getArray("ids"),call.getArray("starts")));
                     } finally {
-                        idle = executor.schedule(proof::close, 20, java.util.concurrent.TimeUnit.SECONDS);
+                        try {
+                            idle = executor.schedule(this::releaseProofreader, 20, java.util.concurrent.TimeUnit.SECONDS);
+                        } catch (java.util.concurrent.RejectedExecutionException stopped) {
+                            releaseProofreader();
+                        }
                     }
                     call.resolve(response);
                     return;
@@ -340,10 +351,24 @@ public class LocalAiPlugin extends Plugin {
         });
     }
 
+    // Serialize all session disposal with inference, including Android lifecycle callbacks.
+    private void releaseProofreader() {
+        if (idle != null) {
+            idle.cancel(false);
+            idle = null;
+        }
+        proof.close();
+    }
+
+    @Override
+    protected void handleOnStop() {
+        if (!executor.isShutdown()) executor.execute(this::releaseProofreader);
+    }
+
     @Override
     protected void handleOnDestroy() {
         cancelFlag.set(true);
-        executor.execute(proof::close);
+        executor.execute(this::releaseProofreader);
         executor.shutdown();
     }
 }

@@ -38,6 +38,8 @@ final class Proofbird {
             try (OrtSession.SessionOptions opts = new OrtSession.SessionOptions()) {
                 opts.setIntraOpNumThreads(4);
                 opts.setInterOpNumThreads(1);
+                // Keep weight prepacking but avoid retaining an oversized CPU allocation arena.
+                opts.setCPUArenaAllocator(false);
                 session = env.createSession(file.getAbsolutePath(),opts);
                 loadedId = modelId;
             }
