@@ -213,7 +213,8 @@ async function tryNativeGenerate(prompt, settings, writing=false) {
     if (status.activeModelId) return null;
     const modelId = usableModel(status, settings.modelId);
     if (!modelId) return null;
-    const {system,user}=typeof prompt==='function' ? prompt(modelId) : prompt;
+    const {system,user,localReply}=typeof prompt==='function' ? prompt(modelId) : prompt;
+    if (writing && localReply) return localReply;
     const res = await generateComplete({
       modelId, system, user,
       maxTokens: 256,
@@ -302,11 +303,25 @@ function decisionOpening(modelId,request) {
     : tr("Réponds au destinataire en français en une seule phrase au présent. Conserve les détails et les réserves. Commence par « Je refuse ».");
 }
 
+// Small writers can turn a tentative time into a firm commitment. Only
+// render a complete, unambiguous French request. Keep the reservation verbatim
+// and pass the result through the same review as every generated reply.
+function pendingAvailability(request) {
+  const match=/^Demander à (\p{Lu}[\p{L}\p{M}]*(?:[-’']\p{L}[\p{L}\p{M}]*)*) si ((?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) à (?:[01]?\d|2[0-3])(?:h|:)[0-5]\d) convient\. (Ma disponibilité (?:reste à confirmer|est à confirmer)\.)$/u.exec(request);
+  if (!match) return null;
+  const [,name,slot,reservation]=match;
+  return 'Bonjour '+name+',\n\nEst-ce que '+slot+' vous convient ?\n'+reservation;
+}
+
 export async function draftReply(intent,settings=DEFAULT_AI_SETTINGS) {
   const request=intent.trim();
   if (!request || request.length>600) throw new Error(tr("Précisez votre intention en 600 caractères maximum."));
   // Resolve the actual writer first. Memory pressure can change the selected model.
   const result=await tryNativeGenerate(modelId=>{
+    if (modelId==='lfm2.5-1.2b' && language==='fr') {
+      const localReply=pendingAvailability(request);
+      if (localReply) return {localReply};
+    }
     const system=decisionOpening(modelId,request);
     if (system) return {system,user:request+' →'};
     return {
