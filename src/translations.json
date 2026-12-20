@@ -195,6 +195,14 @@
     "Drafts do not store attachments. Check which files to attach again. Missing count:",
     "Los borradores no guardan los adjuntos. Comprueba qué archivos debes volver a adjuntar. Faltan:"
   ],
+  "Retirer la pièce jointe {}": [
+    "Remove attachment {}",
+    "Quitar el archivo adjunto {}"
+  ],
+  "Vérifiez les fichiers sélectionnés. Le brouillon ne conserve pas les pièces jointes d’origine.": [
+    "Check the selected files. The draft does not store the original attachments.",
+    "Comprueba los archivos seleccionados. El borrador no guarda los adjuntos originales."
+  ],
   "Vérifier et installer": [
     "Verify and install",
     "Verificar e instalar"

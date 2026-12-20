@@ -157,6 +157,8 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
   const [readyKey, setReadyKey] = useState(null);
   const [loadError,setLoadError]=useState(false);
   const [retryRead,setRetryRead]=useState(0);
+  // Matching the old count does not prove that the same files were selected.
+  const needsReview = assisted || expectedFiles > 0;
   const loading = readyKey !== draftKey || loadError || !!pendingReply;
   const [saveError,setSaveError]=useState(false);
   const [discardOpen,setDiscardOpen]=useState(false);
@@ -232,8 +234,9 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
     setLoadError(false);
     setDiscardOpen(false);
     setPendingReply(null);
-    setExpectedFiles(0);
-    setAttachments(filesByDraft.current.get(draftKey) || []);
+    const cached = filesByDraft.current.get(draftKey);
+    setExpectedFiles(cached?.expectedFiles ?? 0);
+    setAttachments(cached?.attachments ?? []);
     setContacts([]);
     contactSearch.current++;
     // Check saved local draft first
@@ -242,7 +245,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
         if (disposed) return;
         const saved=res.draft;
         const suggestion=sanitizeRichHtml(incoming.current, {allowStyle:false});
-        if (Number.isSafeInteger(saved?.attachmentCount) && saved.attachmentCount>0)
+        if (!cached && Number.isSafeInteger(saved?.attachmentCount) && saved.attachmentCount>0)
           setExpectedFiles(saved.attachmentCount);
         setAssisted(saved ? saved.assisted!==false : Boolean(suggestion));
         const nextCc=saved?.cc_addr ?? initialCc();
@@ -279,7 +282,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
   async function handleMailboxChange(nextEmail) {
     if (loading || review || rewriting || pendingFiles || sendingRef.current) return;
     if (nextEmail===fromMailbox || !(await scheduleDraftSave())) return;
-    filesByDraft.current.set(draftKey,attachments);
+    filesByDraft.current.set(draftKey,{attachments,expectedFiles});
     setFromMailbox(nextEmail);
   }
 
@@ -393,7 +396,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
   }
 
   async function handleFilesSelected(files) {
-    if (sendingRef.current || review) return;
+    if (loading || sendingRef.current || review || !files?.length) return;
     setPendingFiles(n => n + 1);
     try {
       const converted = await Promise.all(Array.from(files || [], fileToBase64Attachment));
@@ -425,7 +428,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
     }
     const message = currentMessage();
     flushAutosave();
-    if (assisted || missingFiles) {
+    if (needsReview) {
       const editor = editorRef.current;
       const links = [...new Set(Array.from(editor.querySelectorAll('a[href]'), a=>a.getAttribute('href'))
         .filter(href=>/^(https?:|mailto:|tel:)/i.test(href)))];
@@ -576,7 +579,12 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
               type="file"
               multiple
               className="hidden"
-              onChange={(e) => handleFilesSelected(e.target.files)}
+              onChange={(e) => {
+                const files = Array.from(e.currentTarget.files || []);
+                // Allow reselecting a removed file, including after a failed read.
+                e.currentTarget.value = '';
+                handleFilesSelected(files);
+              }}
             />
             <button
               type="button"
@@ -593,7 +601,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
               className="inline-flex items-center gap-1.5 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3.5 text-sm font-semibold text-white shadow-sm disabled:opacity-50 cursor-pointer"
             >
               {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-              <span>{sending ? tr("Envoi…") : (assisted || missingFiles) ? tr("Relire") : tr("Envoyer")}</span>
+              <span>{sending ? tr("Envoi…") : needsReview ? tr("Relire") : tr("Envoyer")}</span>
             </button>
           </div>
         </div>
@@ -764,9 +772,10 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
                 <span className="max-w-44 truncate">{a.filename}</span>
                 <button
                   type="button"
+                  data-testid="remove-attachment"
+                  aria-label={tr("Retirer la pièce jointe {}", a.filename)}
                   onClick={() => {
                     filesChanged.current=true;
-                    setExpectedFiles(n=>Math.max(0,n-1));
                     setAttachments(prev=>prev.filter((_,i)=>i!==idx));
                   }}
                   className="text-slate-400 hover:text-red-600 cursor-pointer"
@@ -950,6 +959,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
                   value && <div key={label}><dt className="inline font-semibold">{label} </dt><dd className="inline">{value}</dd></div>)}
               </dl>
               {missingFiles>0 && <p role="alert" data-testid="review-missing-files" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{tr("Les pièces jointes ne sont pas enregistrées dans le brouillon. Vérifiez les fichiers à joindre. Nombre manquant :")} {missingFiles}</p>}
+              {expectedFiles>0 && !missingFiles && <p role="alert" data-testid="review-recheck-files" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{tr("Vérifiez les fichiers sélectionnés. Le brouillon ne conserve pas les pièces jointes d’origine.")}</p>}
               {attachments.length>0 && <ul>{attachments.map((file,i)=><li key={i}><Paperclip className="inline" size={14}/> {file.filename}</li>)}</ul>}
               <p className="rounded-xl bg-slate-50 p-3 whitespace-pre-wrap">{review.text}</p>
               {review.links.length>0 && <div>
