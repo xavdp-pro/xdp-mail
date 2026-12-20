@@ -14,11 +14,15 @@ if [[ ! -d "$src" ]]; then tar xf llama.tar.gz; fi
 cd - >/dev/null
 options=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DLLAMA_BUILD_COMMON=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DGGML_LLAMAFILE=OFF -DGGML_BACKEND_DL=OFF -DGGML_CCACHE=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_OPENSSL=OFF -DGGML_CPU_KLEIDIAI=OFF)
 abi=arm64-v8a
-if [[ ${1:-} == host ]]; then
+if [[ ${1:-} == host || ${1:-} == worker ]]; then
  build="$cache/host"
  cmake -S "$src" -B "$build" "${options[@]}" -DCMAKE_CXX_FLAGS_RELEASE="-O1 -DNDEBUG"
  compiler=(c++ -DMAIL_SMOKE)
  dest="$cache/smoke"
+ if [[ ${1:-} == worker ]]; then
+  compiler=(c++ -DMAIL_WORKER)
+  dest="$cache/mail-cpu"
+ fi
  flags=(-pthread -ldl)
 else
  build="$cache/arm"
@@ -31,7 +35,7 @@ else
 fi
 ninja -C "$build" -j3 llama
 "${compiler[@]}" -std=c++17 -O2 -I"$src/include" -I"$src/ggml/include" native/mail.cpp -Wl,--start-group "$build/src/libllama.a" "$build"/ggml/src/libggml*.a -Wl,--end-group "${flags[@]}" -o "$dest"
-if [[ ${1:-} != host ]]; then
+if [[ ${1:-} != host && ${1:-} != worker ]]; then
  for pair in armeabi-v7a:armv7a-linux-androideabi x86:i686-linux-android x86_64:x86_64-linux-android; do
   dir="android/app/build/generated/mailJni/${pair%:*}"
   mkdir -p "$dir"

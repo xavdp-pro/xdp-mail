@@ -14,6 +14,10 @@ static std::string generate(const std::string &path, const std::string &system,
     using Model = std::unique_ptr<llama_model, decltype(&llama_model_free)>;
     using Context = std::unique_ptr<llama_context, decltype(&llama_free)>;
     using Sampler = std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)>;
+#ifdef MAIL_WORKER
+    // One immutable model path per CPU worker. Only weights span requests.
+    static
+#endif
     Model model(llama_model_load_from_file(path.c_str(), llama_model_default_params()), llama_model_free);
     if (!model) throw std::runtime_error("model");
     const auto *vocab = llama_model_get_vocab(model.get());
@@ -67,7 +71,24 @@ static std::string generate(const std::string &path, const std::string &system,
     }
     return output;
 }
-#ifdef MAIL_SMOKE
+#ifdef MAIL_WORKER
+#include <iostream>
+// Local pipes only. The parent bounds input length and serializes requests.
+// Each invocation of generate creates a fresh context and sampler.
+int main(int argc,char **argv) {
+    if (argc != 2) return 2;
+    std::string system, user;
+    while (std::getline(std::cin,system,'\0') && std::getline(std::cin,user,'\0')) {
+        try {
+            if (system.size()>2048 || user.size()>8192) return 3;
+            auto text=generate(argv[1],system,user,192);
+            if (text.empty() || text.find('\0')!=std::string::npos) return 4;
+            std::cout << text << '\0' << std::flush;
+        } catch (...) { return 5; }
+    }
+    return 0;
+}
+#elif defined(MAIL_SMOKE)
 #include <iostream>
 int main(int argc,char **argv){
     if(argc!=2) return 2;
