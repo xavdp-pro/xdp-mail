@@ -148,6 +148,10 @@ export default function SettingsModal({
     }
   },[pendingDownloadModel,modelStatus,notify]);
 
+  function requestInstall(model) {
+    setPendingDownloadModel({...model,localOnly:Boolean(modelStatus.models[model.id]?.readyToInstall)});
+  }
+
   async function handleConfirmDownload(forceAllowCellular = false) {
     const model = pendingDownloadModel;
     if (!model || !compatible(modelStatus,model.id)) return;
@@ -157,13 +161,14 @@ export default function SettingsModal({
     setProgress({
       modelId: model.id,
       status: 'downloading',
+      localOnly: model.localOnly,
       bytesDownloaded: partialBytes,
       totalBytes: expectedBytes,
       percent: Math.min(99, Math.floor(100 * partialBytes / expectedBytes)),
       speedBps: 0,
     });
     try {
-      await startModelDownload(model.id, { allowCellular });
+      await startModelDownload(model.id, { allowCellular, localOnly:model.localOnly });
       setProgress(null);
       if(!isProofreader(model.id)) updateAi({modelId:model.id});
       await refreshModels();
@@ -357,9 +362,9 @@ export default function SettingsModal({
                     {modelStatus.models[proofModel.id].downloaded
                       ? <p className="font-semibold">{tr("Correcteur installé")}</p>
                       : <button type="button" disabled={Boolean(progress || modelStatus.activeModelId || testing)}
-                          data-testid="download-recommended-proof" onClick={()=>setPendingDownloadModel(proofModel)}
+                          data-testid="download-recommended-proof" onClick={()=>requestInstall(proofModel)}
                           className="w-full rounded-xl bg-indigo-700 text-white font-semibold h-11 disabled:bg-slate-400">
-                          {modelStatus.models[proofModel.id].integrity==='damaged' ? tr("Télécharger à nouveau ({})",proofModel.sizeLabel) : modelStatus.models[proofModel.id].partialBytes ? tr("Reprendre le téléchargement") : tr("Télécharger ({})",proofModel.sizeLabel)}
+                          {modelStatus.models[proofModel.id].readyToInstall ? tr("Vérifier et installer") : modelStatus.models[proofModel.id].integrity==='damaged' ? tr("Télécharger à nouveau ({})",proofModel.sizeLabel) : modelStatus.models[proofModel.id].partialBytes ? tr("Reprendre le téléchargement") : tr("Télécharger ({})",proofModel.sizeLabel)}
                         </button>}
                   </div>
                 )}
@@ -402,11 +407,11 @@ export default function SettingsModal({
                               notify?.(tr("Téléchargement natif disponible uniquement dans l’application Android."), 'error');
                               return;
                             }
-                            setPendingDownloadModel(recModel);
+                            requestInstall(recModel);
                           }}
                           className="w-full h-11 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3 text-xs font-bold text-white shadow-xs cursor-pointer"
                         >
-                          <Download size={14} /> {recInfo.integrity==='damaged' ? tr("Télécharger à nouveau ({})",recModel.sizeLabel) : recInfo.partialBytes ? tr("Reprendre le téléchargement") : tr("Télécharger le modèle adapté (") + recModel.sizeLabel + ")"}
+                          <Download size={14} /> {recInfo.readyToInstall ? tr("Vérifier et installer") : recInfo.integrity==='damaged' ? tr("Télécharger à nouveau ({})",recModel.sizeLabel) : recInfo.partialBytes ? tr("Reprendre le téléchargement") : tr("Télécharger le modèle adapté (") + recModel.sizeLabel + ")"}
                         </button>
                       )}
                       {recInstalled && (
@@ -491,7 +496,8 @@ export default function SettingsModal({
                           }}>{tr("Tester la correction automatique")}</button>
                           <p role="status">{result?.id===m.id && result.text}</p>
                         </div>}
-                        {isDownloading && (
+                        {isDownloading && progress.localOnly && <p role="status">{tr("Vérification en cours…")}</p>}
+                        {isDownloading && !progress.localOnly && (
                           <div className="space-y-1.5 pt-1" data-testid="model-download-progress">
                             <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
                               <div
@@ -560,11 +566,11 @@ export default function SettingsModal({
                                   notify?.(tr("Téléchargement disponible uniquement dans l’application Android."), 'error');
                                   return;
                                 }
-                                setPendingDownloadModel(m);
+                                requestInstall(m);
                               }}
                               className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-400 disabled:cursor-not-allowed px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer"
                             >
-                              <Download size={12} /> {damaged ? tr("Télécharger à nouveau ({})",m.sizeLabel) : info.partialBytes ? tr("Reprendre le téléchargement") : tr("Télécharger (") + m.sizeLabel + ")"}
+                              <Download size={12} /> {info.readyToInstall ? tr("Vérifier et installer") : damaged ? tr("Télécharger à nouveau ({})",m.sizeLabel) : info.partialBytes ? tr("Reprendre le téléchargement") : tr("Télécharger (") + m.sizeLabel + ")"}
                             </button>
                           </div>
                         )}
@@ -752,9 +758,11 @@ export default function SettingsModal({
       <UiDialogModal
         open={Boolean(pendingDownloadModel)}
         mode="confirm"
-        title={tr("Télécharger {} ?", pendingDownloadModel?.label || '')}
+        title={pendingDownloadModel?.localOnly ? tr("Installer {} hors ligne ?",pendingDownloadModel.label) : tr("Télécharger {} ?", pendingDownloadModel?.label || '')}
         message={
-          pendingDownloadModel
+          pendingDownloadModel?.localOnly
+            ? tr("Le fichier complet est sur ce téléphone. Il sera vérifié avant installation, sans connexion.")
+            : pendingDownloadModel
             ? tr("Taille : {} (stocké localement sur votre téléphone, utilisable hors ligne).\n\nRéseau détecté : {}{}\n\nSouhaitez-vous lancer le téléchargement maintenant ?", pendingDownloadModel.sizeLabel, modelStatus.networkType === 'wifi'
                 ? tr('Wi-Fi (idéal)')
                 : modelStatus.networkType === 'cellular'
@@ -763,7 +771,7 @@ export default function SettingsModal({
             : ''
         }
         confirmLabel={
-          modelStatus.networkType === 'cellular'
+          pendingDownloadModel?.localOnly ? tr("Vérifier et installer") : modelStatus.networkType === 'cellular'
             ? tr("Télécharger en 4G/5G ({})", pendingDownloadModel?.sizeLabel || '')
             : tr("Télécharger ({})", pendingDownloadModel?.sizeLabel || '')
         }

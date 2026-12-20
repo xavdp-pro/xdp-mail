@@ -70,6 +70,24 @@ class ModelTransferTest {
                 .install(SRC,part,target,6,HASH,cancel,(n,s)->cancel.set(true)));
             check(!part.exists() && Files.readString(target.toPath()).equals("abcdef"));
             cancel.set(false);
+            for (String value : new String[]{"abc","abcdefg","abcdeX"}) {
+                Files.writeString(part.toPath(),value);
+                check(ModelTransfer.complete(part,6)==(value.length()==6));
+                try {
+                    ModelTransfer.finish(part,target,6,HASH,cancel);
+                    throw new AssertionError("Invalid local installation");
+                } catch (IOException expected) {
+                    check(Files.readString(target.toPath()).equals("abcdef"));
+                    if(value.length()==6) check(!part.exists());
+                    else check(Files.readString(part.toPath()).equals(value));
+                }
+            }
+            Files.writeString(target.toPath(),"old");
+            Files.writeString(part.toPath(),"abcdef");
+            check(!ModelTransfer.finish(part,target,6,HASH,new AtomicBoolean(true)));
+            check(ModelTransfer.complete(part,6) && Files.readString(target.toPath()).equals("old"));
+            check(ModelTransfer.finish(part,target,6,HASH,cancel));
+            check(!part.exists() && Files.readString(target.toPath()).equals("abcdef"));
             ModelTransfer.Checks checks = new ModelTransfer.Checks();
             check(checks.status(part,6).equals("missing"));
             check(checks.status(target,6).equals("unchecked"));

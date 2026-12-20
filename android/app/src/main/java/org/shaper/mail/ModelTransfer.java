@@ -82,21 +82,31 @@ final class ModelTransfer {
         if (part.exists() && !part.delete()) throw new IOException("Suppression impossible");
     }
 
+    static boolean complete(File part, long size) {
+        return size > 0 && part.isFile() && part.length() == size;
+    }
+
+    // A local confirmation must never initiate a network request.
+    static boolean finish(File part, File target, long size, String digest,
+                          AtomicBoolean cancel) throws Exception {
+        if (cancel.get()) return false;
+        if (!complete(part, size)) throw new IOException("Téléchargement interrompu");
+        if (!verified(part, size, digest)) {
+            discard(part);
+            throw new IOException("Fichier modèle incomplet ou corrompu");
+        }
+        if (cancel.get()) return false;
+        if (!part.renameTo(target))
+            throw new IOException("Impossible de finaliser le fichier modèle");
+        return true;
+    }
+
     boolean install(URL source, File part, File target, long size, String digest,
                  AtomicBoolean cancel, Progress progress) throws Exception {
         try {
             if (part.length() > size) discard(part);
             if (part.length() < size) fetch(source, part, size, cancel, progress);
-            if (cancel.get()) return false;
-            if (part.length() < size) throw new IOException("Téléchargement interrompu");
-            if (!verified(part, size, digest)) {
-                discard(part);
-                throw new IOException("Fichier modèle incomplet ou corrompu");
-            }
-            if (cancel.get()) return false;
-            if (!part.renameTo(target))
-                throw new IOException("Impossible de finaliser le fichier modèle");
-            return true;
+            return finish(part, target, size, digest, cancel);
         } finally {
             if (cancel.get()) discard(part);
         }

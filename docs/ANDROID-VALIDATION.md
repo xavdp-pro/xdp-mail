@@ -99,3 +99,7 @@ Open the local AI settings and choose Verify for a stored model. The check runs 
 The status screen uses file metadata and a process-local cache. A fresh process checks a complete file before first use. Manual verification reads all bytes of a correctly sized file even if its timestamp is unchanged. The cache cannot detect every edit between checks.
 
 A damaged model is excluded from inference. You can delete it or confirm a replacement download subject to the usual network, storage and memory checks. The replacement is validated before installation. Check that the other models remain available. Run destructive tests only on disposable copies.
+
+### Finishing an interrupted installation
+
+If a transfer stopped after receiving the last byte, open local AI settings and choose **Verify and install**. The app checks the complete temporary file against the catalog and replaces the target only on success. This action never downloads missing bytes, including if the file changes between confirmation and verification. A short file remains available for an explicit resume. A full file with a wrong checksum is discarded. Memory and device eligibility still apply. Test with disposable data and verify the previous target remains intact after failed checks.

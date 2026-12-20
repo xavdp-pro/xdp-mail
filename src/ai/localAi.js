@@ -73,9 +73,14 @@ async function checkedModel(modelId) {
   return info;
 }
 
-export async function startModelDownload(modelId, { allowCellular = false } = {}) {
+export async function startModelDownload(modelId, { allowCellular = false, localOnly = false } = {}) {
   if (!LocalAiPlugin) throw new Error(tr("Téléchargement disponible uniquement dans l’application Android."));
-  if ((await checkedModel(modelId)).downloaded) return;
+  const info=await checkedModel(modelId);
+  if (info.downloaded) return;
+  if (localOnly) {
+    if (!info.readyToInstall) throw new Error(tr("Téléchargement interrompu"));
+    return LocalAiPlugin.downloadModel({modelId,localOnly:true,allowCellular:false});
+  }
   return LocalAiPlugin.downloadModel({ modelId, allowCellular });
 }
 

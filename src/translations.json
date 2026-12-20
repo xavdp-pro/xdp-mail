@@ -1,4 +1,16 @@
 {
+  "Vérifier et installer": [
+    "Verify and install",
+    "Verificar e instalar"
+  ],
+  "Installer {} hors ligne ?": [
+    "Install {} offline?",
+    "¿Instalar {} sin conexión?"
+  ],
+  "Le fichier complet est sur ce téléphone. Il sera vérifié avant installation, sans connexion.": [
+    "The complete file is on this phone. It will be verified offline before installation.",
+    "El archivo completo está en este teléfono. Se verificará sin conexión antes de instalarlo."
+  ],
   "Protection contre les instructions cachées": [
     "Protection against hidden instructions",
     "Protección contra instrucciones ocultas"

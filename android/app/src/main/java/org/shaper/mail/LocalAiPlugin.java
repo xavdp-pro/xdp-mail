@@ -162,9 +162,11 @@ public class LocalAiPlugin extends Plugin {
             boolean installed = "verified".equals(integrity) || "unchecked".equals(integrity);
             info.put("integrity",integrity);
             String reason=ModelPolicy.blocked(e.getKey(),mem[0],mem[1],ENGINE);
-            if (!installed && reason.isEmpty() && free < ModelTransfer.remaining(part,e.getValue().expectedBytes) + 150_000_000L)
+            boolean ready = !installed && ModelTransfer.complete(part,e.getValue().expectedBytes);
+            info.put("readyToInstall",ready);
+            if (!installed && !ready && reason.isEmpty() && free < ModelTransfer.remaining(part,e.getValue().expectedBytes) + 150_000_000L)
                 reason="Stockage libre insuffisant";
-            if (!installed && reason.isEmpty() && "offline".equals(network)) reason="Connexion nécessaire au téléchargement";
+            if (!installed && !ready && reason.isEmpty() && "offline".equals(network)) reason="Connexion nécessaire au téléchargement";
             info.put("downloaded",installed);
             info.put("blockedReason",reason);
             int rank=ModelPolicy.writingRank(e.getKey(),reason);
@@ -260,17 +262,18 @@ public class LocalAiPlugin extends Plugin {
             call.reject("Un téléchargement est déjà en cours");
             return;
         }
+        boolean localOnly = Boolean.TRUE.equals(call.getBoolean("localOnly", false));
         String netType = detectNetworkType();
-        if ("offline".equals(netType)) {
+        if (!localOnly && "offline".equals(netType)) {
             call.reject("Aucune connexion réseau détectée");
             return;
         }
-        if ("cellular".equals(netType) && !allowCellular) {
+        if (!localOnly && "cellular".equals(netType) && !allowCellular) {
             call.reject("CELLULAR_BLOCKED");
             return;
         }
         long free = availableBytes();
-        if (free < ModelTransfer.remaining(new File(modelsDir(),spec.fileName + ".part"),spec.expectedBytes) + 150_000_000L) {
+        if (!localOnly && free < ModelTransfer.remaining(new File(modelsDir(),spec.fileName + ".part"),spec.expectedBytes) + 150_000_000L) {
             call.reject("Espace de stockage insuffisant sur l'appareil");
             return;
         }
@@ -285,7 +288,9 @@ public class LocalAiPlugin extends Plugin {
             File part = new File(dir, spec.fileName + ".part");
             try {
                 long downloaded = spec.expectedBytes;
-                boolean installed = new ModelTransfer().install(new URL(spec.url), part, target,
+                boolean installed = localOnly
+                    ? ModelTransfer.finish(part, target, downloaded, spec.digest, cancelFlag)
+                    : new ModelTransfer().install(new URL(spec.url), part, target,
                     downloaded, spec.digest, cancelFlag, (bytes,speed) -> {
                         JSObject ev = new JSObject();
                         ev.put("modelId", modelId);
