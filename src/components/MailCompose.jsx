@@ -64,14 +64,22 @@ function buildQuoteHtml(msg) {
 function fileToBase64Attachment(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(reader.error);
+    reader.onerror = reader.onabort = () => reject(reader.error || new Error('Attachment read interrupted'));
     reader.onload = () => {
-      const str = String(reader.result || '');
+      const url = String(reader.result || '');
+      const comma = url.indexOf(',');
+      const base64 = url.slice(comma+1);
+      const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;
+      if (!url.slice(0,comma).endsWith(';base64') || comma<0 || base64.length%4 ||
+          base64.length/4*3-padding !== file.size) {
+        reject(new Error('Incomplete attachment'));
+        return;
+      }
       resolve({
         filename: file.name,
         contentType: file.type || 'application/octet-stream',
         size: file.size,
-        base64: str.includes(',') ? str.split(',')[1] : '',
+        base64,
       });
     };
     reader.readAsDataURL(file);
@@ -114,7 +122,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
   const [attachments, setAttachments] = useState([]);
   const [expectedFiles,setExpectedFiles]=useState(0);
   const missingFiles=Math.max(0,expectedFiles-attachments.length);
-  const filesChanged=useRef(false);
+  const readingFiles=useRef(null);
   const incoming=useRef(context?.aiDraftHtml || '');
   const [pendingReply,setPendingReply]=useState(null);
   const [pendingFiles, setPendingFiles] = useState(0);
@@ -198,6 +206,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
     return ()=>{
       cancelAutosave();
       saveOnRender.current=false;
+      readingFiles.current=null;
       window.removeEventListener('pagehide',flushAutosave);
       document.removeEventListener('visibilitychange',hidden);
     };
@@ -235,6 +244,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
     setDiscardOpen(false);
     setPendingReply(null);
     const cached = filesByDraft.current.get(draftKey);
+    setPendingFiles(0);
     setExpectedFiles(cached?.expectedFiles ?? 0);
     setAttachments(cached?.attachments ?? []);
     setContacts([]);
@@ -296,12 +306,6 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
     scheduleDraftSave(true,true);
   }
 
-  useEffect(()=>{
-    if (!filesChanged.current) return;
-    filesChanged.current=false;
-    scheduleDraftSave();
-  },[attachments]);
-
   function scheduleDraftSave(markAssisted = false, insertingReply = false) {
     if ((loading && !insertingReply) || sendingRef.current || review) return;
     cancelAutosave();
@@ -309,7 +313,8 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
     return apiFetch(`/mail/drafts/${encodeURIComponent(draftKey)}`, {
       method: 'PUT',
       body: JSON.stringify({
-        attachmentCount: Math.max(expectedFiles,attachments.length),
+        // Keep only a count, including files still being read if Android stops us.
+        attachmentCount: Math.max(expectedFiles,attachments.length+pendingFiles),
         assisted: assisted || markAssisted === true,
         mailbox: fromMailbox,
         to,
@@ -397,15 +402,33 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
 
   async function handleFilesSelected(files) {
     if (loading || sendingRef.current || review || !files?.length) return;
-    setPendingFiles(n => n + 1);
+    if (readingFiles.current) return notify?.(tr("Lecture des pièces jointes en cours."), 'error');
+    // Match the native sender limits before allocating any base64 payloads.
+    if (attachments.length+files.length>15)
+      return notify?.(tr("Vous pouvez joindre au maximum 15 fichiers."), 'error');
+    const selected=Array.from(files);
+    if ([...attachments,...selected].reduce((total,f)=>total+f.size,0)>20_000_000)
+      return notify?.(tr("La taille totale des pièces jointes dépasse 20 Mo."), 'error');
+    // An obsolete read must not continue through the remaining files or affect a new draft.
+    const batch={};
+    readingFiles.current=batch;
+    saveOnRender.current=true;
+    setPendingFiles(selected.length);
     try {
-      const converted = await Promise.all(Array.from(files || [], fileToBase64Attachment));
-      filesChanged.current=true;
+      const converted=[];
+      for (const file of selected) {
+        converted.push(await fileToBase64Attachment(file));
+        if (readingFiles.current!==batch) return;
+      }
       setAttachments(prev => [...prev, ...converted]);
     } catch {
-      notify?.(tr("Impossible de joindre le fichier."), 'error');
+      if (readingFiles.current===batch) notify?.(tr("Impossible de joindre le fichier."), 'error');
     } finally {
-      setPendingFiles(n => n - 1);
+      if (readingFiles.current===batch) {
+        readingFiles.current=null;
+        saveOnRender.current=true;
+        setPendingFiles(0);
+      }
     }
   }
 
@@ -567,6 +590,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
+              disabled={Boolean(pendingFiles)}
               onClick={() => fileInputRef.current?.click()}
               aria-label={tr("Joindre un fichier")}
               title={tr("Joindre un fichier")}
@@ -763,9 +787,10 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
         />
 
         {/* Attachments list */}
+        {pendingFiles>0 && <p role="status" className="px-3 py-2 text-sm text-indigo-800">{tr("Lecture des pièces jointes en cours.")}</p>}
         {missingFiles>0 && <p role="alert" data-testid="missing-files" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{tr("Les pièces jointes ne sont pas enregistrées dans le brouillon. Vérifiez les fichiers à joindre. Nombre manquant :")} {missingFiles}</p>}
         {attachments.length > 0 && (
-          <div className="px-3 py-2 border-t border-slate-200 bg-slate-50 flex flex-wrap gap-1.5 shrink-0">
+          <div className="px-3 py-2 border-t border-slate-200 bg-slate-50 flex flex-wrap gap-1.5 max-h-[20%] overflow-y-auto">
             {attachments.map((a, idx) => (
               <span key={idx} className="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200 px-2.5 py-1 text-xs text-slate-700">
                 <Paperclip size={12} className="text-indigo-600 shrink-0" />
@@ -775,7 +800,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
                   data-testid="remove-attachment"
                   aria-label={tr("Retirer la pièce jointe {}", a.filename)}
                   onClick={() => {
-                    filesChanged.current=true;
+                    saveOnRender.current=true;
                     setAttachments(prev=>prev.filter((_,i)=>i!==idx));
                   }}
                   className="text-slate-400 hover:text-red-600 cursor-pointer"

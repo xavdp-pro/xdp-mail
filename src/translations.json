@@ -2395,6 +2395,18 @@
     "Send now",
     "Enviar ahora"
   ],
+  "Lecture des pièces jointes en cours.": [
+    "Reading attachments.",
+    "Leyendo archivos adjuntos."
+  ],
+  "Vous pouvez joindre au maximum 15 fichiers.": [
+    "You can attach up to 15 files.",
+    "Puedes adjuntar hasta 15 archivos."
+  ],
+  "La taille totale des pièces jointes dépasse 20 Mo.": [
+    "Total attachment size exceeds 20 MB.",
+    "El tamaño total de los archivos adjuntos supera los 20 MB."
+  ],
   "Impossible de joindre le fichier.": [
     "Unable to attach the file.",
     "No se pudo adjuntar el archivo."

@@ -1189,9 +1189,9 @@ public class MailEnginePlugin extends Plugin {
             JSONArray atts = b.has("attachments") && !b.isNull("attachments") ? b.optJSONArray("attachments") : null;
             long totalAttBytes = 0;
             if (atts != null) {
-                for (int i = 0; i < Math.min(15, atts.length()); i++) {
-                    JSONObject at = atts.optJSONObject(i);
-                    if (at == null) continue;
+                if (atts.length() > 15) throw new Exception("Vous pouvez joindre au maximum 15 fichiers.");
+                for (int i = 0; i < atts.length(); i++) {
+                    JSONObject at = atts.getJSONObject(i);
                     byte[] data = Base64.decode(at.optString("base64", ""), Base64.DEFAULT);
                     totalAttBytes += data.length;
                     if (totalAttBytes > 20_000_000L) throw new Exception("Taille totale des pièces jointes > 20 Mo");
