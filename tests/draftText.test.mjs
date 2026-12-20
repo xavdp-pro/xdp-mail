@@ -39,3 +39,11 @@ test('Proofbird never receives a recognized pasted thread, including a short adj
     assert.equal(await proofread(tail,()=>assert.fail('signature-only inference'),lang),tail);
   }
 });
+
+test('nested and multiline quotations protect their contents during correction',()=>{
+  for (const quote of ['« Je vous envoi « ceci » avec plaisir. »','"Je vous envoi\nceci."']) {
+    const source='Je vous envoi les fichiers. '+quote;
+    assert.equal(basicCorrection(source).text,'Je vous envoie les fichiers. '+quote);
+    assert.equal(correction(source,source.replaceAll('envoi','envoie')),null);
+  }
+});

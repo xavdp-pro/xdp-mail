@@ -2443,6 +2443,10 @@
     "Empty suggestion. Please try again.",
     "Propuesta vacía. Vuelve a intentarlo."
   ],
+  "La proposition modifie une citation ou un extrait de code. Texte conservé.": [
+    "The suggestion changed a quotation or code snippet. Your text was kept.",
+    "La propuesta cambió una cita o un fragmento de código. Se conservó tu texto."
+  ],
   "La proposition modifie des chiffres, des liens ou des coordonnées. Texte conservé.": [
     "The suggestion changed numbers, links or contact details. Your text is unchanged.",
     "La propuesta cambió cifras, enlaces o datos de contacto. Se conserva tu texto."

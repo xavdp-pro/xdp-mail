@@ -331,3 +331,26 @@ test('keep calendar months, time periods, currencies and scales even when all di
     for(const [a,b] of valid)assert.equal(reviewedSuggestion(a,b,{reply}),b);
   }
 });
+
+test('rewrites and guided replies preserve quoted passages and code verbatim',()=>{
+  for (const [source,output] of [
+    ['Elle dit « rouge ».','Elle dit « vert ».'],
+    ['He said “red”.','He said “green”.'],
+    ['Cita «rojo».','Cita «verde».'],
+    ['« Un « détail » important »','« Un « détail » banal »'],
+    ['She said "red\nblue".','She said "red\nwhite".'],
+    ["Cita 'verde'.","Cita 'rojo'."],
+    ['“Dana” then “Alex”','“Alex” then “Dana”'],
+    ['« Oui »','Oui'],
+    ['Texto libre','Texto “libre”'],
+    ['Hello\n> Original','Hello\n> Altered'],
+    ['Use `foo`','Use `bar`'],
+    ['Code\n```\nred\n```','Code\n```\nblue\n```']
+  ]) for(const reply of [false,true]) assert.throws(()=>reviewedSuggestion(source,output,{reply}));
+  for(const [source,output] of [
+    ["C'est « rouge ».","C'est bien « rouge »."],
+    ["It's “red”.","It's really “red”."],
+    ['Dice «rojo».','Ella dice «rojo».'],
+    ["Dana's note.","Here's Dana's note."]
+  ]) for(const reply of [false,true]) assert.equal(reviewedSuggestion(source,output,{reply}),output);
+});

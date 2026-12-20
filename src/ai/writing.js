@@ -1,3 +1,4 @@
+import {verbatimParts} from './draftText.mjs';
 import {changesUnits} from './units.mjs';
 import {missesReplyRequest,addsPromise,changesActions,changesDecision} from './actions.mjs';
 import {tr} from '../locale.js';
@@ -72,6 +73,9 @@ export function reviewedSuggestion(source, generated, {reply=false}={}) {
     text=text.replace(signature,'').trimEnd().replace(closing,'').trimEnd();
   }
   if (!text || text.includes('\u0000')) throw new Error(tr("Proposition vide. Réessayez."));
+  if (JSON.stringify(verbatimParts(source))!==JSON.stringify(verbatimParts(text))) {
+    throw new Error(tr("La proposition modifie une citation ou un extrait de code. Texte conservé."));
+  }
   if (JSON.stringify(facts(source))!==JSON.stringify(facts(text))) {
     throw new Error(tr("La proposition modifie des chiffres, des liens ou des coordonnées. Texte conservé."));
   }
