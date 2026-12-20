@@ -84,9 +84,9 @@ export async function startModelDownload(modelId, { allowCellular = false, local
   return LocalAiPlugin.downloadModel({ modelId, allowCellular });
 }
 
-export async function cancelModelDownload(modelId) {
+export async function cancelModelDownload(modelId, transferId) {
   if (!LocalAiPlugin) return;
-  return LocalAiPlugin.cancelDownload({modelId});
+  return LocalAiPlugin.cancelDownload({modelId,transferId});
 }
 
 export async function verifyLocalModel(modelId) {

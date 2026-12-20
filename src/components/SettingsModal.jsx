@@ -125,7 +125,7 @@ export default function SettingsModal({
       const bytesDownloaded=info.partialBytes || 0;
       const totalBytes=info.expectedBytes;
       setProgress({
-        modelId,status:'downloading',bytesDownloaded,totalBytes,
+        modelId,transferId:st.transferId,status:'downloading',bytesDownloaded,totalBytes,
         percent:totalBytes ? Math.min(99,Math.floor(100*bytesDownloaded/totalBytes)) : 0,
         localOnly:Boolean(info.readyToInstall), speedBps:0,
       });
@@ -540,8 +540,9 @@ export default function SettingsModal({
                             </div>
                             <button
                               type="button"
+                              disabled={!progress.transferId}
                               onClick={async () => {
-                                try { await cancelModelDownload(m.id); }
+                                try { await cancelModelDownload(m.id,progress.transferId); }
                                 catch (error) { notify?.(tr(error.message || "Modèle indisponible ou occupé"),'error'); }
                                 finally { await refreshModels(); }
                               }}

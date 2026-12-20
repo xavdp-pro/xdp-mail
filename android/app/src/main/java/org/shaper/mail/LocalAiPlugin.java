@@ -72,8 +72,27 @@ public class LocalAiPlugin extends Plugin {
     private final java.util.concurrent.ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
     private final Proofbird proof = new Proofbird();
     private java.util.concurrent.ScheduledFuture<?> idle;
-    private final AtomicBoolean cancelFlag = new AtomicBoolean(false);
-    private volatile String activeModelId = null;
+    // Even consecutive retries of one file must have independent cancellation.
+    private static final class Transfer {
+        final String modelId;
+        final String id = java.util.UUID.randomUUID().toString();
+        final AtomicBoolean cancelled = new AtomicBoolean();
+        Transfer(String modelId) { this.modelId = modelId; }
+
+        JSObject progress(long bytes, long total, long speed) {
+            JSObject ev = new JSObject();
+            ev.put("modelId", modelId);
+            ev.put("transferId", id);
+            ev.put("status", "downloading");
+            ev.put("bytesDownloaded", bytes);
+            ev.put("totalBytes", total);
+            ev.put("percent", Math.min(99, (int) (bytes * 100L / total)));
+            ev.put("speedBps", speed);
+            return ev;
+        }
+    }
+    private volatile Transfer activeTransfer;
+
 
     private File modelsDir() {
         File dir = new File(getContext().getFilesDir(), "models");
@@ -147,6 +166,7 @@ public class LocalAiPlugin extends Plugin {
 
     @PluginMethod
     public void getModelStatus(PluginCall call) {
+        Transfer current = activeTransfer;
         JSObject models = new JSObject();
         long[] mem=memory();
         long free=availableBytes();
@@ -174,7 +194,7 @@ public class LocalAiPlugin extends Plugin {
             info.put("bytes", f.exists() ? f.length() : 0L);
             info.put("partialBytes", part.exists() ? part.length() : 0L);
             info.put("expectedBytes", e.getValue().expectedBytes);
-            info.put("downloading", e.getKey().equals(activeModelId));
+            info.put("downloading", current != null && e.getKey().equals(current.modelId));
             models.put(e.getKey(), info);
         }
         long ram = mem[0];
@@ -187,16 +207,19 @@ public class LocalAiPlugin extends Plugin {
         res.put("deviceModel", Build.MODEL != null ? Build.MODEL : "Android");
         res.put("recommendedModelId", recommended);
         res.put("usableRamBytes",mem[1]);
-        res.put("activeModelId", activeModelId);
+        if (current != null) {
+            res.put("activeModelId", current.modelId);
+            res.put("transferId", current.id);
+        }
         call.resolve(res);
     }
 
     @PluginMethod
     public synchronized void cancelDownload(PluginCall call) {
-        // A delayed tap must not cancel a different model's transfer.
-        String requested = call.getString("modelId");
-        boolean matches = activeModelId != null && (requested == null || requested.equals(activeModelId));
-        if (matches) cancelFlag.set(true);
+        Transfer current = activeTransfer;
+        boolean matches = current != null && current.modelId.equals(call.getString("modelId"))
+                && current.id.equals(call.getString("transferId"));
+        if (matches) current.cancelled.set(true);
         JSObject res = new JSObject();
         res.put("ok", matches);
         call.resolve(res);
@@ -208,7 +231,7 @@ public class LocalAiPlugin extends Plugin {
         String id = call.getString("modelId", "");
         ModelSpec spec = CATALOG.get(id);
         if (spec == null) { call.reject("Modèle inconnu"); return; }
-        if (activeModelId != null || !generating.compareAndSet(false,true)) {
+        if (activeTransfer != null || !generating.compareAndSet(false,true)) {
             call.reject("Modèle occupé");
             return;
         }
@@ -238,7 +261,7 @@ public class LocalAiPlugin extends Plugin {
             call.reject("Modèle inconnu");
             return;
         }
-        if (modelId.equals(activeModelId) || generating.get()) { call.reject("Modèle occupé"); return; }
+        if (activeTransfer != null || generating.get()) { call.reject("Modèle occupé"); return; }
         if (ModelPolicy.isProofreader(modelId)) executor.execute(this::releaseProofreader);
         File dir = modelsDir();
         File f = new File(dir, spec.fileName);
@@ -261,7 +284,7 @@ public class LocalAiPlugin extends Plugin {
         }
         String reason=blocked(modelId);
         if (!reason.isEmpty()) {call.reject(reason); return;}
-        if (activeModelId != null || generating.get()) {
+        if (activeTransfer != null || generating.get()) {
             call.reject("Un téléchargement est déjà en cours");
             return;
         }
@@ -281,8 +304,9 @@ public class LocalAiPlugin extends Plugin {
             return;
         }
 
-        cancelFlag.set(false);
-        activeModelId = modelId;
+        Transfer transfer = new Transfer(modelId);
+        activeTransfer = transfer;
+        AtomicBoolean cancelFlag = transfer.cancelled;
 
         executor.execute(() -> {
             releaseProofreader();
@@ -291,19 +315,14 @@ public class LocalAiPlugin extends Plugin {
             File part = new File(dir, spec.fileName + ".part");
             try {
                 long downloaded = spec.expectedBytes;
+                if (!localOnly) {
+                    notifyListeners("downloadProgress", transfer.progress(part.length(), downloaded, 0));
+                }
                 boolean installed = localOnly
                     ? ModelTransfer.finish(part, target, downloaded, spec.digest, cancelFlag)
                     : new ModelTransfer().install(new URL(spec.url), part, target,
-                    downloaded, spec.digest, cancelFlag, (bytes,speed) -> {
-                        JSObject ev = new JSObject();
-                        ev.put("modelId", modelId);
-                        ev.put("status", "downloading");
-                        ev.put("bytesDownloaded", bytes);
-                        ev.put("totalBytes", downloaded);
-                        ev.put("percent", Math.min(99, (int) (bytes * 100L / downloaded)));
-                        ev.put("speedBps", speed);
-                        notifyListeners("downloadProgress", ev);
-                    });
+                    downloaded, spec.digest, cancelFlag, (bytes,speed) ->
+                        notifyListeners("downloadProgress", transfer.progress(bytes, downloaded, speed)));
                 if (!installed) throw new java.io.IOException("Téléchargement annulé");
                 checks.installed(target);
                 JSObject doneEv = new JSObject();
@@ -328,7 +347,7 @@ public class LocalAiPlugin extends Plugin {
                 notifyListeners("downloadProgress", errEv);
                 call.reject(e.getMessage() != null ? e.getMessage() : "Erreur de téléchargement", e);
             } finally {
-                activeModelId = null;
+                activeTransfer = null;
             }
         });
     }
@@ -337,7 +356,7 @@ public class LocalAiPlugin extends Plugin {
     public void generate(PluginCall call) {
         String id = call.getString("modelId","");
         ModelSpec spec=CATALOG.get(id);
-        if (spec==null || !ENGINE || activeModelId!=null || !generating.compareAndSet(false,true)) {
+        if (spec==null || !ENGINE || activeTransfer!=null || !generating.compareAndSet(false,true)) {
             call.reject("Modèle indisponible ou occupé"); return;
         }
         executor.execute(() -> {
@@ -402,7 +421,8 @@ public class LocalAiPlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
-        cancelFlag.set(true);
+        Transfer current = activeTransfer;
+        if (current != null) current.cancelled.set(true);
         executor.execute(this::releaseProofreader);
         executor.shutdown();
     }
