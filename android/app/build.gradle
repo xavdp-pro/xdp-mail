@@ -87,6 +87,12 @@ android.sourceSets.main.jniLibs.srcDir "$buildDir/generated/mailJni"
 tasks.register("buildMailAi", Exec) {
     workingDir rootProject.projectDir.parentFile
     commandLine 'bash', 'native/build.sh'
+    inputs.property 'mailChannel', mailChannel
+    if (mailChannel == 'fdroid') {
+        args 'fdroid'
+        inputs.dir '../../native/llama.cpp-b13540'
+        inputs.file '../../native/fdroid-source.sh'
+    }
     def offlineNative = mailChannel == 'fdroid' || gradle.startParameter.offline
     if (offlineNative) environment 'MAIL_BUILD_OFFLINE', '1'
     inputs.property 'offlineNative', offlineNative

@@ -8,7 +8,7 @@ case "${1:-}" in
   *) echo 'Usage: bash scripts/store-build.sh fdroid|play' >&2;exit 2 ;;
 esac
 # Fetch and verify the pinned source separately from the native compilation.
-bash native/build.sh prepare
+if [[ $1 == fdroid ]]; then bash native/fdroid-source.sh; else bash native/build.sh prepare; fi
 gradle_flags=()
 if [[ ${MAIL_BUILD_OFFLINE:-0} == 1 ]]; then gradle_flags+=(--offline); fi
 ./node_modules/.bin/vite build --mode "$1"

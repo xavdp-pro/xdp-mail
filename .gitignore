@@ -17,3 +17,4 @@ landing/public/SHA256SUMS
 
 /native/proof-cpu
 /models/*.onnx
+/native/llama.cpp-b13540/

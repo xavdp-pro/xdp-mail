@@ -4,20 +4,25 @@ cd "$(dirname "$0")/.."
 cache=${MAIL_BUILD_DIR:-"$PWD/android/.gradle/mail-native-b13540"}
 mkdir -p "$cache"
 cache=$(realpath "$cache")
-cd "$cache"
-if [[ ! -f llama.tar.gz ]]; then
- if [[ ${MAIL_BUILD_OFFLINE:-0} == 1 ]]; then
-  echo 'Missing llama.cpp source archive. Run bash native/build.sh prepare before the offline build.' >&2
-  exit 1
+if [[ ${1:-} == fdroid ]]; then
+ bash native/fdroid-source.sh verify
+ src="$PWD/native/llama.cpp-b13540"
+else
+ cd "$cache"
+ if [[ ! -f llama.tar.gz ]]; then
+  if [[ ${MAIL_BUILD_OFFLINE:-0} == 1 ]]; then
+   echo 'Missing llama.cpp source archive. Run bash native/build.sh prepare before the offline build.' >&2
+   exit 1
+  fi
+  curl -fsSL --retry 2 https://codeload.github.com/ggml-org/llama.cpp/tar.gz/refs/tags/b13540 -o llama.tar.gz.tmp
+  mv llama.tar.gz.tmp llama.tar.gz
  fi
- curl -fsSL --retry 2 https://codeload.github.com/ggml-org/llama.cpp/tar.gz/refs/tags/b13540 -o llama.tar.gz.tmp
- mv llama.tar.gz.tmp llama.tar.gz
+ echo '40a9ff079b3ea4b0f96b3268032ae9ba768858cd0a073b6c1831e7e1f2a18dda  llama.tar.gz' | sha256sum -c -
+ if [[ ${1:-} == prepare ]]; then exit 0; fi
+ src="$cache/llama.cpp-b13540"
+ if [[ ! -d "$src" ]]; then tar xf llama.tar.gz; fi
+ cd - >/dev/null
 fi
-echo '40a9ff079b3ea4b0f96b3268032ae9ba768858cd0a073b6c1831e7e1f2a18dda  llama.tar.gz' | sha256sum -c -
-if [[ ${1:-} == prepare ]]; then exit 0; fi
-src="$cache/llama.cpp-b13540"
-if [[ ! -d "$src" ]]; then tar xf llama.tar.gz; fi
-cd - >/dev/null
 options=(-DFETCHCONTENT_FULLY_DISCONNECTED=ON -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DLLAMA_BUILD_COMMON=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DGGML_LLAMAFILE=OFF -DGGML_BACKEND_DL=OFF -DGGML_CCACHE=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_OPENSSL=OFF -DGGML_CPU_KLEIDIAI=OFF)
 abi=arm64-v8a
 if [[ ${1:-} == host || ${1:-} == worker ]]; then
@@ -32,6 +37,10 @@ if [[ ${1:-} == host || ${1:-} == worker ]]; then
  flags=(-pthread -ldl)
 else
  build="$cache/arm"
+ if [[ ${1:-} == fdroid ]]; then
+  build="$cache/arm-fdroid"
+  options+=(-DLLAMA_BUILD_APP=OFF)
+ fi
  ndk="${ANDROID_NDK_HOME:-${ANDROID_HOME:-$HOME/Android/Sdk}/ndk/27.2.12479018}"
  if ! grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*27\.2\.12479018[[:space:]]*$' "$ndk/source.properties"; then
   echo 'XDP Mail requires Android NDK 27.2.12479018' >&2
