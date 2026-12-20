@@ -25,6 +25,11 @@ class VoiceLanguageTest {
             VoiceLanguage.preferred("de");
             throw new AssertionError("Unexpected fallback");
         } catch (IllegalArgumentException expected) {}
-        System.out.println("18 offline language checks passed");
+        if (!VoiceLanguage.canRequest("es-MX", "es-MX")
+            || VoiceLanguage.canRequest("es-MX", "es-ES")
+            || VoiceLanguage.canRequest(null, "en-US")
+            || VoiceLanguage.canRequest("", "")
+            || VoiceLanguage.canRequest("fr-FR", null)) throw new AssertionError("Invalid pack request");
+        System.out.println("23 offline language checks passed");
     }
 }

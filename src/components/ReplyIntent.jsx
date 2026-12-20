@@ -24,6 +24,8 @@ export default function ReplyIntent({settings,onClose,onApply}) {
   const voiceHint=()=>{
     if(!speech)return tr("Vérification de la dictée hors ligne…");
     if(speech.state==='pending')return tr("Installation du pack vocal en attente dans Android.");
+    if(speech.state==='requested')return tr("Demande transmise à Android. Vérifiez à nouveau après le téléchargement.");
+    if(speech.state==='missing' && speech.downloadTag)return tr("Android peut télécharger le pack vocal {}. Une connexion est nécessaire. Aucun texte ni audio n’est transmis.",speech.downloadTag);
     if(speech.state==='missing')return tr("Installez le pack vocal {} dans Android ou saisissez votre consigne.",language.toUpperCase());
     if(!speech.available)return tr("Dictée locale indisponible");
     if(speech.state==='unknown')return tr("Android ne confirme pas la langue hors ligne. Vous pouvez essayer ou écrire.");
@@ -33,6 +35,16 @@ export default function ReplyIntent({settings,onClose,onApply}) {
     setError('');
     setBusy(kind);
     try {
+      if(kind==='pack'){
+        try{
+          await voice.requestPack({downloadTag:speech.downloadTag});
+          setSpeech({state:'requested',available:false});
+        }catch{
+          setSpeech({state:'unavailable',available:false});
+          setError(tr("Téléchargement vocal indisponible."));
+        }
+        return;
+      }
       if(kind==='dictate'){
         const {text}=await voice.listen({language});
         const combined=(intent+' '+text).trim();
@@ -57,6 +69,7 @@ export default function ReplyIntent({settings,onClose,onApply}) {
           {busy==='dictate'?tr("Parlez maintenant…"):tr("Dicter hors ligne")}
         </button>}
         <span role="status" className="text-slate-600">{voiceHint()}</span>
+        {speech?.state==='missing' && speech.downloadTag && <button type="button" className="min-h-11 rounded-xl bg-indigo-700 text-white px-3 font-semibold" disabled={!!busy} onClick={()=>run('pack')}>{tr("Télécharger le pack vocal")}</button>}
         {speech && !speech.available && <button type="button" disabled={!!busy} className="text-indigo-700 font-semibold min-h-11" onClick={()=>{setError('');setRetry(n=>n+1);}}>{tr("Vérifier à nouveau")}</button>}
         {busy==='dictate' && <button type="button" className="min-h-11 font-semibold text-red-700" onClick={()=>voice.cancel().catch(()=>{})}>{tr("Arrêter la dictée")}</button>}
       </div>}

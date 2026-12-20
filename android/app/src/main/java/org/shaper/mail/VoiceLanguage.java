@@ -27,6 +27,10 @@ final class VoiceLanguage {
         return fallback;
     }
 
+    static boolean canRequest(String offered, String requested) {
+        return offered != null && !offered.isEmpty() && offered.equals(requested);
+    }
+
     static String state(String language, List<String> ready, List<String> pending, List<String> downloads) {
         if (installed(language, ready) != null) return "ready";
         if (installed(language, pending) != null) return "pending";

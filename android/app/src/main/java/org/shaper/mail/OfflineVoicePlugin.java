@@ -20,6 +20,12 @@ public class OfflineVoicePlugin extends Plugin {
     private SpeechRecognizer probe;
     private PluginCall checking;
     private String installedTag;
+    private String offeredPack;
+    private SpeechRecognizer downloader;
+    private final Runnable releaseDownloader = () -> {
+        release(downloader);
+        downloader = null;
+    };
     private final Runnable probeTimeout = () -> completeProbe("unknown", null);
     private final Runnable listenTimeout = () -> finish(null, "Dictée non reconnue");
 
@@ -49,11 +55,13 @@ public class OfflineVoicePlugin extends Plugin {
         main.removeCallbacks(probeTimeout);
         release(probe);
         probe = null;
-        installedTag = tag;
+        installedTag = "ready".equals(state) ? tag : null;
+        offeredPack = "missing".equals(state) ? tag : null;
         JSObject out = new JSObject();
         out.put("available", "ready".equals(state) || "unknown".equals(state));
         out.put("state", state);
-        if (tag != null) out.put("language", tag);
+        if (installedTag != null) out.put("language", installedTag);
+        if (offeredPack != null) out.put("downloadTag", offeredPack);
         call.resolve(out);
     }
 
@@ -78,11 +86,37 @@ public class OfflineVoicePlugin extends Plugin {
             @Override public void onSupportResult(RecognitionSupport result) {
                 if (checking != call) return;
                 java.util.List<String> ready = result.getInstalledOnDeviceLanguages();
-                completeProbe(VoiceLanguage.state(language, ready, result.getPendingOnDeviceLanguages(),
-                    result.getSupportedOnDeviceLanguages()), VoiceLanguage.installed(language, ready));
+                java.util.List<String> downloads = result.getSupportedOnDeviceLanguages();
+                String state = VoiceLanguage.state(language, ready, result.getPendingOnDeviceLanguages(), downloads);
+                completeProbe(state, VoiceLanguage.installed(language, "missing".equals(state) ? downloads : ready));
             }
             @Override public void onError(int code) {
                 if (checking == call) completeProbe("unknown", null);
+            }
+        });
+    }
+
+    // Only the pack offered by the most recent on-device probe can be requested.
+    @PluginMethod public void requestPack(PluginCall call) {
+        main.post(() -> {
+            String tag = call.getString("downloadTag", "");
+            if (Build.VERSION.SDK_INT < 33 || !available() || checking != null || pending != null
+                    || !VoiceLanguage.canRequest(offeredPack, tag)) {
+                call.reject("Téléchargement vocal indisponible.");
+                return;
+            }
+            offeredPack = null;
+            main.removeCallbacks(releaseDownloader);
+            releaseDownloader.run();
+            try {
+                downloader = SpeechRecognizer.createOnDeviceSpeechRecognizer(getContext());
+                downloader.triggerModelDownload(request(tag));
+                // The system owns the download. Recheck support before indicating readiness.
+                main.postDelayed(releaseDownloader, 15000);
+                call.resolve();
+            } catch (RuntimeException e) {
+                releaseDownloader.run();
+                call.reject("Téléchargement vocal indisponible.");
             }
         });
     }
@@ -170,5 +204,11 @@ public class OfflineVoicePlugin extends Plugin {
     }
 
     @Override protected void handleOnStop() { main.post(this::stop); }
-    @Override protected void handleOnDestroy() { main.post(this::stop); }
+    @Override protected void handleOnDestroy() {
+        main.post(() -> {
+            stop();
+            main.removeCallbacks(releaseDownloader);
+            releaseDownloader.run();
+        });
+    }
 }

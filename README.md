@@ -28,6 +28,8 @@ Neural models require ARM64. The thresholds below use decimal units. Usable memo
 
 Proofbird is independent of the writing model. Choose FR, EN or ES in the draft toolbar. The proofreading language is independent of the interface. English and Spanish require the corresponding Proofbird download. Basic French rules remain available without a model. Rewriting and generated replies require a compatible installed writing model. Offline dictation requires Android 12 or later and a compatible on-device recognizer for the selected language.
 
+On Android 13 and later, if the on-device recognizer offers a missing speech pack, choose **Download speech pack** to ask Android to fetch that locale. This action needs a connection. It passes the locale and recognition settings without message text or microphone input. Choose **Check again** after installation. You can always type instead.
+
 ## Data flow
 
 The Android client caches messages in SQLite. Android Keystore protects the keys used to encrypt saved credentials. Synchronization and sending contact your mail provider. Automatic setup may query DNS and configuration services using the mailbox domain. Loading remote images can contact the image host. Model downloads use Hugging Face and its delivery network.

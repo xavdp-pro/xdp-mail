@@ -2246,5 +2246,21 @@
   "Correction française limitée aux règles locales.": [
     "French proofreading is limited to local rules.",
     "La corrección en francés se limita a las reglas locales."
+  ],
+  "Demande transmise à Android. Vérifiez à nouveau après le téléchargement.": [
+    "Request sent to Android. Check again after the download.",
+    "Solicitud enviada a Android. Vuelve a comprobarlo tras la descarga."
+  ],
+  "Android peut télécharger le pack vocal {}. Une connexion est nécessaire. Aucun texte ni audio n’est transmis.": [
+    "Android can download the {} speech pack. An internet connection is required. No text or audio is sent.",
+    "Android puede descargar el paquete de voz {}. Se necesita conexión a internet. No se envía texto ni audio."
+  ],
+  "Téléchargement vocal indisponible.": [
+    "Speech pack download unavailable.",
+    "Descarga del paquete de voz no disponible."
+  ],
+  "Télécharger le pack vocal": [
+    "Download speech pack",
+    "Descargar paquete de voz"
   ]
 }
