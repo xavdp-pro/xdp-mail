@@ -98,6 +98,9 @@ function decisionSequence(text) {
 export function changesDecision(source,output) {
   const before=decisionSequence(source);
   if(before!==decisionSequence(output))return true;
+  // A direct acceptance instruction must become the sender's own decision.
+  if (/^(?:accepter|accept|aceptar) /u.test(source.trim()) &&
+      !/(?<!\p{L})(?:j'accepte|nous acceptons|(?:i|we) (?:hereby )?accept|acepto|aceptamos)(?!\p{L})/u.test(output)) return true;
   if(!before)return false;
   // Do not turn a decision into an unsolicited question or invite negotiation.
   const asks=/(?<!\p{L})(?:ask|asking|demander|demande|pregunta|preguntar|pedir|pide)(?!\p{L})/u;
@@ -109,4 +112,28 @@ export function changesDecision(source,output) {
   // "Please put it on hold" is not evidence that the payment was stopped.
   const completed=/(?:\b(?:have|has|already|we've|i've) (?:already )?(?:put|placed)\b.{0,80}\bon hold\b|\b(?:is|was|now) (?:now )?on hold\b)/u;
   return before.split(',').includes('hold') && completed.test(source)!==completed.test(output);
+}
+
+// A request to another person does not authorize a first-person promise.
+// Compare each family separately so availability cannot authorize a payment.
+const promises = [
+  /(?<!\p{L})(?:je (?:suis|serai) (?:bien )?(?:disponible|libre|présente?)|nous (?:sommes|serons) (?:disponibles|libres|présent(?:e)?s)|i(?: am|'m| will be|'ll be) (?:available|free|there)|we(?: are|'re| will be|'ll be) (?:available|free|there)|(?:i|we) can make it|(?:estoy|estaré) (?:disponible|libre)|(?:estamos|estaremos) (?:disponibles|libres)|puedo asistir|podemos asistir)(?!\p{L})/u,
+  /(?<!\p{L})(?:(?:je|nous) (?:(?:vous|te|lui|leur) )?(?:enverrai|enverrons|transmettrai|transmettrons)|(?:i|we)(?: will|'ll) (?:send|forward)|enviaré|enviaremos|remitiré|remitiremos)(?!\p{L})/u,
+  /(?<!\p{L})(?:(?:je|nous) (?:(?:vous|te|lui|leur) )?(?:paierai|payerai|paierons|payerons|réglerai|réglerons)|(?:i|we)(?: will|'ll) pay|pagaré|pagaremos|abonaré|abonaremos)(?!\p{L})/u,
+  /(?<!\p{L})(?:je signerai|nous signerons|(?:i|we)(?: will|'ll) sign|firmaré|firmaremos)(?!\p{L})/u
+];
+
+export function addsPromise(source,output) {
+  return promises.some(pattern=>pattern.test(output) && !pattern.test(source));
+}
+
+// A copied instruction is not an email. Keep direct draft text eligible.
+export function missesReplyRequest(source,output) {
+  const clean=text=>text.trim().replace(/[.!?…]+$/u,'').trimEnd();
+  const directive=/^(?:demander|refuser|accepter|remercier|dire|ask|accept|decline|thank|tell|pedir|preguntar|pregunta|rechazar|aceptar|agradecer|decir) /u;
+  if (directive.test(source.trim()) && clean(source)===clean(output)) return true;
+  const asksWhether=/^(?:demander si|ask (?:if|whether)|(?:pregunta|preguntar) si) /u;
+  if (!asksWhether.test(source.trim()) || output.includes('?')) return false;
+  // Indirect questions can end with a period.
+  return !/(?<!\p{L})(?:savoir si|dire si|confirmer si|wondering (?:if|whether)|let me know (?:if|whether)|confirm (?:if|whether)|saber si|confirmar si|indicar si)(?!\p{L})/u.test(output);
 }

@@ -125,6 +125,9 @@ test('retain refusals, acceptances and payment holds in generated replies',()=>{
     ["Decline the quote.","I decline the quote. Can we negotiate?"],
     ["Refuser le devis.","Je refuse le devis. Quel est votre dernier prix ?"],
     ["Aceptar el presupuesto.","¿Acepto el presupuesto?"],
+    ["Accept the quote.","Thank you for accepting the quote."],
+    ["Accepter le devis.","Je suis prêt à accepter le devis."],
+    ["Aceptar el presupuesto.","Gracias por aceptar el presupuesto."],
     ["Accept the quote.","I am unable to accept the quote."],
     ["Accepter le devis.","Il est impossible d’accepter le devis."],
     ["Aceptar el presupuesto.","Me resulta imposible aceptar el presupuesto."],
@@ -159,4 +162,62 @@ test('retain refusals, acceptances and payment holds in generated replies',()=>{
   ]) {
     assert.equal(reviewedSuggestion(input,output,{reply:true}),output);
   }
+});
+
+test('reject unsolicited first-person promises and retain explicit instructions',()=>{
+  for(const [input,output] of [
+    ["Remercier pour le devis.","Merci pour le devis. Je suis disponible pour en discuter."],
+    ["Thank them for the quote.","Thanks for the quote. I'm available to discuss it."],
+    ["Agradecer el presupuesto.","Gracias por el presupuesto. Estoy disponible para hablar."],
+    ["Demander à Camille d’envoyer le dossier.","Camille, je vous enverrai le dossier."],
+    ["Ask Dana to send the file.","Dana, I'll send you the file."],
+    ["Pedir a Ana que envíe el informe.","Ana, enviaré el informe."],
+    ["Demander si le contrat est prêt.","Je signerai le contrat."],
+    ["Ask if the contract is ready.","I will sign the contract."],
+    ["Preguntar si el contrato está listo.","Firmaré el contrato."],
+    ["Demander le montant du paiement.","Je paierai le montant."],
+    ["Ask about the payment.","I'll pay the amount."],
+    ["Preguntar por el pago.","Pagaré el importe."],
+    ["Accepter le devis.","J’accepte le devis. Je vous enverrai un acompte."],
+    ["Accept the quote.","I accept the quote. I will pay a deposit."],
+    ["Aceptar el presupuesto.","Acepto el presupuesto. Pagaré un anticipo."],
+    ["Demander si jeudi convient.","Je serai disponible jeudi."],
+    ["Ask if Thursday works.","I can make it Thursday."],
+    ["Preguntar si el jueves viene bien.","Puedo asistir el jueves."]
+  ]) {
+    for(const reply of [true,false]) assert.throws(()=>reviewedSuggestion(input,output,{reply}),/engagement/,input);
+  }
+  for(const [input,output] of [
+    ["Dire que je suis disponible jeudi.","Je serai disponible jeudi."],
+    ["Say I am available Thursday.","I'm free Thursday."],
+    ["Decir que estoy disponible el jueves.","Estaré disponible el jueves."],
+    ["Demander à Camille d’envoyer le dossier.","Camille, pouvez-vous envoyer le dossier ?"],
+    ["Ask Dana to send the file.","Dana, could you send the file?"],
+    ["Pedir a Ana que envíe el informe.","Ana, ¿puedes enviar el informe?"],
+    ["Dire que je signerai le contrat.","Je signerai le contrat."],
+    ["Tell them I'll pay the deposit.","I will pay the deposit."],
+    ["Decir que enviaré el informe.","Enviaré el informe."],
+    ["Ask when they are available.","When are you available?"],
+    ["Ask if Dana can pay.","Can you pay, Dana?"],
+    ["Demander une confirmation.","Merci de confirmer."]
+  ]) {
+    assert.equal(reviewedSuggestion(input,output,{reply:true}),output);
+  }
+});
+
+test('reject copied reply instructions and missing questions',()=>{
+  for (const [input,output] of [
+    ['Demander à Camille de suspendre le paiement.', 'Demander à Camille de suspendre le paiement.'],
+    ['Ask Dana to send the file.', 'ASK DANA TO SEND THE FILE'],
+    ['Pedir a Ana que suspenda el pago.', 'Pedir a Ana que suspenda el pago.'],
+    ['Demander si jeudi convient.', 'Merci pour jeudi.'],
+    ['Ask whether Thursday works. I still need to confirm my availability.', 'I still need to confirm my availability for Thursday.'],
+    ['Pregunta si el jueves viene bien.', 'Gracias por el jueves.']
+  ]) assert.throws(()=>reviewedSuggestion(input,output,{reply:true}),/consigne/,input);
+  for (const [input,output] of [
+    ['Demander si jeudi convient.', 'Je voudrais savoir si jeudi vous convient.'],
+    ['Ask whether Thursday works.', 'Let me know if Thursday works.'],
+    ['Pregunta si el jueves viene bien.', 'Quisiera saber si el jueves viene bien.'],
+    ['Merci pour votre retour.', 'Merci pour votre retour.']
+  ]) assert.equal(reviewedSuggestion(input,output,{reply:true}),output);
 });

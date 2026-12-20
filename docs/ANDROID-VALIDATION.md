@@ -130,3 +130,9 @@ With a synthetic test installation, start a model download on Wi-Fi. Leave setti
 Check that a completed partial file being verified shows verification status. During transfer, writing and model-based proofreading must be unavailable. French rules can still run. Once the transfer ends, check the installed state and memory limits again. A slower response from an earlier status check must not restore a superseded recommendation.
 
 Each transfer has its own ID. Test two consecutive attempts for the same model. A cancellation carrying the first attempt's ID must not stop the second attempt. An absent ID, a different model, or no active transfer must return a negative acknowledgement. When settings reopen, the transfer ID in the status snapshot must match the one in progress events.
+
+## Generated reply fidelity
+
+Using synthetic instructions, ask a recipient to send a document, ask whether Thursday works and accept a quote. Repeat in French, English and Spanish. Check that the reply does not promise to send the document on the author's behalf, drop the question, merely repeat the instruction or thank the recipient for accepting the quote. Rejected suggestions must leave the instruction editable.
+
+The checks recognize selected word patterns only. They can reject valid paraphrases or miss changes in who does what. Read each draft, including the names, intended actions, timing and tone, before deciding whether to use it.

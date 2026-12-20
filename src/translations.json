@@ -1,4 +1,12 @@
 {
+  "La proposition répète la consigne ou omet la question. Texte conservé.": [
+    "The suggestion repeats the instruction or omits your question. Your text was kept.",
+    "La propuesta repite la instrucción u omite tu pregunta. Se ha conservado tu texto."
+  ],
+  "La proposition ajoute un engagement. Texte conservé.": [
+    "The suggestion adds a commitment. Your text was kept.",
+    "La propuesta añade un compromiso. Se ha conservado tu texto."
+  ],
   "Une réponse est déjà enregistrée": [
     "A reply is already saved",
     "Ya hay una respuesta guardada"
