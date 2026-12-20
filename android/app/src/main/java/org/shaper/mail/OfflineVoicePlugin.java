@@ -39,12 +39,16 @@ public class OfflineVoicePlugin extends Plugin {
     private final Runnable listenTimeout = () -> finish(null, "Dictée non reconnue");
     private final Runnable endTimeout = () -> completeTurn(partial);
 
-    private void progress(String phase) {
+    private void progress(String phase) { progress(phase, null); }
+
+    // Only the final result needs the whole transcript. Sending it again on
+    // every partial callback makes bridge traffic quadratic for long takes.
+    private void progress(String phase, String segment) {
         if (!continuous || pending == null) return;
         JSObject event = new JSObject();
         event.put("session", pending.getString("session", ""));
         event.put("phase", phase);
-        event.put("text", transcript.toString());
+        if (segment != null && !segment.isEmpty()) event.put("segment", segment);
         event.put("partial", partial);
         notifyListeners("dictation", event);
     }
@@ -65,7 +69,7 @@ public class OfflineVoicePlugin extends Plugin {
         long next = ++turn;
         PluginCall owner = pending;
         closeRecorder();
-        progress("restarting");
+        progress("restarting", words == null ? null : words.trim());
         main.postDelayed(() -> {
             if (turn == next && pending == owner && resumed && !destroyed) startVoice(owner);
         }, 220);
@@ -76,7 +80,7 @@ public class OfflineVoicePlugin extends Plugin {
             if (continuous && pending != null && !ending
                     && call.getString("session", "").equals(pending.getString("session", ""))) {
                 ending = true;
-                if (recognizer == null) completeTurn(null);
+                if (recognizer == null) completeTurn(partial);
                 else {
                     main.postDelayed(endTimeout, 2500);
                     try { recognizer.stopListening(); }
@@ -204,7 +208,7 @@ public class OfflineVoicePlugin extends Plugin {
 
     @PermissionCallback private void startVoice(PluginCall call) {
         main.post(() -> {
-            if (call == null || pending != call || destroyed) return;
+            if (call == null || pending != call || destroyed || ending) return;
             // A system permission window can pause the activity. Never open
             // the microphone until that same request returns to the foreground.
             if (!resumed) {
@@ -240,7 +244,7 @@ public class OfflineVoicePlugin extends Plugin {
                                 finish(null, "Microphone non autorisé"); break;
                             case SpeechRecognizer.ERROR_NO_MATCH:
                             case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
-                                completeTurn(ending ? partial : null); break;
+                                completeTurn(partial); break;
                             case SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE:
                                 finish(null, "Pack vocal hors ligne manquant."); break;
                             default:
@@ -252,7 +256,9 @@ public class OfflineVoicePlugin extends Plugin {
                         if (!current() || !continuous || b == null) return;
                         java.util.List<String> values = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                         if (values == null || values.isEmpty() || values.get(0) == null) return;
-                        partial = values.get(0);
+                        String update = values.get(0);
+                        if (update.trim().isEmpty() || update.equals(partial)) return;
+                        partial = update;
                         progress("speaking");
                     }
                     public void onBeginningOfSpeech() { if (current()) progress("speaking"); }

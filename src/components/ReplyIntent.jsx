@@ -94,9 +94,9 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
         if(voice.addListener){
           listener=await voice.addListener('dictation',event=>{
             if(recording.current!==session || event.session!==session.id || session.ending)return;
-            session.text=event.text;
+            if(event.segment)session.text=[session.text,event.segment].filter(Boolean).join(' ');
             session.partial=event.partial;
-            setLive(event);
+            setLive({...event,text:session.text});
           });
         }
         if(recording.current!==session)return;
@@ -117,7 +117,11 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
         reviewTake([session.text,session.partial].filter(Boolean).join(' '));
         return;
       }
-      if(session?.text)setIntent(combined(session.text));
+      // Keep visible words editable when the speech service is interrupted.
+      if(session){
+        const captured=[session.text,session.partial].filter(Boolean).join(' ');
+        if(captured)setIntent(combined(captured));
+      }
       setError(tr(e.message));
     }
     finally{
