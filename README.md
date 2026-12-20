@@ -22,7 +22,7 @@ Neural models require ARM64. The thresholds below use decimal units. Usable memo
 | Proofbird GECToR | French proofreading | 420 MB | 2.6 GB | 1.2 GB |
 | Proofbird GECToR | English proofreading | 433 MB | 2.6 GB | 1.2 GB |
 | Proofbird GECToR | Spanish proofreading | 438 MB | 2.6 GB | 1.2 GB |
-| Liquid AI LFM2.5 1.2B | Replies, rewriting and summaries | 696 MB | 3.5 GB | 1.1 GB |
+| Liquid AI LFM2.5 1.2B | Replies, rewriting and summaries | 696 MB | 3.5 GB | 1.5 GB |
 | Qwen 2.5 0.5B | Lightweight writing | 491 MB | 2.6 GB | 850 MB |
 | Qwen 2.5 1.5B | Writing | 1.12 GB | 5.2 GB | 1.5 GB |
 

@@ -2190,5 +2190,13 @@
   "Consigne trop longue. Texte conservé. Dictez une phrase plus courte.": [
     "Instructions too long. Your text is unchanged. Dictate a shorter sentence.",
     "Instrucciones demasiado largas. Se conserva tu texto. Dicta una frase más corta."
+  ],
+  "Proposition vide. Réessayez.": [
+    "Empty suggestion. Please try again.",
+    "Propuesta vacía. Vuelve a intentarlo."
+  ],
+  "La proposition modifie des chiffres, des liens ou des coordonnées. Texte conservé.": [
+    "The suggestion changed numbers, links or contact details. Your text is unchanged.",
+    "La propuesta cambió cifras, enlaces o datos de contacto. Se conserva tu texto."
   ]
 }

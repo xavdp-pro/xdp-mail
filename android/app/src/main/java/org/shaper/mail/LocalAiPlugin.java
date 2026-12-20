@@ -165,8 +165,8 @@ public class LocalAiPlugin extends Plugin {
             if (!installed && reason.isEmpty() && "offline".equals(network)) reason="Connexion nécessaire au téléchargement";
             info.put("downloaded",installed);
             info.put("blockedReason",reason);
-            int rank=ModelPolicy.isProofreader(e.getKey()) ? 0 : ModelPolicy.LIQUID.equals(e.getKey()) ? 3 : ModelPolicy.LARGE.equals(e.getKey()) ? 2 : 1;
-            if (reason.isEmpty() && rank>best) { best=rank; recommended=e.getKey(); }
+            int rank=ModelPolicy.writingRank(e.getKey(),reason);
+            if (rank>best) { best=rank; recommended=e.getKey(); }
             info.put("bytes", f.exists() ? f.length() : 0L);
             info.put("partialBytes", part.exists() ? part.length() : 0L);
             info.put("expectedBytes", e.getValue().expectedBytes);

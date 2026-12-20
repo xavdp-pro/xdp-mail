@@ -3,6 +3,15 @@ class ModelPolicyTest {
     static void expect(boolean good, String id, long total, long free, boolean engine) {
         if (ModelPolicy.blocked(id,total,free,engine).isEmpty()!=good) throw new AssertionError(id);
     }
+    static void recommendation(String expected, long total, long usable) {
+        int best=0;
+        String selected="";
+        for(String id : new String[]{ModelPolicy.LARGE, ModelPolicy.PROOF, ModelPolicy.LIQUID, ModelPolicy.SMALL}) {
+            int rank=ModelPolicy.writingRank(id, ModelPolicy.blocked(id,total,usable,true));
+            if(rank>best) {best=rank; selected=id;}
+        }
+        if(!expected.equals(selected)) throw new AssertionError("Unexpected recommendation: "+selected);
+    }
     public static void main(String[] args) {
         String s=ModelPolicy.SMALL,l=ModelPolicy.LARGE;
         expect(false,s,-1,-1,true);
@@ -14,8 +23,14 @@ class ModelPolicyTest {
         expect(true,s,8000000000L,1200000000L,true);
         expect(false,s,8000000000L,1200000000L,false);
         expect(false,l,8000000000L,0,true);
-        expect(false,ModelPolicy.LIQUID,3400000000L,1400000000L,true);
-        expect(true,ModelPolicy.LIQUID,3500000000L,1100000000L,true);
+        expect(false,ModelPolicy.LIQUID,3499999999L,1500000000L,true);
+        expect(true,ModelPolicy.LIQUID,3500000000L,1500000000L,true);
+        expect(false,ModelPolicy.LIQUID,5936353280L,1499999999L,true);
+        recommendation(ModelPolicy.LIQUID,5936353280L,2030292992L);
+        recommendation(s,5936353280L,1499999999L);
+        recommendation(s,3000000000L,1600000000L);
+        recommendation("",5936353280L,849999999L);
+        recommendation("",2599999999L,2100000000L);
         expect(false,ModelPolicy.PROOF,4000000000L,1199999999L,true);
         expect(true,ModelPolicy.PROOF,2600000000L,1200000000L,true);
         for(String id : new String[]{ModelPolicy.PROOF_EN,ModelPolicy.PROOF_ES}) {
@@ -24,6 +39,6 @@ class ModelPolicyTest {
             expect(false,id,5000000000L,1199999999L,true);
             expect(false,id,5000000000L,1500000000L,false);
         }
-        System.out.println("21 memory and ABI checks passed");
+        System.out.println("27 memory, ABI and recommendation checks passed");
     }
 }

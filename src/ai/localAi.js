@@ -8,7 +8,8 @@ import { usableModel, isProofreader } from './models.js';
  * Rewriting and reply generation require a compatible installed writing model.
  */
 import { registerPlugin, Capacitor } from '@capacitor/core';
-import { auditAiOutput, buildIsolatedPrompt, detectPromptInjection, sanitizeEmailForAi } from './promptShield.js';
+import { reviewedSuggestion } from './writing.js';
+import { buildIsolatedPrompt, detectPromptInjection, sanitizeEmailForAi } from './promptShield.js';
 
 const LocalAiPlugin = Capacitor?.isNativePlatform?.() || Capacitor?.isPluginAvailable?.('LocalAi')
   ? registerPlugin('LocalAi')
@@ -260,8 +261,7 @@ export async function draftReply(intent,settings=DEFAULT_AI_SETTINGS) {
     user:(tr("Écris un e-mail court en français. Donne seulement la réponse prête à envoyer.") + " ")+request+(" " + tr("Sans signature.")),
   },settings);
   if (!result) throw new Error(tr("Génération indisponible. Vérifiez le modèle de rédaction dans Réglages → Assistant IA."));
-  if (auditAiOutput(result, request).unexpectedUrls.length) throw new Error(tr("Le modèle a ajouté un lien. Précisez votre demande puis réessayez."));
-  return result.replace(/\[votre (?:nom|signature)\]/gi,'').trim();
+  return reviewedSuggestion(request,result,{reply:true});
 }
 
 async function runProofbird(text,lang) {
@@ -303,7 +303,7 @@ export async function rewriteDraft(rawText, action = 'fix', settings = DEFAULT_A
     user:task+' :\n'+clean,
   },settings);
   if (!proposal) throw new Error(tr("Reformulation indisponible. Vérifiez le modèle actif dans Réglages → Assistant IA."));
-  return {text:proposal,mode:'local-llm'};
+  return {text:reviewedSuggestion(clean,proposal),mode:'local-llm'};
 }
 
 export function buildMorningBriefing(messages = [], settings = DEFAULT_AI_SETTINGS) {
