@@ -34,9 +34,11 @@ public class OfflineVoicePlugin extends Plugin {
     private final Runnable probeTimeout = () -> completeProbe("unknown", null);
     private final Runnable listenTimeout = () -> finish(null, "Dictée non reconnue");
 
-    boolean available() {
+    boolean available() { return available(getContext()); }
+
+    static boolean available(android.content.Context context) {
         try {
-            return Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext());
+            return Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context);
         } catch (RuntimeException e) { return false; }
     }
 

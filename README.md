@@ -34,6 +34,8 @@ The local engine rejects instructions beyond its token budget and unfinished out
 
 Proofbird is independent of the writing model. Choose FR, EN or ES in the draft toolbar. The proofreading language is independent of the interface. English and Spanish require the corresponding Proofbird download. Basic French rules remain available without a model. Rewriting and generated replies require a compatible installed writing model. Offline dictation requires Android 12 or later and a compatible on-device recognizer for the selected language.
 
+On first launch after a fresh installation, Android asks for microphone access if on-device recognition is available. You can decline and still use mail. Granting access does not start listening. Updates and subsequent launches skip the prompt. If you later choose dictation, Android may ask again or require enabling microphone access in app settings.
+
 To dictate a paragraph in an Android draft, tap the microphone in the formatting toolbar, then choose **Dictate offline**. Dictation uses the interface language. Review or edit the transcript, then choose **Add to draft**. It inserts plain text before the signature and quoted conversation. The paragraph limit is 600 characters. You can repeat this for additional paragraphs. This path does not use a writing model. Cancel to leave the message untouched. Review the final draft before sending.
 
 On Android 13 and later, if the on-device recognizer offers a missing speech pack, choose **Download speech pack** to ask Android to fetch that locale. This action needs a connection. It passes the locale and recognition settings without message text or microphone input. Choose **Check again** after installation. You can always type instead.
