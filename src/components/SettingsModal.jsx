@@ -1,3 +1,4 @@
+import {sizes} from '../textSize.js';
 import {tr, language, changeLanguage} from '../locale.js';
 import { compatible, recommendations, usableModel, isProofreader } from '../ai/models';
 import XdpPayment from './XdpPayment';
@@ -80,6 +81,8 @@ const TABS = [
 ];
 
 export default function SettingsModal({
+  textSize,
+  onTextSizeChange,
   branding,
   mailboxes = [],
   aiSettings,
@@ -292,6 +295,19 @@ export default function SettingsModal({
         </div>
 
         <div className="flex items-center justify-between px-4 py-1 text-xs border-b border-slate-100"><span>{tr("Langue")}</span><div>{["fr","en","es"].map(code=><button type="button" key={code} disabled={Boolean(progress)} aria-pressed={language===code} className="rounded-lg px-3 py-2 font-bold aria-pressed:bg-indigo-700 aria-pressed:text-white" onClick={()=>changeLanguage(code)}>{code.toUpperCase()}</button>)}</div></div>
+        <fieldset className="shrink-0 border-b border-slate-200 px-4 pb-2 pt-1">
+          <legend className="text-sm font-semibold text-slate-800 pt-2">{tr("Taille du texte")}</legend>
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
+            {sizes.map((size) => (
+              <button key={size} type="button" aria-pressed={textSize === size}
+                data-testid={`text-size-${size}`} onClick={() => onTextSizeChange(size)}
+                className="min-h-11 rounded-lg text-xs font-semibold text-slate-700 aria-pressed:bg-indigo-700 aria-pressed:text-white">
+                {{small: tr("Petit"), medium: tr("Moyen"), large: tr("Grand")}[size]}
+              </button>
+            ))}
+          </div>
+          <p aria-live="polite" className="pt-1 text-base text-slate-700">{tr("Aperçu du message")}</p>
+        </fieldset>
         {/* Horizontal tabs (mobile-friendly) */}
         <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2 shrink-0">
           {TABS.map((t) => {

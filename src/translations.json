@@ -2574,5 +2574,25 @@
   "Impossible de vérifier le fichier du modèle.": [
     "Could not verify the model file.",
     "No se pudo verificar el archivo del modelo."
+  ],
+  "Taille du texte": [
+    "Text size",
+    "Tamaño del texto"
+  ],
+  "Petit": [
+    "Small",
+    "Pequeño"
+  ],
+  "Moyen": [
+    "Medium",
+    "Mediano"
+  ],
+  "Grand": [
+    "Large",
+    "Grande"
+  ],
+  "Aperçu du message": [
+    "Message preview",
+    "Vista previa del mensaje"
   ]
 }

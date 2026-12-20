@@ -286,19 +286,19 @@ export default function MailList({
                       className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
                     />
                     {isUnread && <span className="h-2 w-2 rounded-full bg-indigo-600 shrink-0" />}
-                    <span className={`text-xs truncate flex-1 ${isUnread ? 'font-bold text-slate-900' : 'font-medium text-slate-700'}`}>
+                    <span className={`text-sm truncate flex-1 ${isUnread ? 'font-bold text-slate-900' : 'font-medium text-slate-700'}`}>
                       {sender}
                     </span>
                     {msg.hasAttachments && <Paperclip size={12} className="text-slate-400 shrink-0" />}
-                    <span className="text-[11px] text-slate-400 shrink-0 tabular-nums">{formatDate(msg.date)}</span>
+                    <span className="text-[11px] text-slate-600 shrink-0 tabular-nums">{formatDate(msg.date)}</span>
                   </div>
 
-                  <div className={`mt-1 text-xs truncate ${isUnread ? 'font-semibold text-slate-800' : 'text-slate-600'}`}>
+                  <div className={`mt-1 text-sm truncate ${isUnread ? 'font-semibold text-slate-900' : 'text-slate-700'}`}>
                     {msg.subject || tr("(Sans objet)")}
                   </div>
 
                   <div className="mt-0.5 flex items-center justify-between gap-2">
-                    <p className="text-xs text-slate-400 truncate flex-1">
+                    <p className="text-xs text-slate-600 truncate flex-1">
                       {(msg.snippet || '').replace(/[\[\(]?\s*https?:\/\/\S+[\]\)]?/gi, '').replace(/\s+/g, ' ').trim() || '—'}
                     </p>
                     <div className="hidden group-hover:flex items-center gap-0.5 shrink-0 bg-white/90 rounded shadow-xs px-1">
