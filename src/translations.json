@@ -2198,5 +2198,9 @@
   "La proposition modifie des chiffres, des liens ou des coordonnées. Texte conservé.": [
     "The suggestion changed numbers, links or contact details. Your text is unchanged.",
     "La propuesta cambió cifras, enlaces o datos de contacto. Se conserva tu texto."
+  ],
+  "La proposition ne respecte pas votre réserve. Texte conservé.": [
+    "The suggestion changed a tentative statement. Your text is unchanged.",
+    "La propuesta cambió una condición pendiente de confirmación. Se conserva tu texto."
   ]
 }

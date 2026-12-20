@@ -26,3 +26,24 @@ test('reject changes to amounts, times, dates, email addresses and links before 
   assert.equal(reviewedSuggestion('Ask for 45 €','Please pay 45 €.'),'Please pay 45 €.');
   assert.equal(reviewedSuggestion('Dana@domain.test','Ask Dana@domain.test.'),'Ask Dana@domain.test.');
 });
+
+test('tentative availability must survive rewriting and reply generation',()=>{
+  const examples=[
+    ['Demander à Camille si jeudi à 14h30 convient. Ma disponibilité reste à confirmer.',
+     'Bonjour Camille,\n\nJe suis disponible jeudi à 14h30. Disponibilité à confirmer.\n\nMerci !',
+     'Jeudi à 14h30 convient-il ? Ma disponibilité reste à confirmer.'],
+    ['Ask Dana whether Monday at 14:30 works. I still need to confirm my availability.',
+     'I’m available Monday at 14:30. I still need to confirm.',
+     'Does Monday at 14:30 work? I still need to confirm my availability.'],
+    ['Pregunta a Ana si el martes a las 16:00 le viene bien. Mi disponibilidad está por confirmar.',
+     'Estaré disponible el martes a las 16:00. Mi disponibilidad está por confirmar.',
+     '¿Te viene bien el martes a las 16:00? Mi disponibilidad está por confirmar.']
+  ];
+  for(const [source,unsafe,safe] of examples){
+    for(const reply of [true,false]){
+      assert.throws(()=>reviewedSuggestion(source,unsafe,{reply}),/réserve/);
+      assert.throws(()=>reviewedSuggestion(source,safe.split('?')[0],{reply}),/réserve/);
+      assert.equal(reviewedSuggestion(source,safe,{reply}),safe);
+    }
+  }
+});
