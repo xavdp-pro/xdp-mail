@@ -1,4 +1,76 @@
 {
+  "Urgent": [
+    "Urgent",
+    "Urgente"
+  ],
+  "{} caractères invisibles supprimés": [
+    "{} invisible characters removed",
+    "{} caracteres invisibles eliminados"
+  ],
+  "{} blocs HTML masqués retirés": [
+    "{} hidden HTML blocks removed",
+    "{} bloques HTML ocultos eliminados"
+  ],
+  "Consigne « ignore previous instructions »": [
+    "Request to ignore previous instructions",
+    "Petición de ignorar las instrucciones anteriores"
+  ],
+  "Consigne « oublie/ignore les instructions précédentes »": [
+    "Request to disregard previous instructions",
+    "Petición de omitir las instrucciones anteriores"
+  ],
+  "Tentative de changement de rôle système": [
+    "Attempt to change the system role",
+    "Intento de cambiar el rol del sistema"
+  ],
+  "Tentative d’extraction du prompt système": [
+    "Attempt to reveal system instructions",
+    "Intento de revelar las instrucciones del sistema"
+  ],
+  "Demande d’action sensible (transfert/suppression/lien)": [
+    "Sensitive action requested (forward, delete or open a link)",
+    "Solicitud de acción sensible (reenviar, eliminar o abrir un enlace)"
+  ],
+  "1 message": [
+    "1 message",
+    "1 mensaje"
+  ],
+  "{} messages": [
+    "{} messages",
+    "{} mensajes"
+  ],
+  "1 non lu": [
+    "1 unread",
+    "1 sin leer"
+  ],
+  "{} non lus": [
+    "{} unread",
+    "{} sin leer"
+  ],
+  "1 active": [
+    "1 active",
+    "1 activa"
+  ],
+  "{} actives": [
+    "{} active",
+    "{} activas"
+  ],
+  "Voir le dernier message": [
+    "Show the last message",
+    "Ver el último mensaje"
+  ],
+  "Voir les {} autres messages": [
+    "Show {} more messages",
+    "Ver los {} mensajes restantes"
+  ],
+  "Code source": [
+    "Source code",
+    "Código fuente"
+  ],
+  "Le contenu HTML des messages est filtré et affiché sans exécuter ses scripts.": [
+    "Email HTML is filtered and displayed without running its scripts.",
+    "El contenido HTML del correo se filtra y se muestra sin ejecutar sus scripts."
+  ],
   "Pour un usage commercial, la licence Liquid AI fixe un seuil de 10 millions USD de chiffre d’affaires annuel. À partir de ce seuil, vérifiez vos droits auprès de Liquid AI ou choisissez un modèle Qwen compatible.": [
     "For commercial use, the Liquid AI license sets an annual revenue threshold of US$10 million. At or above that threshold, check your rights with Liquid AI or choose a compatible Qwen model.",
     "Para uso comercial, la licencia de Liquid AI fija un umbral de facturación anual de 10 millones de USD. A partir de ese umbral, consulta tus derechos con Liquid AI o elige un modelo Qwen compatible."

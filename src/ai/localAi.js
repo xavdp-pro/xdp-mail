@@ -1,3 +1,4 @@
+import {mailFacts} from "./mailFacts.mjs";
 import {splitDraft} from './draftText.mjs';
 import {tr, language} from '../locale.js';
 import { correction, basicCorrection } from './proofread.js';
@@ -154,11 +155,10 @@ export function saveNotifSettings(next) {
   return merged;
 }
 
-const URGENT_RE = /\b(urgent|urgente|immediat|immédiat|asap|critique|incident|panne|retard|relance|impay[ée]|suspendu|expir[ée]|derni[èe]re\s+relance|mise\s+en\s+demeure|action\s+requise)\b/i;
-const QUESTION_RE = /(\?|pouvez[-\s]vous|peux[-\s]tu|pourriez[-\s]vous|merci\s+de\s+(?:confirmer|valider|envoyer|r[ée]pondre)|qu['’]en\s+penses?|disponible\s+(?:pour|le|demain))/i;
-const NOISE_RE = /(se\s+d[ée]sabonner|unsubscribe|newsletter|promotion|promo\b|soldes|offre\s+sp[ée]ciale|ne\s+pas\s+r[ée]pondre|no[-_.]?reply)/i;
-const AMOUNT_RE = /\b\d{1,3}(?:[ \u00A0.,]\d{3})*(?:[.,]\d{1,2})?\s*(?:€|EUR|euros|\$|USD|£)\b/gi;
-const DATE_RE = /\b(?:\d{1,2}\/\d{1,2}\/(?:\d{2}|\d{4})|\d{1,2}\s+(?:janv(?:ier)?|f[ée]vr(?:ier)?|mars|avr(?:il)?|mai|juin|juill?(?:et)?|ao[ûu]t|sept(?:embre)?|oct(?:obre)?|nov(?:embre)?|d[ée]c(?:embre)?)\b(?:\s+\d{4})?|demain|lundi|mardi|mercredi|jeudi|vendredi)\b/gi;
+// Look at the message language independently of the interface language.
+const URGENT_RE = /(?<!\p{L})(?:urgent(?:e|ly|es)?|imm[ée]diat(?:e)?|asap|critique|incident|panne|retard|relance|impay[ée]|suspendu|expir[ée]|derni[èe]re\s+relance|mise\s+en\s+demeure|action\s+(?:requise|required)|past\s+due|overdue|acci[oó]n\s+requerida|pago\s+vencido|cuanto\s+antes)(?!\p{L})/iu;
+const QUESTION_RE = /[?¿]|(?<!\p{L})(?:pouvez[-\s]vous|peux[-\s]tu|pourriez[-\s]vous|merci\s+de\s+(?:confirmer|valider|envoyer|r[ée]pondre)|qu['’]en\s+penses?|disponible\s+(?:pour|le|demain)|(?:could|can|would)\s+you|please\s+(?:confirm|send|review|reply|respond|approve)|(?:puedes?|podr[ií]as?)\s+(?:confirmar|enviar|revisar|responder|aprobar)|por\s+favor,?\s+(?:confirma|env[ií]a|revisa|responde|aprueba|confirme|env[ií]e|revise|responda|apruebe))(?!\p{L})/iu;
+const NOISE_RE = /(se\s+d[ée]sabonner|unsubscribe|newsletter|promotion|promo\b|soldes|offre\s+sp[ée]ciale|ne\s+pas\s+r[ée]pondre|no[-_.]?reply|do\s+not\s+reply|cancelar\s+(?:la\s+)?suscripci[oó]n|darse\s+de\s+baja|bolet[ií]n|oferta\s+especial|no\s+responder)/iu;
 const PHISHING_URGENCY_RE = /(v[ée]rifi(?:er|ez)\s+votre\s+compte|compte\s+(?:suspendu|bloqu[ée])|mot\s+de\s+passe\s+expir|paiement\s+refus[ée]|colis\s+bloqu[ée]|verify\s+your\s+account|account\s+suspended|urgent\s+security\s+alert)/i;
 const SUSPICIOUS_URL_RE = /https?:\/\/(?:\d{1,3}\.){3}\d{1,3}(?:[:/]|$)|https?:\/\/(?:bit\.ly|tinyurl\.com|t\.co|rb\.gy|is\.gd)\//i;
 
@@ -196,20 +196,6 @@ function summarizeDeterministic(cleanText, subject) {
   return subject ? [String(subject)] : [tr("Aucun texte exploitable dans ce message.")];
 }
 
-function uniqueMatches(re, str, limit = 5) {
-  const out = [];
-  const seen = new Set();
-  for (const m of String(str || '').matchAll(re)) {
-    const val = m[0].trim();
-    const k = val.toLowerCase();
-    if (!seen.has(k)) {
-      seen.add(k);
-      out.push(val);
-      if (out.length >= limit) break;
-    }
-  }
-  return out;
-}
 
 async function generateComplete(request) {
   try {
@@ -253,8 +239,7 @@ export async function analyzeEmail(message, settings = DEFAULT_AI_SETTINGS) {
 
   const bodyForRules = prompt.cleanText || sanitized.text;
   const fullForRules = `${message?.subject || ''}\n${bodyForRules}`;
-  const dates = uniqueMatches(DATE_RE, fullForRules, 4);
-  const amounts = uniqueMatches(AMOUNT_RE, fullForRules, 4);
+  const {dates,amounts}=mailFacts(fullForRules);
   const phishingAlerts = settings.antiPhishingEnabled !== false
     ? detectPhishing(message, bodyForRules)
     : [];

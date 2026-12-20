@@ -398,6 +398,7 @@ export default function AccountsModal({ branding, mailboxes = [], activeMailbox,
     }
   }
 
+  const activeCount=mailboxes.filter(box=>box.enabled).length;
   const listView = (
     <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -762,7 +763,7 @@ export default function AccountsModal({ branding, mailboxes = [], activeMailbox,
             required
             value={form.imap_host}
             onChange={(e) => setForm((f) => ({ ...f, imap_host: e.target.value }))}
-            placeholder="imap.domaine.fr"
+            placeholder="imap.example.com"
             className={inputCls('col-span-2')}
           />
           <input
@@ -783,7 +784,7 @@ export default function AccountsModal({ branding, mailboxes = [], activeMailbox,
             required
             value={form.smtp_host}
             onChange={(e) => setForm((f) => ({ ...f, smtp_host: e.target.value }))}
-            placeholder="smtp.domaine.fr"
+            placeholder="smtp.example.com"
             className={inputCls('col-span-2')}
           />
           <input
@@ -1029,7 +1030,7 @@ export default function AccountsModal({ branding, mailboxes = [], activeMailbox,
             <Server size={17} style={{ color: brandColor }} />
             <h2 className="truncate text-sm font-bold text-slate-900">{tr("Boîtes email ·")} {mailboxes.length}</h2>
             <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-              <Power size={10} /> {mailboxes.filter((m) => m.enabled).length} actives
+              <Power size={10} /> {activeCount===1 ? tr("1 active") : tr("{} actives",activeCount)}
             </span>
           </div>
           <button type="button" onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-200 cursor-pointer">

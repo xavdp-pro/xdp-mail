@@ -133,7 +133,7 @@ export default function MailList({
             className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
           />
           <span className="text-xs font-medium text-slate-500 whitespace-nowrap tabular-nums">
-            {total} message{total !== 1 ? 's' : ''}
+            {total===1 ? tr("1 message") : tr("{} messages",total)}
           </span>
           {selectedUids.size > 0 && (
             <div className="flex items-center gap-1 shrink-0" data-testid="bulk-actions-bar">

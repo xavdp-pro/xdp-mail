@@ -41,7 +41,7 @@ function Section({ title, icon: Icon, badgeClass, items, onPick }) {
             onClick={() => setExpanded(true)}
             className="w-full h-11 text-center text-xs font-semibold text-indigo-600 hover:bg-indigo-50 cursor-pointer"
           >
-            {tr("Voir les")} {remaining} autres
+            {remaining===1 ? tr("Voir le dernier message") : tr("Voir les {} autres messages",remaining)}
           </button>
         )}
       </div>
@@ -71,7 +71,7 @@ export default function BriefingModal({ briefing, onPickMessage, onClose }) {
             <Sparkles size={18} className="text-indigo-600 shrink-0" />
             <h2 className="text-sm font-bold text-slate-900 truncate">{tr("Briefing du matin")}</h2>
             <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 shrink-0">
-              {displayedTotal} {tr("non lus")}
+              {displayedTotal===1 ? tr("1 non lu") : tr("{} non lus",displayedTotal)}
             </span>
           </div>
           <button

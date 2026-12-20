@@ -172,7 +172,14 @@ function AttachmentPreviewModal({ attachment, message, mailbox, onClose }) {
   );
 }
 
-export default function MailView({
+export default function MailView(props) {
+  const {message,mailbox}=props;
+  // IMAP UIDs are scoped to a mailbox and folder. Flags do not change identity.
+  const key=JSON.stringify([mailbox,message?.mailbox,message?.folder,message?.uid,message?.id]);
+  return <MessageView key={key} {...props}/>;
+}
+
+function MessageView({
   message,
   loading,
   mailbox,
@@ -195,27 +202,25 @@ export default function MailView({
   const [showMoveMenu, setShowMoveMenu] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [previewAtt, setPreviewAtt] = useState(null);
-  const currentMessage = useRef(message);
-  currentMessage.current = message;
+  const revision = useRef(0);
   const [analysis, setAnalysis] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
 
-  useEffect(() => {
-    setShowTagMenu(false);
-    setShowMoveMenu(false);
-    setShowMoreMenu(false);
-    setPreviewAtt(null);
+  React.useLayoutEffect(() => {
     setAnalysis(null);
-  }, [message?.id]);
+    setAnalyzing(false);
+    return () => { revision.current++; };
+  }, [message?.text,message?.html,message?.subject,message?.from_name,message?.from_address]);
 
   async function handleAnalyze() {
-    if (!message) return;
+    if (!message || analyzing) return;
+    const request = ++revision.current;
     setAnalyzing(true);
     try {
       const res = await analyzeEmail(message, aiSettings);
-      if (currentMessage.current === message) setAnalysis(res);
+      if (request === revision.current) setAnalysis(res);
     } finally {
-      setAnalyzing(false);
+      if (request === revision.current) setAnalyzing(false);
     }
   }
 
@@ -575,7 +580,7 @@ export default function MailView({
                         : 'bg-slate-200 text-slate-700'
                   }`}
                 >
-                  {analysis.priority}
+                  {analysis.priority==='urgent' ? tr("Urgent") : analysis.priority==='action' ? tr("À répondre") : tr("Informatif")}
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -593,7 +598,11 @@ export default function MailView({
                 <ShieldAlert size={13} className="text-amber-600 shrink-0 mt-0.5" />
                 <div>
                   <strong>{tr("Bouclier IA :")}</strong> {tr("tentative de manipulation neutralisée (")}
-                  {analysis.injectionReport.hits.map((h) => h.label).join(', ')}).
+                  {analysis.injectionReport.hits.map((hit) => {
+                    if(hit.id==='invisible_unicode')return tr("{} caractères invisibles supprimés",analysis.injectionReport.invisibleCharsRemoved);
+                    if(hit.id==='hidden_html_blocks')return tr("{} blocs HTML masqués retirés",analysis.injectionReport.hiddenBlocksRemoved);
+                    return tr(hit.label);
+                  }).join(', ')}).
                 </div>
               </div>
             )}

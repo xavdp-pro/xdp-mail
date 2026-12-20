@@ -779,7 +779,7 @@ export default function SettingsModal({
                 <div className="text-sm font-bold text-slate-900">{brandName} · XDP Advanced Dynamic AI Systems LLC</div>
                 <p>{tr("Client email multi-comptes autonome exécuté sur votre téléphone (Capacitor + React 19 + moteur IMAP/SMTP natif Android).")}</p>
                 <p className="text-[11px] text-slate-500 pt-1">
-                  Sécurité : DOMPurify + iframe sandboxé sans JS + TLS strict + bouclier anti-prompt-injection 5 couches.
+                  {tr("Le contenu HTML des messages est filtré et affiché sans exécuter ses scripts.")}
                 </p>
                 <p className="text-[11px] text-slate-500">
                   Proofbird <a className="underline" href="./proofbird-notice.txt">FR</a> · <a className="underline" href="./proofbird-en-notice.txt">EN</a> · Qwen 2.5 · <a className="underline" href="./apache-license.txt">Apache-2.0</a><br/>
@@ -788,7 +788,7 @@ export default function SettingsModal({
                 </p>
                 <details><summary>{tr("Licence llama.cpp")}</summary><pre className="whitespace-pre-wrap">{llamaLicense}</pre></details>
               </div>
-              <div className="text-xs px-4 py-2"><a className="underline" href="./gpl-3.txt">XDP Mail · GPL-3.0-or-later</a> · <a className="underline" href="https://github.com/xavdp-pro/xdp-mail">Source</a></div>
+              <div className="text-xs px-4 py-2"><a className="underline" href="./gpl-3.txt">XDP Mail · GPL-3.0-or-later</a> · <a className="underline" href="https://github.com/xavdp-pro/xdp-mail">{tr("Code source")}</a></div>
               {channel==='direct' && <XdpPayment />}
             </div>
           )}
