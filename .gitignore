@@ -1,0 +1,16 @@
+node_modules
+dist
+android/.gradle
+android/app/build
+android/build
+android/local.properties
+*.apk
+*.aab
+*.gguf
+*.jks
+*.keystore
+android/keystore.properties
+android/xdp-keystore.properties
+dist-site/
+landing/release.json
+landing/public/SHA256SUMS

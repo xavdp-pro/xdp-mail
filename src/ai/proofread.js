@@ -1,0 +1,75 @@
+// Keep the author's punctuation, whitespace and original order. Only replace aligned words.
+const token = /https?:\/\/[^\s]+|[\w.+-]+@[\w.-]+|[\p{L}\p{M}\d_]+/gu;
+const fold = s => s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+const locked = /^(?:non|oui|jamais|sans|pas|plus|moins|aucun|aucune|demain|hier|aujourd|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)$/iu;
+const pairs = ['a à','ou où','et est','son sont','on ont','ces ses','ce se','sa ça','cette cet','leur leurs','peut peux','ai ais','es est','été était','fait fais','envoi envoie','vois voit','suis suit','va vas','au aux','du des','quel quelle quels quelles'];
+function allowed(a,b) {
+  if (a===b) return true;
+  if (/[\d@_:/]/.test(a+b) || locked.test(a) || locked.test(b)) return false;
+  if (fold(a)===fold(b)) return true;
+  if (/\p{Lu}/u.test(a.slice(1)) || /^\p{Lu}/u.test(a)) return false;
+  if (pairs.some(p=>p.split(' ').includes(a) && p.split(' ').includes(b))) return true;
+  const x=fold(a), y=fold(b);
+  if (x.length<4 || y.length<4 || Math.abs(x.length-y.length)>3) return false;
+  const stem = w => w.replace(/(?:er|ez|es|ent|ais|ait|aient|ee?s?|ons|s|t|x)$/,'');
+  if(stem(x).length>=3 && stem(x)===stem(y)) return true;
+  let i=0;
+  while(i<x.length && x[i]===y[i]) i++;
+  // One typo, missing letter, extra letter or transposition.
+  return (i>=2 || x.length>=6) && (x.slice(i+1)===y.slice(i) || x.slice(i)===y.slice(i+1)
+    || x.slice(i+1)===y.slice(i+1) || (x[i]===y[i+1] && x[i+1]===y[i] && x.slice(i+2)===y.slice(i+2)));
+}
+
+export function correction(original, candidate) {
+  const before = [...original.matchAll(token)];
+  const after = [...candidate.matchAll(token)];
+  if (before.length!==after.length) return null;
+  const edits=[];
+  for(let i=0;i<before.length;i++){
+    const from=before[i][0], to=after[i][0];
+    if(!allowed(from,to)) return null;
+    if(from!==to) edits.push({at:before[i].index,from,to});
+  }
+  let text=original;
+  for(const {at,from,to} of [...edits].reverse()) text=text.slice(0,at)+to+text.slice(at+from.length);
+  return {text,edits};
+}
+
+export function basicCorrection(original) {
+  const candidate=original
+    .replace(/\b(je (?:vous |te |lui |leur )?)envoi\b/gi,'$1envoie')
+    .replace(/\b(les|des|mes|ces|vos|nos) (document|fichier|message|rapport|dossier|contrat|facture|pièce|information)\b/gi,
+      (all,det,noun)=>noun.endsWith('s')?all:det+' '+noun+'s')
+    .replace(/\b(documents|fichiers|dossiers|contrats|rapports) demander\b/gi,'$1 demandés')
+    .replace(/\b(factures|pièces|informations) demander\b/gi,'$1 demandées')
+    .replace(/\b(vous) avez envoyer\b/gi,'$1 avez envoyé')
+    .replace(/\b(ils|elles) sont arriver\b/gi,(_,p)=>p+' sont arrivé'+(p.toLowerCase()==='elles'?'es':'s'));
+  return correction(original,candidate) || {text:original,edits:[]};
+}
+
+export function draftBody(root) {
+  let text='';
+  const spans=[];
+  function walk(node) {
+    if (node.nodeType===3) {
+      spans.push({node,start:text.length,end:text.length+node.length});
+      text+=node.data;
+      return;
+    }
+    if(node.nodeType!==1 || node.matches('blockquote,[data-gbs-sig],script,style')) return;
+    if(node.tagName==='BR') {text+='\n';return;}
+    const block=node!==root && node.matches('p,div,li,ul,ol,h1,h2,h3');
+    if(block && text && !text.endsWith('\n')) text+='\n';
+    for(const child of node.childNodes) walk(child);
+    if(block && !text.endsWith('\n')) text+='\n';
+  }
+  walk(root);
+  return {text:text.trimEnd(),spans};
+}
+
+export function applyEdits(spans, edits) {
+  const steps=edits.map(edit=>({...edit,span:spans.find(s=>s.start<=edit.at && s.end>=edit.at+edit.from.length)}));
+  if(steps.some(({span,at,from})=>!span || span.node.data.slice(at-span.start,at-span.start+from.length)!==from)) return false;
+  for (const {span,at,from,to} of steps.reverse()) span.node.replaceData(at-span.start,from.length,to);
+  return true;
+}

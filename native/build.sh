@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+cache=${MAIL_BUILD_DIR:-"$PWD/android/.gradle/mail-native-b13540"}
+mkdir -p "$cache"
+cd "$cache"
+if [[ ! -f llama.tar.gz ]]; then
+ curl -fsSL --retry 2 https://codeload.github.com/ggml-org/llama.cpp/tar.gz/refs/tags/b13540 -o llama.tar.gz.tmp
+ mv llama.tar.gz.tmp llama.tar.gz
+fi
+echo '40a9ff079b3ea4b0f96b3268032ae9ba768858cd0a073b6c1831e7e1f2a18dda  llama.tar.gz' | sha256sum -c -
+src="$cache/llama.cpp-b13540"
+if [[ ! -d "$src" ]]; then tar xf llama.tar.gz; fi
+cd - >/dev/null
+options=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DLLAMA_BUILD_COMMON=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DGGML_LLAMAFILE=OFF -DGGML_BACKEND_DL=OFF -DGGML_CCACHE=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_OPENSSL=OFF -DGGML_CPU_KLEIDIAI=OFF)
+abi=arm64-v8a
+if [[ ${1:-} == host ]]; then
+ build="$cache/host"
+ cmake -S "$src" -B "$build" "${options[@]}" -DCMAKE_CXX_FLAGS_RELEASE="-O1 -DNDEBUG"
+ compiler=(c++ -DMAIL_SMOKE)
+ dest="$cache/smoke"
+ flags=(-pthread -ldl)
+else
+ build="$cache/arm"
+ ndk="${ANDROID_HOME:-$HOME/Android/Sdk}/ndk/27.2.12479018"
+ cmake -S "$src" -B "$build" "${options[@]}" "-DCMAKE_TOOLCHAIN_FILE=$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI=$abi -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_static -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON
+ compiler=("$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++" -DMAIL_INFERENCE native/capability.cpp -shared -fPIC -static-libstdc++ -Wl,-z,max-page-size=16384 -Wl,--no-undefined -Wl,--exclude-libs,ALL -s)
+ dest="android/app/build/generated/mailJni/$abi/libmailai.so"
+ mkdir -p "$(dirname "$dest")"
+ flags=(-llog -landroid -ldl)
+fi
+ninja -C "$build" -j3 llama
+"${compiler[@]}" -std=c++17 -O2 -I"$src/include" -I"$src/ggml/include" native/mail.cpp -Wl,--start-group "$build/src/libllama.a" "$build"/ggml/src/libggml*.a -Wl,--end-group "${flags[@]}" -o "$dest"
+if [[ ${1:-} != host ]]; then
+ for pair in armeabi-v7a:armv7a-linux-androideabi x86:i686-linux-android x86_64:x86_64-linux-android; do
+  dir="android/app/build/generated/mailJni/${pair%:*}"
+  mkdir -p "$dir"
+  "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/${pair#*:}26-clang++" -shared -fPIC -nostdlib++ -Wl,-z,max-page-size=16384 -s native/capability.cpp -o "$dir/libmailai.so"
+ done
+fi

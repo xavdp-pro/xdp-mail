@@ -1,0 +1,700 @@
+import {tr} from '../locale.js';
+import { draftBody, applyEdits } from '../ai/proofread';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  X,
+  ArrowLeft,
+  ChevronDown,
+  ChevronUp,
+  Send,
+  Paperclip,
+  Bold,
+  Italic,
+  List,
+  ListOrdered,
+  FileText,
+  Maximize2,
+  Minimize2,
+  Loader2,
+  Plus,
+  Trash2,
+  Sparkles,
+} from 'lucide-react';
+import { apiFetch } from '../api';
+import { rewriteDraft } from '../ai/localAi';
+import { escapeHtmlText, sanitizeRichHtml } from '../sanitize';
+import NiceSelect from './NiceSelect';
+import UiDialogModal from './UiDialogModal';
+
+function buildQuoteHtml(msg) {
+  if (!msg) return '';
+  const sender = msg.from_name
+    ? `${escapeHtmlText(msg.from_name)} &lt;${escapeHtmlText(msg.from_address)}&gt;`
+    : escapeHtmlText(msg.from_address);
+  const dateStr = escapeHtmlText(msg.date ? new Date(msg.date).toLocaleString(tr("fr-FR")) : '');
+  const subj = escapeHtmlText(msg.subject || '');
+  const rawBody = msg.html || `<pre>${escapeHtmlText(msg.text || '')}</pre>`;
+  const cleanBody = sanitizeRichHtml(rawBody, { allowStyle: false });
+  return `<br/><br/><blockquote style="border-left:3px solid #cbd5e1;padding-left:12px;color:#475569;margin:8px 0">
+    <p style="font-size:12px;color:#64748b;margin:0 0 6px"><strong>${tr("De :")}</strong> ${sender}<br/><strong>${tr("Date :")}</strong> ${dateStr}<br/><strong>${tr("Objet :")}</strong> ${subj}</p>
+    ${cleanBody}
+  </blockquote>`;
+}
+
+function fileToBase64Attachment(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error);
+    reader.onload = () => {
+      const str = String(reader.result || '');
+      resolve({
+        filename: file.name,
+        contentType: file.type || 'application/octet-stream',
+        size: file.size,
+        base64: str.includes(',') ? str.split(',')[1] : '',
+      });
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export default function MailCompose({ context, mailboxes = [], activeMailbox, aiSettings, onClose, onSent, notify }) {
+  const orig = context?.message || null;
+  const mode = context?.type || 'new';
+  const [fromMailbox, setFromMailbox] = useState(context?.mailbox || activeMailbox || mailboxes[0]?.email || '');
+  const draftKey = orig ? `${fromMailbox}-${mode}-${orig.folder || 'INBOX'}-${orig.uid}` : `${fromMailbox}-new-compose`;
+  const [to, setTo] = useState(() => {
+    if (mode === 'reply' || mode === 'replyAll') return orig?.from_address || '';
+    return '';
+  });
+  const [cc, setCc] = useState(() => {
+    if (mode !== 'replyAll' || !orig) return '';
+    const all = [...(orig.to || []), ...(orig.cc || [])]
+      .map((a) => a.address)
+      .filter((a) => a && a.toLowerCase() !== (fromMailbox || '').toLowerCase() && a.toLowerCase() !== (orig.from_address || '').toLowerCase());
+    return [...new Set(all)].join(', ');
+  });
+  const [bcc, setBcc] = useState('');
+  const [showCcBcc, setShowCcBcc] = useState(Boolean(cc));
+  const [subject, setSubject] = useState(() => {
+    if (!orig) return '';
+    const base = orig.subject || '';
+    if (mode === 'forward') return /^fwd\s*:/i.test(base) ? base : `Fwd: ${base}`;
+    return /^re\s*:/i.test(base) ? base : `Re: ${base}`;
+  });
+  const [attachments, setAttachments] = useState([]);
+  const [templates, setTemplates] = useState([]);
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [proposal,setProposal] = useState(null);
+  const [rewriting,setRewriting] = useState(false);
+  const [showAiMenu, setShowAiMenu] = useState(false);
+  const [headersExpanded, setHeadersExpanded] = useState(() => mode !== 'reply' && mode !== 'replyAll');
+  const [contacts, setContacts] = useState([]);
+  const [maximized, setMaximized] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [showTplModal, setShowTplModal] = useState(false);
+
+  const editorRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  function focusEditorStart() {
+    const el = editorRef.current;
+    if (!el) return;
+    el.focus();
+    try {
+      const sel = window.getSelection();
+      if (sel && el.firstChild) {
+        const range = document.createRange();
+        range.setStart(el.firstChild, 0);
+        range.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+    } catch {}
+  }
+
+  useEffect(() => {
+    const box = mailboxes.find((m) => m.email === fromMailbox);
+    const sigHtml = box?.signature_html ? sanitizeRichHtml(box.signature_html, { allowStyle: true }) : '';
+    const sig = sigHtml ? `<br/><div data-gbs-sig="1">${sigHtml}</div>` : '';
+    const quote = orig ? buildQuoteHtml(orig) : '';
+
+    if (context?.aiDraftHtml && editorRef.current) {
+      editorRef.current.innerHTML = `${sanitizeRichHtml(context.aiDraftHtml, { allowStyle: false })}${sig}${quote}`;
+      apiFetch('/mail/templates').then((r) => setTemplates(r.templates || [])).catch(() => {});
+      if (mode === 'reply' || mode === 'replyAll') setTimeout(focusEditorStart, 120);
+      return;
+    }
+
+    // Check saved local draft first
+    apiFetch(`/mail/drafts/${encodeURIComponent(draftKey)}`)
+      .then((res) => {
+        if (res.draft && (res.draft.body_html || res.draft.to_addr || res.draft.subject)) {
+          if (res.draft.to_addr) setTo(res.draft.to_addr);
+          if (res.draft.cc_addr) {
+            setCc(res.draft.cc_addr);
+            setShowCcBcc(true);
+          }
+          if (res.draft.bcc_addr) {
+            setBcc(res.draft.bcc_addr);
+            setShowCcBcc(true);
+          }
+          if (res.draft.subject) setSubject(res.draft.subject);
+          if (editorRef.current) editorRef.current.innerHTML = sanitizeRichHtml(res.draft.body_html, { allowStyle: true });
+        } else if (editorRef.current) {
+          editorRef.current.innerHTML = `<p><br/></p>${sig}${quote}`;
+        }
+        if (mode === 'reply' || mode === 'replyAll') setTimeout(focusEditorStart, 120);
+      })
+      .catch(() => {
+        if (editorRef.current) editorRef.current.innerHTML = `<p><br/></p>${sig}${quote}`;
+        if (mode === 'reply' || mode === 'replyAll') setTimeout(focusEditorStart, 120);
+      });
+
+    apiFetch('/mail/templates')
+      .then((r) => setTemplates(r.templates || []))
+      .catch(() => {});
+  }, [draftKey]);
+
+  // Switch signature cleanly when changing sender mailbox
+  function handleMailboxChange(nextEmail) {
+    setFromMailbox(nextEmail);
+    const box = mailboxes.find((m) => m.email === nextEmail);
+    if (editorRef.current && box) {
+      const existingSig = editorRef.current.querySelector('[data-gbs-sig="1"]');
+      if (existingSig) {
+        existingSig.innerHTML = sanitizeRichHtml(box.signature_html || '', { allowStyle: true });
+      }
+    }
+  }
+
+  // Save draft debounced
+  function scheduleDraftSave() {
+    const html = editorRef.current?.innerHTML || '';
+    apiFetch(`/mail/drafts/${encodeURIComponent(draftKey)}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        mailbox: fromMailbox,
+        to,
+        cc,
+        bcc,
+        subject,
+        html,
+        inReplyTo: orig?.messageId || '',
+        references: orig?.references ? `${orig.references} ${orig.messageId || ''}`.trim() : (orig?.messageId || ''),
+      }),
+    }).catch(() => {});
+  }
+
+  async function handleToSearch(val) {
+    setTo(val);
+    const lastToken = val.split(',').pop().trim();
+    if (lastToken.length >= 2) {
+      const res = await apiFetch(`/mail/contacts?q=${encodeURIComponent(lastToken)}`).catch(() => ({ contacts: [] }));
+      setContacts(res.contacts || []);
+    } else {
+      setContacts([]);
+    }
+  }
+
+  function execCmd(cmd) {
+    editorRef.current?.focus();
+    document.execCommand(cmd, false, undefined);
+  }
+
+  function applyTemplate(tpl) {
+    if (tpl.subject && !subject) setSubject(tpl.subject);
+    if (editorRef.current) {
+      const safeTpl = sanitizeRichHtml(tpl.body_html || '', { allowStyle: true });
+      editorRef.current.innerHTML = `${safeTpl}${editorRef.current.innerHTML}`;
+    }
+    setShowTemplates(false);
+  }
+
+  async function saveCurrentAsTemplate(name) {
+    if (!name) return;
+    await apiFetch('/mail/templates', {
+      method: 'POST',
+      body: JSON.stringify({
+        name,
+        subject,
+        body_html: editorRef.current?.innerHTML || '',
+      }),
+    });
+    const r = await apiFetch('/mail/templates');
+    setTemplates(r.templates || []);
+    setShowTplModal(false);
+    notify?.(tr("Modèle enregistré sur cet appareil"));
+  }
+
+  async function handleFilesSelected(files) {
+    const list = Array.from(files || []);
+    const converted = await Promise.all(list.map(fileToBase64Attachment));
+    setAttachments((prev) => [...prev, ...converted]);
+  }
+
+  async function handleSend(e) {
+    e.preventDefault();
+    if (!to.trim()) {
+      notify?.(tr("Veuillez renseigner au moins un destinataire"), 'error');
+      return;
+    }
+    setSending(true);
+    try {
+      await apiFetch('/mail/send', {
+        method: 'POST',
+        body: JSON.stringify({
+          fromMailbox,
+          to,
+          cc,
+          bcc,
+          subject,
+          html: editorRef.current?.innerHTML || '',
+          inReplyTo: mode === 'reply' || mode === 'replyAll' ? (orig?.messageId || '') : '',
+          references: mode === 'reply' || mode === 'replyAll'
+            ? `${orig?.references || ''} ${orig?.messageId || ''}`.trim()
+            : '',
+          attachments,
+        }),
+      });
+      await apiFetch(`/mail/drafts/${encodeURIComponent(draftKey)}`, { method: 'DELETE' }).catch(() => {});
+      notify?.(tr("Message envoyé avec succès"));
+      onSent?.();
+      onClose();
+    } catch (err) {
+      notify?.(err.message || tr("Échec de l’envoi SMTP"), 'error');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handleAiRewrite(action) {
+    setShowAiMenu(false);
+    const el = editorRef.current;
+    if (!el) return;
+    const raw = draftBody(el).text;
+    if (!raw.trim()) return notify?.(tr("Écrivez quelques mots dans le brouillon."), 'error');
+    const previous = el.innerHTML;
+    setRewriting(true);
+    try {
+      const res = await rewriteDraft(raw, action, aiSettings);
+      if (editorRef.current !== el || el.innerHTML !== previous) {
+        notify?.(tr("Le brouillon a changé. Votre texte a été conservé."));
+        return;
+      }
+      if (res.text === raw) {
+        notify?.(res.notice || (res.rejected ? tr("La proposition modifiait trop le texte. Brouillon conservé.") : tr("Aucune modification proposée.")));
+        return;
+      }
+      setProposal({...res,raw,previous,action});
+    } catch (error) { notify?.(error.message,'error'); }
+    finally { setRewriting(false); }
+  }
+
+  function acceptProposal() {
+    const el = editorRef.current;
+    setProposal(null);
+    if (!el || el.innerHTML !== proposal.previous) return notify?.(tr("Le brouillon a changé. Texte conservé."));
+    if (proposal.action === 'fix') {
+      if (!applyEdits(draftBody(el).spans,proposal.edits)) return notify?.(tr("Mise en forme complexe. Texte conservé."));
+    } else {
+      const extras=[...el.querySelectorAll('[data-gbs-sig],blockquote')].filter(n=>!n.parentElement.closest('[data-gbs-sig],blockquote'));
+      const body=document.createElement('p');
+      body.style.whiteSpace='pre-wrap';
+      body.textContent=proposal.text;
+      el.replaceChildren(body,...extras);
+    }
+    scheduleDraftSave();
+    notify?.(tr("Proposition appliquée au brouillon"));
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-white sm:items-center sm:justify-center sm:bg-slate-900/45 sm:p-4">
+      <form
+        onSubmit={handleSend}
+        onBlur={scheduleDraftSave}
+        className={`flex flex-col bg-white overflow-hidden transition-all w-full h-full sm:rounded-2xl sm:shadow-2xl sm:border sm:border-slate-200 ${
+          maximized ? 'sm:h-[94vh]' : 'sm:max-w-3xl sm:h-[82vh]'
+        }`}
+      >
+        {/* Top bar — Gmail-style: Back left, Attach + Send always visible top-right */}
+        <div className="flex items-center justify-between gap-2 bg-slate-900 text-white px-2 sm:px-4 h-14 shrink-0">
+          <div className="flex items-center gap-1 min-w-0">
+            <button
+              type="button"
+              onClick={() => {
+                scheduleDraftSave();
+                onClose();
+              }}
+              aria-label={tr("Fermer et enregistrer le brouillon")}
+              className="h-11 w-11 inline-flex items-center justify-center rounded-xl hover:bg-slate-800 text-slate-200 shrink-0 cursor-pointer"
+            >
+              <ArrowLeft size={20} className="sm:hidden" />
+              <X size={18} className="hidden sm:block" />
+            </button>
+            <span className="text-sm font-bold tracking-wide truncate">
+              {mode === 'reply' ? tr("Répondre") : mode === 'replyAll' ? tr("Répondre à tous") : mode === 'forward' ? tr("Transférer") : tr("Nouveau message")}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              aria-label={tr("Joindre un fichier")}
+              title={tr("Joindre un fichier")}
+              className="h-11 w-11 inline-flex items-center justify-center rounded-xl hover:bg-slate-800 text-slate-200 cursor-pointer"
+            >
+              <Paperclip size={18} />
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              className="hidden"
+              onChange={(e) => handleFilesSelected(e.target.files)}
+            />
+            <button
+              type="button"
+              onClick={() => setMaximized((v) => !v)}
+              className="hidden sm:inline-flex h-10 w-10 items-center justify-center rounded-lg hover:bg-slate-800 text-slate-300 cursor-pointer"
+              title={maximized ? tr("Réduire") : tr("Agrandir")}
+            >
+              {maximized ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+            </button>
+            <button
+              type="submit"
+              disabled={sending}
+              data-testid="compose-send-btn"
+              className="inline-flex items-center gap-1.5 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3.5 text-sm font-semibold text-white shadow-sm disabled:opacity-50 cursor-pointer"
+            >
+              {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+              <span>{sending ? tr("Envoi…") : tr("Envoyer")}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Compact collapsible envelope header on mobile */}
+        {!headersExpanded ? (
+          <button
+            type="button"
+            onClick={() => setHeadersExpanded(true)}
+            className="w-full px-3.5 py-2.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 text-left shrink-0 cursor-pointer"
+          >
+            <div className="min-w-0 flex-1">
+              <div className="text-sm text-slate-800 truncate">
+                <span className="font-semibold text-slate-400 mr-1.5">{tr("À :")}</span>
+                {to || tr("Destinataire")}
+              </div>
+              <div className="text-xs text-slate-500 truncate mt-0.5">
+                {subject || tr("(Sans objet)")}
+              </div>
+            </div>
+            <ChevronDown size={18} className="text-slate-400 shrink-0" />
+          </button>
+        ) : (
+          <div className="px-3.5 py-2 border-b border-slate-200 space-y-2 text-sm shrink max-h-[38%] overflow-y-auto">
+            {mailboxes.length > 1 && (
+              <div className="flex items-center gap-2">
+                <span className="w-11 text-xs font-semibold text-slate-400 shrink-0">{tr("De :")}</span>
+                <NiceSelect
+                  value={fromMailbox}
+                  onChange={handleMailboxChange}
+                  className="flex-1 min-w-0"
+                  testId="compose-from-select"
+                  options={mailboxes.map((m) => ({
+                    value: m.email,
+                    label: `${m.label} <${m.email}>`,
+                  }))}
+                />
+              </div>
+            )}
+
+            <div className="relative flex items-center gap-2">
+              <span className="w-11 text-xs font-semibold text-slate-400 shrink-0">{tr("À :")}</span>
+              <input
+                type="text"
+                value={to}
+                onChange={(e) => handleToSearch(e.target.value)}
+                placeholder={tr("destinataire@exemple.com")}
+                className="flex-1 min-w-0 rounded-lg border border-slate-200 px-2.5 py-1.5 text-slate-800 focus:border-indigo-500 focus:outline-none"
+                autoFocus={mode === 'new' || mode === 'forward'}
+              />
+              <button
+                type="button"
+                onClick={() => setShowCcBcc((v) => !v)}
+                className="h-9 px-2 rounded-lg text-xs font-semibold text-indigo-600 hover:bg-indigo-50 shrink-0 cursor-pointer"
+              >
+                {tr("Cc/Cci")}
+              </button>
+              {(mode === 'reply' || mode === 'replyAll') && (
+                <button
+                  type="button"
+                  onClick={() => setHeadersExpanded(false)}
+                  aria-label={tr("Replier l'en-tête")}
+                  className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 shrink-0 cursor-pointer"
+                >
+                  <ChevronUp size={18} />
+                </button>
+              )}
+              {contacts.length > 0 && (
+                <div className="absolute left-0 right-0 top-11 z-30 rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
+                  {contacts.map((c) => (
+                    <button
+                      key={c.email}
+                      type="button"
+                      onClick={() => {
+                        const parts = to.split(',').slice(0, -1).map((x) => x.trim()).filter(Boolean);
+                        parts.push(c.email);
+                        setTo(parts.join(', ') + ', ');
+                        setContacts([]);
+                      }}
+                      className="w-full text-left rounded-lg px-3 py-2 text-sm hover:bg-indigo-50 flex items-center justify-between gap-2 cursor-pointer"
+                    >
+                      <span className="font-medium text-slate-800 truncate">{c.name || c.email}</span>
+                      <span className="text-slate-400 text-xs truncate">{c.email}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {showCcBcc && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-11 text-xs font-semibold text-slate-400 shrink-0">{tr("Cc :")}</span>
+                  <input
+                    type="text"
+                    value={cc}
+                    onChange={(e) => setCc(e.target.value)}
+                    placeholder={tr("Copie…")}
+                    className="flex-1 min-w-0 rounded-lg border border-slate-200 px-2.5 py-1.5 text-slate-800 focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-11 text-xs font-semibold text-slate-400 shrink-0">{tr("Cci :")}</span>
+                  <input
+                    type="text"
+                    value={bcc}
+                    onChange={(e) => setBcc(e.target.value)}
+                    placeholder={tr("Copie cachée…")}
+                    className="flex-1 min-w-0 rounded-lg border border-slate-200 px-2.5 py-1.5 text-slate-800 focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <span className="w-11 text-xs font-semibold text-slate-400 shrink-0">{tr("Objet :")}</span>
+              <input
+                type="text"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                placeholder={tr("Objet du message")}
+                className="flex-1 min-w-0 rounded-lg border border-slate-200 px-2.5 py-1.5 font-medium text-slate-900 focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Editable HTML Body — guaranteed main flexible area */}
+        <div
+          ref={editorRef}
+          contentEditable
+          suppressContentEditableWarning
+          onPaste={(e) => {
+            const html = e.clipboardData?.getData('text/html');
+            if (html) {
+              e.preventDefault();
+              document.execCommand('insertHTML', false, sanitizeRichHtml(html, { allowStyle: false }));
+            }
+          }}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            if (e.dataTransfer.files?.length) {
+              e.preventDefault();
+              handleFilesSelected(e.dataTransfer.files);
+            }
+          }}
+          className="flex-1 min-h-[140px] overflow-y-auto px-4 py-3 text-base leading-relaxed text-slate-800 focus:outline-none"
+        />
+
+        {/* Attachments list */}
+        {attachments.length > 0 && (
+          <div className="px-3 py-2 border-t border-slate-200 bg-slate-50 flex flex-wrap gap-1.5 shrink-0">
+            {attachments.map((a, idx) => (
+              <span key={idx} className="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200 px-2.5 py-1 text-xs text-slate-700">
+                <Paperclip size={12} className="text-indigo-600 shrink-0" />
+                <span className="max-w-44 truncate">{a.filename}</span>
+                <button
+                  type="button"
+                  onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
+                  className="text-slate-400 hover:text-red-600 cursor-pointer"
+                >
+                  <Trash2 size={12} />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* AI Rewrite inline sheet (above bottom toolbar) */}
+        {showAiMenu && (
+          <div className="px-3 py-2 border-t border-indigo-200 bg-indigo-50/90 flex flex-wrap items-center gap-2 shrink-0">
+            <span className="text-xs font-bold text-indigo-800 shrink-0">{tr("IA :")}</span>
+            {[
+              ['fix', tr("Orthographe et grammaire")],
+              ['rewrite', tr("Reformuler")],
+              ['pro', tr("Ton professionnel")],
+              ['short', tr("Plus court")],
+            ].map(([action, label]) => (
+              <button
+                key={action}
+                type="button"
+                onClick={() => handleAiRewrite(action)}
+                className="h-9 px-3 rounded-lg border border-indigo-200 bg-white hover:bg-indigo-100 text-xs font-semibold text-indigo-700 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setShowAiMenu(false)}
+              className="ml-auto h-9 w-9 inline-flex items-center justify-center rounded-lg text-indigo-500 hover:bg-indigo-100 shrink-0 cursor-pointer"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        )}
+
+        {/* Templates inline sheet (above bottom toolbar) */}
+        {showTemplates && (
+          <div className="px-3 py-2 border-t border-slate-200 bg-slate-50 max-h-40 overflow-y-auto space-y-1 shrink-0">
+            <div className="flex items-center justify-between pb-1">
+              <span className="text-xs font-bold text-slate-600">{tr("Modèles (")}{templates.length})</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowTemplates(false);
+                  setShowTplModal(true);
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-indigo-600 cursor-pointer"
+              >
+                <Plus size={13} /> {tr("Enregistrer")}
+              </button>
+            </div>
+            {templates.length === 0 ? (
+              <p className="text-xs text-slate-400 py-1">{tr("Aucun modèle enregistré.")}</p>
+            ) : (
+              templates.map((t) => (
+                <div key={t.id} className="flex items-center justify-between gap-1 rounded-lg px-2 py-1.5 bg-white border border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => applyTemplate(t)}
+                    className="flex-1 min-w-0 text-left text-xs font-medium text-slate-700 truncate cursor-pointer"
+                  >
+                    {t.name}
+                  </button>
+                  <button
+                    type="button"
+                    title={tr("Supprimer ce modèle")}
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      await apiFetch(`/mail/templates/${encodeURIComponent(t.id)}`, { method: 'DELETE' });
+                      setTemplates((prev) => prev.filter((item) => item.id !== t.id));
+                      notify?.(tr("Modèle supprimé"));
+                    }}
+                    className="h-8 w-8 inline-flex items-center justify-center rounded text-slate-400 hover:text-red-600 shrink-0 cursor-pointer"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {/* Single-row bottom formatting & AI bar right above the mobile keyboard */}
+        <div className="px-2 py-1 border-t border-slate-200 bg-slate-50 flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0">
+          <button type="button" onClick={() => execCmd('bold')} className="h-11 w-11 inline-flex items-center justify-center rounded-lg hover:bg-slate-200 text-slate-700 shrink-0 cursor-pointer" title={tr("Gras")}>
+            <Bold size={18} />
+          </button>
+          <button type="button" onClick={() => execCmd('italic')} className="h-11 w-11 inline-flex items-center justify-center rounded-lg hover:bg-slate-200 text-slate-700 shrink-0 cursor-pointer" title={tr("Italique")}>
+            <Italic size={18} />
+          </button>
+          <button type="button" onClick={() => execCmd('insertUnorderedList')} className="h-11 w-11 inline-flex items-center justify-center rounded-lg hover:bg-slate-200 text-slate-700 shrink-0 cursor-pointer" title={tr("Liste à puces")}>
+            <List size={18} />
+          </button>
+          <button type="button" onClick={() => execCmd('insertOrderedList')} className="h-11 w-11 inline-flex items-center justify-center rounded-lg hover:bg-slate-200 text-slate-700 shrink-0 cursor-pointer" title={tr("Liste numérotée")}>
+            <ListOrdered size={18} />
+          </button>
+          <div className="h-5 w-px bg-slate-300 mx-1 shrink-0" />
+          {aiSettings?.enabled !== false && (
+            <button
+              type="button"
+              disabled={rewriting}
+              onClick={() => {
+                setShowAiMenu((v) => !v);
+                setShowTemplates(false);
+              }}
+              className={`h-10 px-3 inline-flex items-center gap-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+                showAiMenu
+                  ? 'border-indigo-500 bg-indigo-600 text-white'
+                  : 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+              }`}
+            >
+              <Sparkles size={15} /> {rewriting ? tr("Analyse…") : tr("IA")}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setShowTemplates((v) => !v);
+              setShowAiMenu(false);
+            }}
+            className={`h-10 px-3 inline-flex items-center gap-1.5 rounded-lg border text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
+              showTemplates
+                ? 'border-slate-400 bg-slate-200 text-slate-900'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            <FileText size={15} /> {tr("Modèles (")}{templates.length})
+          </button>
+          <span className="hidden sm:inline ml-auto text-xs text-slate-400 pr-2 shrink-0">
+            {tr("Brouillon enregistré localement")}
+          </span>
+        </div>
+      </form>
+      {proposal && (
+        <div className="fixed inset-0 z-[80] bg-slate-950/50 flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-labelledby="suggestion-title" onKeyDown={e=>{if(e.key==='Escape')setProposal(null)}}>
+          <section className="w-full max-w-xl bg-white rounded-2xl shadow-xl flex flex-col max-h-[88dvh]">
+            <h2 id="suggestion-title" className="p-4 font-bold text-slate-900">{proposal.action==='fix' ? tr("Orthographe et grammaire") : tr("Proposition de reformulation")}</h2>
+            <div className="overflow-auto px-4 text-sm space-y-3">
+              <p className="font-semibold text-slate-500">{tr("Votre texte")}</p>
+              <p className="whitespace-pre-wrap break-words">{proposal.raw}</p>
+              <p className="font-semibold text-indigo-800">{proposal.mode==='proofbird' ? tr("Correction française par Proofbird") : proposal.mode==='local-llm' ? tr("Proposition de l’IA locale") : tr("Correction par règles locales")}</p>
+              <p className="whitespace-pre-wrap break-words bg-indigo-50 rounded-xl p-3">{proposal.text}</p>
+              {proposal.edits && <ul className="space-y-1">{proposal.edits.map(e=><li key={e.at}><del className="text-red-700">{e.from}</del> → <strong className="text-emerald-800">{e.to}</strong></li>)}</ul>}
+              <p className="text-xs text-slate-600">{tr("Vérifiez le sens avant de valider. La signature et les messages cités restent inchangés.")}</p>
+            </div>
+            <div className="p-4 flex gap-2 justify-end text-sm font-semibold">
+              <button type="button" autoFocus onClick={()=>setProposal(null)} className="min-h-11 px-3 rounded-xl border">{tr("Garder mon texte")}</button>
+              <button type="button" onClick={acceptProposal} className="min-h-11 px-4 rounded-xl bg-indigo-600 text-white">{tr("Appliquer")}</button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      <UiDialogModal
+        open={showTplModal}
+        mode="prompt"
+        title={tr("Enregistrer comme modèle")}
+        message={tr("Choisis le nom de ce modèle de réponse (enregistré localement).")}
+        placeholder={tr("Ex : Réponse client / Devis...")}
+        confirmLabel={tr("Enregistrer")}
+        onConfirm={(name) => saveCurrentAsTemplate(name)}
+        onCancel={() => setShowTplModal(false)}
+      />
+    </div>
+  );
+}

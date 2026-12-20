@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary-50: #EEF2FF;
+  --color-primary-100: #E0E7FF;
+  --color-primary-500: #6366F1;
+  --color-primary-600: #4F46E5;
+  --color-primary-700: #4338CA;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  overscroll-behavior: none;
+}
+
+input,
+textarea {
+  font-size: 16px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  html.kb-open .kb-hide {
+    display: none !important;
+  }
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+:where(a[href], button:not(:disabled), [role="button"], [role="option"], [role="tab"], [role="menuitem"]) {
+  cursor: pointer;
+}
+
+:where(button:disabled, [aria-disabled="true"], input:disabled, textarea:disabled) {
+  cursor: not-allowed;
+}
+
+:where([draggable="true"]) {
+  cursor: grab;
+}
+
+:where([draggable="true"]:active) {
+  cursor: grabbing;
+}
+
+/* Truncated text inside flex rows must be allowed to shrink below its content width */
+.truncate,
+.flex-1 {
+  min-width: 0;
+}

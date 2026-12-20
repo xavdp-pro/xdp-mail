@@ -1,0 +1,2063 @@
+{
+  "Date :": ["Date:", "Fecha:"],
+  "IA sur l’appareil": [
+    "On-device AI",
+    "IA en el dispositivo"
+  ],
+  "IA LOCALE": [
+    "LOCAL AI",
+    "IA LOCAL"
+  ],
+  "Vos brouillons restent sur votre téléphone.": [
+    "Your drafts stay on your phone.",
+    "Tus borradores se quedan en tu teléfono."
+  ],
+  "Après le téléchargement du modèle, l’IA fonctionne même en mode avion. Elle traite vos textes sur votre appareil, sans les transmettre à un service d’IA distant.": [
+    "Once downloaded, the AI works even in airplane mode. It processes text on your phone without sending it to a remote AI service.",
+    "Tras descargar el modelo, la IA funciona incluso en modo avión. Procesa tus textos en el teléfono sin enviarlos a un servicio de IA remoto."
+  ],
+  "Corriger": [
+    "Proofread",
+    "Corregir"
+  ],
+  "Repérez les fautes d’orthographe et de grammaire. Comparez les mots modifiés avant de valider.": [
+    "Spot spelling and grammar mistakes in French. Review changed words before accepting.",
+    "Detecta errores de ortografía y gramática en francés. Revisa los cambios antes de aceptarlos."
+  ],
+  "Reformuler": [
+    "Rewrite",
+    "Reformular"
+  ],
+  "Demandez une autre formulation, une version plus courte ou un ton professionnel.": [
+    "Try a different wording, a shorter version or a professional tone.",
+    "Prueba otra redacción, una versión más breve o un tono profesional."
+  ],
+  "Résumer": [
+    "Summarize",
+    "Resumir"
+  ],
+  "Retrouvez les points importants d’un message. Vérifiez les dates et les montants dans l’original.": [
+    "See the main points. Check dates and amounts in the original message.",
+    "Identifica los puntos clave. Comprueba las fechas y los importes en el original."
+  ],
+  "Comment fonctionne la correction hors ligne ?": [
+    "How does offline proofreading work?",
+    "¿Cómo funciona la corrección sin conexión?"
+  ],
+  "Dans Réglages → Assistant IA, téléchargez le modèle recommandé en Wi-Fi. Dans un brouillon, ouvrez IA puis Orthographe et grammaire ou Reformuler. Comparez les deux textes avant d’appliquer la proposition.": [
+    "Download Proofbird in Settings → AI assistant over Wi-Fi. In a draft, open AI and choose French spelling and grammar. For rewriting, download a writing model. Review the changes before applying them.",
+    "Descarga Proofbird por wifi en Ajustes → Asistente de IA. En un borrador, abre IA y elige Ortografía y gramática en francés. Para reformular, descarga un modelo de redacción. Revisa los cambios antes de aplicarlos."
+  ],
+  "Mon téléphone est-il compatible ?": [
+    "Is my phone compatible?",
+    "¿Es compatible mi teléfono?"
+  ],
+  "La messagerie fonctionne à partir d’Android 8. La génération locale demande un processeur ARM 64 bits, de la mémoire disponible et un téléchargement supplémentaire de 491 Mo ou 1,12 Go. Les modèles incompatibles sont grisés.": [
+    "Email requires Android 8 or later. Local AI requires a 64-bit ARM processor, available memory and a download of 420 MB to 1.12 GB per model. Incompatible models are greyed out.",
+    "El correo requiere Android 8 o posterior. La IA local necesita un procesador ARM de 64 bits, memoria disponible y una descarga de 420 MB a 1,12 GB por modelo. Los modelos incompatibles aparecen en gris."
+  ],
+  "Comment installer le fichier APK ?": [
+    "How do I install the APK?",
+    "¿Cómo instalo el APK?"
+  ],
+  "Ouvrez le fichier téléchargé sur votre téléphone Android. Si Android demande une autorisation, accordez-la uniquement à la source utilisée pour cette installation, puis retirez-la après installation. Les mises à jour se téléchargent sur cette même page.": [
+    "Open the downloaded file on Android. If prompted, allow only the source used for this installation, then revoke the permission. Download updates from this page.",
+    "Abre el archivo descargado en Android. Si se solicita permiso, autoriza solo la fuente utilizada y retira el permiso tras instalarlo. Descarga las actualizaciones desde esta página."
+  ],
+  "Puis-je utiliser ma boîte actuelle ?": [
+    "Can I use my existing mailbox?",
+    "¿Puedo usar mi cuenta actual?"
+  ],
+  "Oui, si votre fournisseur accepte les connexions IMAP et SMTP avec mot de passe ou mot de passe d’application. Vérifiez ses paramètres avant d’ajouter votre compte.": [
+    "Yes, if your provider supports IMAP and SMTP with a password or app password. Check its settings before adding the account.",
+    "Sí, si tu proveedor admite IMAP y SMTP con contraseña o contraseña de aplicación. Comprueba los ajustes antes de añadir la cuenta."
+  ],
+  "Où sont stockés mes messages ?": [
+    "Where are my messages stored?",
+    "¿Dónde se guardan mis mensajes?"
+  ],
+  "Le téléphone conserve une copie locale des messages synchronisés. Les originaux restent chez votre fournisseur de messagerie. Supprimer un message dans XDP Mail peut également le supprimer sur le serveur.": [
+    "Your phone keeps a local copy of synced messages. Originals remain with your email provider. Deleting a message in XDP Mail can also delete it on the server.",
+    "Tu teléfono guarda una copia local de los mensajes sincronizados. Los originales permanecen en tu proveedor de correo. Eliminar un mensaje en XDP Mail también puede borrarlo del servidor."
+  ],
+  "IA locale": [
+    "Local AI",
+    "IA local"
+  ],
+  "Aide": [
+    "Help",
+    "Ayuda"
+  ],
+  "Contact": [
+    "Contact",
+    "Contacto"
+  ],
+  "MESSAGERIE ANDROID": [
+    "ANDROID EMAIL",
+    "CORREO PARA ANDROID"
+  ],
+  "Vos e-mails.": [
+    "Your email.",
+    "Tu correo."
+  ],
+  "Votre IA locale.": [
+    "Your local AI.",
+    "Tu IA local."
+  ],
+  "Retrouvez toutes vos boîtes au même endroit. Corrigez et reformulez vos e-mails sur votre téléphone, même hors ligne.": [
+    "All your inboxes in one place. Proofread French and rewrite emails on your phone, even offline.",
+    "Todas tus cuentas en un solo lugar. Corrige textos en francés y reformula correos en tu teléfono, incluso sin conexión."
+  ],
+  "Télécharger l’APK Android": [
+    "Download Android APK",
+    "Descargar APK para Android"
+  ],
+  "Gratuit · Installation directe": [
+    "Free · Direct installation",
+    "Gratis · Instalación directa"
+  ],
+  "Autres modes de distribution": [
+    "Other ways to install",
+    "Otras formas de instalación"
+  ],
+  "Android · Indisponible": [
+    "Android · Unavailable",
+    "Android · No disponible"
+  ],
+  "iPhone · Indisponible": [
+    "iPhone · Unavailable",
+    "iPhone · No disponible"
+  ],
+  "APK Android 8+ · v1.0.5 ·": [
+    "Android 8+ APK · v1.1.0 ·",
+    "APK Android 8+ · v1.1.0 ·"
+  ],
+  "Mo": [
+    "MB",
+    "MB"
+  ],
+  "Voir les tarifs Pro": [
+    "See Pro pricing",
+    "Ver tarifas Pro"
+  ],
+  "Comment fonctionne l’IA locale ?": [
+    "How does local AI work?",
+    "¿Cómo funciona la IA local?"
+  ],
+  "Essayez l’IA à votre rythme.": [
+    "Try AI at your own pace.",
+    "Prueba la IA a tu ritmo."
+  ],
+  "La version 1.0.5 permet de tester gratuitement la messagerie et l’IA locale, sans carte bancaire. Le modèle reste facultatif.": [
+    "Try email and local AI for free with version 1.1.0. No card required. Model downloads are optional.",
+    "Prueba gratis el correo y la IA local con la versión 1.1.0. Sin tarjeta. Los modelos son opcionales."
+  ],
+  "Voir les téléchargements": [
+    "View downloads",
+    "Ver descargas"
+  ],
+  "Avant de commencer": [
+    "Getting started",
+    "Antes de empezar"
+  ],
+  "Quelles données quittent mon téléphone ?": [
+    "What data leaves my phone?",
+    "¿Qué datos salen de mi teléfono?"
+  ],
+  "La correction et la reformulation s’exécutent sur votre téléphone. Vos messages et brouillons ne sont pas envoyés à XDP ou à un fournisseur d’IA pour ces traitements.": [
+    "Proofreading and rewriting run on your phone. Your messages and drafts are never sent to XDP or an AI provider for these tasks.",
+    "La corrección y la reformulación se ejecutan en tu teléfono. Tus mensajes y borradores no se envían a XDP ni a proveedores de IA para estas tareas."
+  ],
+  "Pour recevoir et envoyer vos e-mails, l’application communique avec votre fournisseur de messagerie. La configuration automatique peut consulter des services DNS et de configuration à partir de votre domaine. Le modèle se télécharge depuis Hugging Face.": [
+    "The app connects to your email provider to receive and send mail. Automatic setup may query DNS and configuration services using your domain. Models download from Hugging Face.",
+    "La aplicación se conecta a tu proveedor para recibir y enviar correos. La configuración automática puede consultar servicios DNS y de configuración con tu dominio. Los modelos se descargan desde Hugging Face."
+  ],
+  "Comment vérifier l’APK ?": [
+    "How do I verify the APK?",
+    "¿Cómo verifico el APK?"
+  ],
+  "Comparez l’empreinte SHA-256 du fichier téléchargé à cette valeur.": [
+    "Compare the SHA-256 checksum of the downloaded file with this value.",
+    "Compara la suma SHA-256 del archivo descargado con este valor."
+  ],
+  "Paiement sur Dodo Payments": [
+    "Checkout via Dodo Payments",
+    "Pago con Dodo Payments"
+  ],
+  "Tarifs envisagés · ventes non ouvertes": [
+    "Proposed pricing · Sales closed",
+    "Precios previstos · Venta aún no disponible"
+  ],
+  "Payer avec Dodo Payments ↗": [
+    "Pay with Dodo Payments ↗",
+    "Pagar con Dodo Payments ↗"
+  ],
+  "Dodo Payments sera disponible à l’ouverture des ventes.": [
+    "Dodo Payments will be available when sales open.",
+    "Dodo Payments estará disponible cuando se abra la venta."
+  ],
+  "Éditeur": [
+    "Publisher",
+    "Editor"
+  ],
+  "Confidentialité": [
+    "Privacy",
+    "Privacidad"
+  ],
+  "Remboursement": [
+    "Refunds",
+    "Reembolsos"
+  ],
+  "Abonnement annuel": [
+    "Annual subscription",
+    "Suscripción anual"
+  ],
+  "14,99 € / an": [
+    "€14.99 / year",
+    "14,99 € / año"
+  ],
+  "Achat unique": [
+    "One-time purchase",
+    "Compra única"
+  ],
+  "Messagerie multi-comptes sur Android": [
+    "Multi-account email for Android",
+    "Correo multicuenta para Android"
+  ],
+  "Échec de connexion": [
+    "Sign-in failed",
+    "Error de inicio de sesión"
+  ],
+  "Identifiant ou Email": [
+    "Username or email",
+    "Usuario o correo"
+  ],
+  "Mot de passe": [
+    "Password",
+    "Contraseña"
+  ],
+  "Connexion…": [
+    "Signing in…",
+    "Conectando…"
+  ],
+  "Ouvrir {}": [
+    "Open {}",
+    "Abrir {}"
+  ],
+  "{} — Webmail Multi-Comptes": [
+    "{} — Multi-account email",
+    "{} — Correo multicuenta"
+  ],
+  "fr-FR": [
+    "en-US",
+    "es-ES"
+  ],
+  "Erreur lors du chargement des messages": [
+    "Could not load messages",
+    "No se pudieron cargar los mensajes"
+  ],
+  "Boîte synchronisée avec le serveur IMAP": [
+    "Mailbox synced with IMAP server",
+    "Buzón sincronizado con el servidor IMAP"
+  ],
+  "Échec de synchronisation IMAP": [
+    "IMAP sync failed",
+    "Falló la sincronización IMAP"
+  ],
+  "Impossible d’ouvrir ce message": [
+    "Could not open this message",
+    "No se pudo abrir el mensaje"
+  ],
+  "Impossible de modifier le statut de lecture": [
+    "Could not update read status",
+    "No se pudo cambiar el estado de lectura"
+  ],
+  "Message déplacé dans la corbeille": [
+    "Message moved to trash",
+    "Mensaje enviado a la papelera"
+  ],
+  "Message déplacé": [
+    "Message moved",
+    "Mensaje movido"
+  ],
+  "Impossible de déplacer le message": [
+    "Could not move message",
+    "No se pudo mover el mensaje"
+  ],
+  "{} message(s) marqué(s) comme {}": [
+    "{} message(s) marked as {}",
+    "{} mensaje(s) marcado(s) como {}"
+  ],
+  "lu(s)": [
+    "read",
+    "leído(s)"
+  ],
+  "non lu(s)": [
+    "unread",
+    "no leído(s)"
+  ],
+  "Impossible de modifier le statut du lot": [
+    "Could not update selected messages",
+    "No se pudo actualizar la selección"
+  ],
+  "{} message(s) déplacé(s)": [
+    "{} message(s) moved",
+    "{} mensaje(s) movido(s)"
+  ],
+  "Impossible de déplacer le lot": [
+    "Could not move selection",
+    "No se pudo mover la selección"
+  ],
+  "Impossible de mettre à jour les tags": [
+    "Could not update tags",
+    "No se pudieron actualizar las etiquetas"
+  ],
+  "Dossier {} créé": [
+    "Folder {} created",
+    "Carpeta {} creada"
+  ],
+  "Images distantes autorisées pour tout le domaine {}": [
+    "Remote images allowed for domain {}",
+    "Imágenes remotas permitidas para el dominio {}"
+  ],
+  "Images distantes autorisées pour {}": [
+    "Remote images allowed for {}",
+    "Imágenes remotas permitidas para {}"
+  ],
+  "Impossible d'enregistrer l'autorisation": [
+    "Could not save permission",
+    "No se pudo guardar el permiso"
+  ],
+  "Autorisation retirée pour {}": [
+    "Permission revoked for {}",
+    "Permiso revocado para {}"
+  ],
+  "Impossible de révoquer": [
+    "Could not revoke permission",
+    "No se pudo revocar el permiso"
+  ],
+  "Initialisation de": [
+    "Starting",
+    "Iniciando"
+  ],
+  "Ouvrir les dossiers": [
+    "Open folders",
+    "Abrir carpetas"
+  ],
+  "Gérer les comptes email": [
+    "Manage email accounts",
+    "Gestionar cuentas de correo"
+  ],
+  "Comptes": [
+    "Accounts",
+    "Cuentas"
+  ],
+  "Briefing IA": [
+    "AI briefing",
+    "Resumen con IA"
+  ],
+  "Briefing": [
+    "Briefing",
+    "Resumen"
+  ],
+  "Synchroniser": [
+    "Sync",
+    "Sincronizar"
+  ],
+  "Réglages": [
+    "Settings",
+    "Ajustes"
+  ],
+  "Comptes email & Signatures": [
+    "Accounts & signatures",
+    "Cuentas y firmas"
+  ],
+  "Se déconnecter": [
+    "Sign out",
+    "Cerrar sesión"
+  ],
+  "Rechercher un message…": [
+    "Search messages…",
+    "Buscar mensajes…"
+  ],
+  "Tous (lus & non lus)": [
+    "All messages",
+    "Todos los mensajes"
+  ],
+  "Non lus uniquement": [
+    "Unread only",
+    "Solo no leídos"
+  ],
+  "Lus uniquement": [
+    "Read only",
+    "Solo leídos"
+  ],
+  "Pièces jointes : toutes": [
+    "All attachments",
+    "Todos los adjuntos"
+  ],
+  "Avec pièce jointe": [
+    "With attachments",
+    "Con adjuntos"
+  ],
+  "Toute période": [
+    "Any time",
+    "Cualquier fecha"
+  ],
+  "Aujourd’hui": [
+    "Today",
+    "Hoy"
+  ],
+  "7 derniers jours": [
+    "Last 7 days",
+    "Últimos 7 días"
+  ],
+  "30 derniers jours": [
+    "Last 30 days",
+    "Últimos 30 días"
+  ],
+  "Tous les tags": [
+    "All tags",
+    "Todas las etiquetas"
+  ],
+  "Tag : {}": [
+    "Tag: {}",
+    "Etiqueta: {}"
+  ],
+  "Aucune boîte email configurée": [
+    "No email account set up",
+    "Sin cuentas configuradas"
+  ],
+  "Ajoutez votre adresse email et votre mot de passe : les serveurs sont détectés automatiquement.": [
+    "Enter your email and password. Servers are detected automatically.",
+    "Introduce tu correo y contraseña. Los servidores se detectan automáticamente."
+  ],
+  "Configurer un premier compte IMAP": [
+    "Set up your first IMAP account",
+    "Configurar tu primera cuenta IMAP"
+  ],
+  "Nouveau message": [
+    "New message",
+    "Nuevo mensaje"
+  ],
+  "Serveur perso / cPanel": [
+    "Custom server / cPanel",
+    "Servidor propio / cPanel"
+  ],
+  "il y a {}s": [
+    "{}s ago",
+    "Hace {} s"
+  ],
+  "il y a {} min": [
+    "{} min ago",
+    "Hace {} min"
+  ],
+  "Saisissez d’abord votre adresse email": [
+    "Enter your email address first",
+    "Primero introduce tu correo"
+  ],
+  "Détecté ({}) : IMAP {}:{} ({}) · SMTP {}:{} ({})": [
+    "Detected ({}) IMAP {}:{} ({}) · SMTP {}:{} ({})",
+    "Detectado ({}) IMAP {}:{} ({}) · SMTP {}:{} ({})"
+  ],
+  "Détection automatique impossible — utilisez le mode Avancé.": [
+    "Auto-detection failed. Use advanced setup.",
+    "Error de detección. Usa el modo avanzado."
+  ],
+  "Adresse email et mot de passe requis": [
+    "Email and password required",
+    "Se requieren correo y contraseña"
+  ],
+  "Boîte {} connectée et synchronisée": [
+    "Mailbox {} connected and synced",
+    "Buzón {} conectado y sincronizado"
+  ],
+  "Échec de détection ou connexion — essayez le mode Avancé.": [
+    "Could not detect or connect. Try advanced setup.",
+    "Error de detección o conexión. Prueba el modo avanzado."
+  ],
+  "Impossible de charger les accès": [
+    "Could not load permissions",
+    "No se pudieron cargar los permisos"
+  ],
+  "IMAP & SMTP vérifiés ({} dossiers détectés)": [
+    "IMAP & SMTP verified ({} folders found)",
+    "IMAP y SMTP verificados ({} carpetas)"
+  ],
+  "Échec de connexion IMAP/SMTP": [
+    "IMAP/SMTP connection failed",
+    "Error de conexión IMAP/SMTP"
+  ],
+  "Compte {} enregistré et synchronisation lancée": [
+    "Account {} saved and sync started",
+    "Cuenta {} guardada y sincronización iniciada"
+  ],
+  "Impossible d’enregistrer le compte": [
+    "Could not save account",
+    "No se pudo guardar la cuenta"
+  ],
+  "Accès mis à jour pour {}": [
+    "Access updated for {}",
+    "Acceso actualizado para {}"
+  ],
+  "Impossible d’enregistrer les accès": [
+    "Could not save permissions",
+    "No se pudieron guardar los permisos"
+  ],
+  "désactivée": [
+    "disabled",
+    "desactivada"
+  ],
+  "activée": [
+    "enabled",
+    "activada"
+  ],
+  "Action impossible": [
+    "Action unavailable",
+    "Acción no disponible"
+  ],
+  "{} synchronisée": [
+    "{} synced",
+    "{} sincronizada"
+  ],
+  "Échec de synchronisation": [
+    "Sync failed",
+    "Error de sincronización"
+  ],
+  "Boîte {} retirée": [
+    "Mailbox {} removed",
+    "Buzón {} eliminado"
+  ],
+  "Suppression impossible": [
+    "Could not remove",
+    "No se pudo eliminar"
+  ],
+  "Filtrer {} boîte(s)…": [
+    "Filter {} mailbox(es)…",
+    "Filtrar {} buzón(es)…"
+  ],
+  "Ajouter une boîte": [
+    "Add mailbox",
+    "Añadir buzón"
+  ],
+  "Aucune boîte. Ajoutez-en autant que nécessaire : chaque boîte est synchronisée en parallèle.": [
+    "No mailboxes. Add as many as you need. They sync in parallel.",
+    "No hay buzones. Añade los que necesites. Se sincronizan en paralelo."
+  ],
+  "· synchro": [
+    "· synced",
+    "· sincronizado"
+  ],
+  "· {} non lus": [
+    "· {} unread",
+    "· {} sin leer"
+  ],
+  "Configurer": [
+    "Configure",
+    "Configurar"
+  ],
+  "Accès utilisateurs": [
+    "User permissions",
+    "Permisos de usuario"
+  ],
+  "Accès": [
+    "Access",
+    "Acceso"
+  ],
+  "Synchroniser maintenant": [
+    "Sync now",
+    "Sincronizar ahora"
+  ],
+  "Retirer": [
+    "Remove",
+    "Eliminar"
+  ],
+  "Saisissez simplement votre": [
+    "Enter your",
+    "Introduce tu"
+  ],
+  "adresse email": [
+    "email address",
+    "correo electrónico"
+  ],
+  "et votre": [
+    "and your",
+    "y tu"
+  ],
+  "mot de passe": [
+    "password",
+    "contraseña"
+  ],
+  ": les serveurs et ports IMAP/SMTP sont détectés et testés automatiquement.": [
+    ". IMAP/SMTP servers and ports are detected and tested automatically.",
+    ". Los servidores y puertos IMAP/SMTP se detectan y prueban automáticamente."
+  ],
+  "Adresse email (Envoyer en tant que)": [
+    "Email address (send as)",
+    "Correo electrónico (enviar como)"
+  ],
+  "Votre mot de passe": [
+    "Your password",
+    "Tu contraseña"
+  ],
+  "Masquer le mot de passe": [
+    "Hide password",
+    "Ocultar contraseña"
+  ],
+  "Afficher le mot de passe": [
+    "Show password",
+    "Mostrar contraseña"
+  ],
+  "Nom affiché": [
+    "Display name",
+    "Nombre visible"
+  ],
+  "(facultatif)": [
+    "(optional)",
+    "(opcional)"
+  ],
+  "Identifiant de connexion différent (ex. alias)": [
+    "Different sign-in ID (e.g. alias)",
+    "Usuario de acceso distinto (p. ej. alias)"
+  ],
+  "Identifiant IMAP / SMTP (login serveur)": [
+    "IMAP / SMTP username",
+    "Usuario IMAP / SMTP"
+  ],
+  "Vous vous connectez avec cet identifiant, mais vos emails seront envoyés en tant que": [
+    "Sign in with this ID and send emails as",
+    "Inicia sesión con este usuario y envía correos como"
+  ],
+  "votre adresse": [
+    "your address",
+    "tu dirección"
+  ],
+  "Serveurs trouvés :": [
+    "Servers found",
+    "Servidores encontrados"
+  ],
+  "Configurer manuellement (Avancé)": [
+    "Manual setup (advanced)",
+    "Configuración manual (avanzada)"
+  ],
+  "Détecter les ports": [
+    "Detect ports",
+    "Detectar puertos"
+  ],
+  "Détecter et connecter": [
+    "Detect and connect",
+    "Detectar y conectar"
+  ],
+  "Fournisseur": [
+    "Provider",
+    "Proveedor"
+  ],
+  "Identifiant de connexion IMAP (si alias différent)": [
+    "IMAP login (if different)",
+    "Usuario IMAP (si es distinto)"
+  ],
+  "(vide = inchangé)": [
+    "(blank = unchanged)",
+    "(vacío = sin cambios)"
+  ],
+  "Serveur entrant (IMAP)": [
+    "Incoming server (IMAP)",
+    "Servidor de entrada (IMAP)"
+  ],
+  "SSL/TLS direct": [
+    "Direct SSL/TLS",
+    "SSL/TLS directo"
+  ],
+  "Serveur sortant (SMTP)": [
+    "Outgoing server (SMTP)",
+    "Servidor de salida (SMTP)"
+  ],
+  "SSL/TLS direct (465)": [
+    "Direct SSL/TLS (465)",
+    "SSL/TLS directo (465)"
+  ],
+  "Identifiants SMTP distincts": [
+    "Separate SMTP credentials",
+    "Credenciales SMTP distintas"
+  ],
+  "Identifiant SMTP": [
+    "SMTP username",
+    "Usuario SMTP"
+  ],
+  "Mot de passe SMTP": [
+    "SMTP password",
+    "Contraseña SMTP"
+  ],
+  "Dossiers, signature et options": [
+    "Folders, signature and options",
+    "Carpetas, firma y opciones"
+  ],
+  "Dossier Envoyés": [
+    "Sent folder",
+    "Carpeta de enviados"
+  ],
+  "Dossier Corbeille": [
+    "Trash folder",
+    "Papelera"
+  ],
+  "Dossier Archives": [
+    "Archive folder",
+    "Carpeta de archivo"
+  ],
+  "Signature HTML": [
+    "HTML signature",
+    "Firma HTML"
+  ],
+  "Synchronisation automatique active": [
+    "Automatic sync enabled",
+    "Sincronización automática activa"
+  ],
+  "Tester la connexion": [
+    "Test connection",
+    "Probar conexión"
+  ],
+  "Enregistrer": [
+    "Save",
+    "Guardar"
+  ],
+  "Choisissez quels utilisateurs voient cette boîte et peuvent envoyer depuis elle.": [
+    "Choose who can read and send from this mailbox.",
+    "Elige quién puede leer y enviar desde este buzón."
+  ],
+  "Chargement…": [
+    "Loading…",
+    "Cargando…"
+  ],
+  "Lecture": [
+    "Read",
+    "Leer"
+  ],
+  "Envoi": [
+    "Send",
+    "Enviar"
+  ],
+  "Enregistrer les accès": [
+    "Save permissions",
+    "Guardar permisos"
+  ],
+  "Boîtes": [
+    "Mailboxes",
+    "Buzones"
+  ],
+  "Nouvelle boîte": [
+    "New mailbox",
+    "Nuevo buzón"
+  ],
+  "Simple": [
+    "Basic",
+    "Básico"
+  ],
+  "Avancé": [
+    "Advanced",
+    "Avanzado"
+  ],
+  "Serveur": [
+    "Server",
+    "Servidor"
+  ],
+  "Boîtes email ·": [
+    "Mailboxes ·",
+    "Buzones ·"
+  ],
+  "Retirer cette boîte email ?": [
+    "Remove this mailbox?",
+    "¿Eliminar este buzón?"
+  ],
+  "Retirer la boîte {} du webmail ? Les emails conservés sur le serveur IMAP ne sont pas supprimés.": [
+    "Remove {} from the app? Messages on the IMAP server will remain.",
+    "¿Quitar {} de la aplicación? Se conservarán los correos del servidor IMAP."
+  ],
+  "Retirer la boîte": [
+    "Remove mailbox",
+    "Eliminar buzón"
+  ],
+  "(Sans objet)": [
+    "(No subject)",
+    "Sin asunto"
+  ],
+  "Voir les": [
+    "See all",
+    "Ver los"
+  ],
+  "Briefing du matin": [
+    "Morning briefing",
+    "Resumen del día"
+  ],
+  "non lus": [
+    "unread",
+    "sin leer"
+  ],
+  "Fermer": [
+    "Close",
+    "Cerrar"
+  ],
+  "message(s) avec motif de manipulation IA détecté et classé en priorité.": [
+    "message(s) flagged for possible AI manipulation and prioritized.",
+    "mensaje(s) con posible manipulación de IA marcados como prioritarios."
+  ],
+  "Aucun message non lu dans la vue courante. Tout est à jour !": [
+    "No unread messages here. All caught up!",
+    "No hay mensajes sin leer. ¡Todo al día!"
+  ],
+  "Urgent / À vérifier": [
+    "Urgent / Review",
+    "Urgente / Revisar"
+  ],
+  "À répondre": [
+    "Needs reply",
+    "Por responder"
+  ],
+  "Informatif": [
+    "Informational",
+    "Informativo"
+  ],
+  "Newsletters / Auto": [
+    "Newsletters / Auto",
+    "Boletines / Automáticos"
+  ],
+  "IA locale · 100 % hors ligne": [
+    "Local AI · 100% offline",
+    "IA local · 100 % sin conexión"
+  ],
+  "Modèle enregistré sur cet appareil": [
+    "Template saved on this device",
+    "Plantilla guardada en este dispositivo"
+  ],
+  "Veuillez renseigner au moins un destinataire": [
+    "Add at least one recipient",
+    "Añade al menos un destinatario"
+  ],
+  "Message envoyé avec succès": [
+    "Message sent",
+    "Mensaje enviado"
+  ],
+  "Échec de l’envoi SMTP": [
+    "SMTP send failed",
+    "Error de envío SMTP"
+  ],
+  "Écrivez quelques mots dans le brouillon.": [
+    "Write a few words in your draft.",
+    "Escribe unas palabras en el borrador."
+  ],
+  "Le brouillon a changé. Votre texte a été conservé.": [
+    "Draft changed. Your text was kept.",
+    "El borrador cambió. Se conservó tu texto."
+  ],
+  "La proposition modifiait trop le texte. Brouillon conservé.": [
+    "Too many changes. Your draft was kept.",
+    "Demasiados cambios. Se conservó tu borrador."
+  ],
+  "Aucune modification proposée.": [
+    "No changes suggested.",
+    "No se sugieren cambios."
+  ],
+  "Le brouillon a changé. Texte conservé.": [
+    "Draft changed. Text kept.",
+    "El borrador cambió. Se conservó el texto."
+  ],
+  "Mise en forme complexe. Texte conservé.": [
+    "Complex formatting. Text kept.",
+    "Formato complejo. Se conservó el texto."
+  ],
+  "Proposition appliquée au brouillon": [
+    "Suggestion applied",
+    "Sugerencia aplicada"
+  ],
+  "Fermer et enregistrer le brouillon": [
+    "Close and save draft",
+    "Cerrar y guardar borrador"
+  ],
+  "Répondre": [
+    "Reply",
+    "Responder"
+  ],
+  "Répondre à tous": [
+    "Reply all",
+    "Responder a todos"
+  ],
+  "Transférer": [
+    "Forward",
+    "Reenviar"
+  ],
+  "Joindre un fichier": [
+    "Attach file",
+    "Adjuntar archivo"
+  ],
+  "Réduire": [
+    "Minimize",
+    "Minimizar"
+  ],
+  "Agrandir": [
+    "Expand",
+    "Ampliar"
+  ],
+  "Envoi…": [
+    "Sending…",
+    "Enviando…"
+  ],
+  "Envoyer": [
+    "Send",
+    "Enviar"
+  ],
+  "À :": [
+    "To:",
+    "Para:"
+  ],
+  "Destinataire": [
+    "Recipient",
+    "Destinatario"
+  ],
+  "De :": [
+    "From:",
+    "De:"
+  ],
+  "destinataire@exemple.com": [
+    "recipient@example.com",
+    "destinatario@ejemplo.com"
+  ],
+  "Cc/Cci": [
+    "Cc/Bcc",
+    "Cc/Cco"
+  ],
+  "Replier l'en-tête": [
+    "Collapse header",
+    "Contraer cabecera"
+  ],
+  "Cc :": [
+    "Cc:",
+    "Cc:"
+  ],
+  "Copie…": [
+    "Copy…",
+    "Copia…"
+  ],
+  "Cci :": [
+    "Bcc:",
+    "Cco:"
+  ],
+  "Copie cachée…": [
+    "Blind copy…",
+    "Copia oculta…"
+  ],
+  "Objet :": [
+    "Subject:",
+    "Asunto:"
+  ],
+  "Objet du message": [
+    "Subject",
+    "Asunto del mensaje"
+  ],
+  "IA :": [
+    "AI:",
+    "IA:"
+  ],
+  "Orthographe et grammaire": [
+    "French spelling and grammar",
+    "Ortografía y gramática en francés"
+  ],
+  "Ton professionnel": [
+    "Professional tone",
+    "Tono profesional"
+  ],
+  "Plus court": [
+    "Shorter",
+    "Más breve"
+  ],
+  "Modèles (": [
+    "Templates (",
+    "Plantillas ("
+  ],
+  "Aucun modèle enregistré.": [
+    "No saved templates.",
+    "No hay plantillas guardadas."
+  ],
+  "Supprimer ce modèle": [
+    "Delete this template",
+    "Eliminar esta plantilla"
+  ],
+  "Modèle supprimé": [
+    "Template deleted",
+    "Plantilla eliminada"
+  ],
+  "Gras": [
+    "Bold",
+    "Negrita"
+  ],
+  "Italique": [
+    "Italic",
+    "Cursiva"
+  ],
+  "Liste à puces": [
+    "Bullet list",
+    "Lista con viñetas"
+  ],
+  "Liste numérotée": [
+    "Numbered list",
+    "Lista numerada"
+  ],
+  "Analyse…": [
+    "Analyzing…",
+    "Analizando…"
+  ],
+  "Brouillon enregistré localement": [
+    "Draft saved locally",
+    "Borrador guardado localmente"
+  ],
+  "Proposition de reformulation": [
+    "Suggested rewrite",
+    "Reformulación sugerida"
+  ],
+  "Votre texte": [
+    "Your text",
+    "Tu texto"
+  ],
+  "Correction française par Proofbird": [
+    "French proofreading by Proofbird",
+    "Corrección en francés por Proofbird"
+  ],
+  "Proposition de l’IA locale": [
+    "Local AI suggestion",
+    "Propuesta de la IA local"
+  ],
+  "Correction par règles locales": [
+    "Local rule-based correction",
+    "Corrección por reglas locales"
+  ],
+  "Vérifiez le sens avant de valider. La signature et les messages cités restent inchangés.": [
+    "Check the meaning before accepting. Your signature and quoted messages are preserved.",
+    "Comprueba el sentido antes de aceptar. La firma y los mensajes citados se conservan."
+  ],
+  "Garder mon texte": [
+    "Keep my text",
+    "Conservar mi texto"
+  ],
+  "Appliquer": [
+    "Apply",
+    "Aplicar"
+  ],
+  "Enregistrer comme modèle": [
+    "Save as template",
+    "Guardar como plantilla"
+  ],
+  "Choisis le nom de ce modèle de réponse (enregistré localement).": [
+    "Name this reply template. It will be saved locally.",
+    "Pon un nombre a la plantilla. Se guardará localmente."
+  ],
+  "Ex : Réponse client / Devis...": [
+    "Example: Customer reply / Quote…",
+    "Ejemplo: Respuesta al cliente / Presupuesto…"
+  ],
+  "Récents": [
+    "Recent",
+    "Recientes"
+  ],
+  "Cette semaine": [
+    "This week",
+    "Esta semana"
+  ],
+  "Semaine du {} au {}": [
+    "Week of {} to {}",
+    "Semana del {} al {}"
+  ],
+  "Ce mois-ci": [
+    "This month",
+    "Este mes"
+  ],
+  "Semaine du": [
+    "Week of",
+    "Semana del"
+  ],
+  "Tout sélectionner": [
+    "Select all",
+    "Seleccionar todo"
+  ],
+  "Marquer comme lu ({})": [
+    "Mark as read ({})",
+    "Marcar como leído ({})"
+  ],
+  "Marquer comme lu": [
+    "Mark as read",
+    "Marcar como leído"
+  ],
+  "Marquer comme non lu ({})": [
+    "Mark as unread ({})",
+    "Marcar como no leído ({})"
+  ],
+  "Marquer comme non lu": [
+    "Mark as unread",
+    "Marcar como no leído"
+  ],
+  "Archiver ({})": [
+    "Archive ({})",
+    "Archivar ({})"
+  ],
+  "Archiver": [
+    "Archive",
+    "Archivar"
+  ],
+  "Corbeille ({})": [
+    "Trash ({})",
+    "Papelera ({})"
+  ],
+  "Corbeille": [
+    "Trash",
+    "Papelera"
+  ],
+  "Forcer le refresh IMAP": [
+    "Force IMAP refresh",
+    "Forzar actualización IMAP"
+  ],
+  "Aucun message dans ce dossier": [
+    "No messages in this folder",
+    "Esta carpeta está vacía"
+  ],
+  "Inconnu": [
+    "Unknown",
+    "Desconocido"
+  ],
+  "Marquer non lu": [
+    "Mark unread",
+    "Marcar no leído"
+  ],
+  "Marquer lu": [
+    "Mark read",
+    "Marcar leído"
+  ],
+  "Mettre à la corbeille": [
+    "Move to trash",
+    "Mover a la papelera"
+  ],
+  "Boîte de réception": [
+    "Inbox",
+    "Bandeja de entrada"
+  ],
+  "Alertes": [
+    "Alerts",
+    "Alertas"
+  ],
+  "Rapports": [
+    "Reports",
+    "Informes"
+  ],
+  "Partenaires": [
+    "Partners",
+    "Socios"
+  ],
+  "Envoyés": [
+    "Sent",
+    "Enviados"
+  ],
+  "Brouillons": [
+    "Drafts",
+    "Borradores"
+  ],
+  "Archives": [
+    "Archive",
+    "Archivo"
+  ],
+  "Indésirables": [
+    "Spam",
+    "Spam"
+  ],
+  "Fermer les dossiers": [
+    "Close folders",
+    "Cerrar carpetas"
+  ],
+  "Développer les dossiers": [
+    "Expand folders",
+    "Expandir carpetas"
+  ],
+  "Réduire les dossiers": [
+    "Collapse folders",
+    "Contraer carpetas"
+  ],
+  "{} ({} non lus / {})": [
+    "{} ({} unread / {})",
+    "{} ({} sin leer / {})"
+  ],
+  "Dossiers IMAP": [
+    "IMAP folders",
+    "Carpetas IMAP"
+  ],
+  "Créer un dossier IMAP": [
+    "Create IMAP folder",
+    "Crear carpeta IMAP"
+  ],
+  "Nom du dossier…": [
+    "Folder name…",
+    "Nombre de carpeta…"
+  ],
+  "{} ({} non lus)": [
+    "{} ({} unread)",
+    "{} ({} sin leer)"
+  ],
+  "Synchronisé à {}": [
+    "Synced at {}",
+    "Sincronizado a las {}"
+  ],
+  "Synchroniser IMAP": [
+    "Sync IMAP",
+    "Sincronizar IMAP"
+  ],
+  "Synchro IMAP…": [
+    "Syncing IMAP…",
+    "Sincronizando IMAP…"
+  ],
+  "Synchro {}": [
+    "Sync {}",
+    "Sincronización {}"
+  ],
+  "Redimensionner la colonne des dossiers": [
+    "Resize folder column",
+    "Ajustar ancho de carpetas"
+  ],
+  "{} o": [
+    "{} B",
+    "{} B"
+  ],
+  "{} Ko": [
+    "{} KB",
+    "{} KB"
+  ],
+  "{} Mo": [
+    "{} MB",
+    "{} MB"
+  ],
+  "[Image distante bloquée]": [
+    "[Remote image blocked]",
+    "[Imagen remota bloqueada]"
+  ],
+  "Impossible de charger la pièce jointe": [
+    "Could not load attachment",
+    "No se pudo cargar el adjunto"
+  ],
+  "Télécharger": [
+    "Download",
+    "Descargar"
+  ],
+  "Chargement de l’aperçu…": [
+    "Loading preview…",
+    "Cargando vista previa…"
+  ],
+  "Aperçu direct non disponible pour ce format. Utilisez le bouton Télécharger.": [
+    "Preview unavailable for this format. Use Download.",
+    "Vista previa no disponible para este formato. Usa Descargar."
+  ],
+  "Chargement du message…": [
+    "Loading message…",
+    "Cargando mensaje…"
+  ],
+  "Sélectionnez un message pour le lire": [
+    "Select a message to read",
+    "Selecciona un mensaje para leerlo"
+  ],
+  "XDP Mail · Messagerie multi-comptes": [
+    "XDP Mail · Multi-account email",
+    "XDP Mail · Correo multicuenta"
+  ],
+  "Retour à la liste": [
+    "Back to list",
+    "Volver a la lista"
+  ],
+  "Retour": [
+    "Back",
+    "Volver"
+  ],
+  "Tous": [
+    "All",
+    "Todos"
+  ],
+  "Analyser": [
+    "Analyze",
+    "Analizar"
+  ],
+  "Répondre IA": [
+    "AI reply",
+    "Responder con IA"
+  ],
+  "Supprimer": [
+    "Delete",
+    "Eliminar"
+  ],
+  "Plus d'actions": [
+    "More actions",
+    "Más acciones"
+  ],
+  "Étiquettes": [
+    "Tags",
+    "Etiquetas"
+  ],
+  "Déplacer vers…": [
+    "Move to…",
+    "Mover a…"
+  ],
+  "Télécharger (.eml)": [
+    "Download (.eml)",
+    "Descargar (.eml)"
+  ],
+  "Déplacer vers": [
+    "Move to",
+    "Mover a"
+  ],
+  "Fil (": [
+    "Thread (",
+    "Hilo ("
+  ],
+  "Analyse IA locale": [
+    "Local AI analysis",
+    "Análisis de IA local"
+  ],
+  "LLM local": [
+    "Local LLM",
+    "Modelo local"
+  ],
+  "Règles locales": [
+    "Local rules",
+    "Reglas locales"
+  ],
+  "Bouclier IA :": [
+    "AI shield:",
+    "Escudo de IA:"
+  ],
+  "tentative de manipulation neutralisée (": [
+    "manipulation attempt blocked (",
+    "intento de manipulación bloqueado ("
+  ],
+  "Vigilance hameçonnage :": [
+    "Phishing warning:",
+    "Alerta de suplantación:"
+  ],
+  "Action conseillée :": [
+    "Suggested action:",
+    "Acción recomendada:"
+  ],
+  "Afficher cette fois": [
+    "Show once",
+    "Mostrar una vez"
+  ],
+  "Toujours autoriser": [
+    "Always allow",
+    "Permitir siempre"
+  ],
+  "Tout le domaine": [
+    "Entire domain",
+    "Todo el dominio"
+  ],
+  "Contenu du message": [
+    "Message content",
+    "Contenido del mensaje"
+  ],
+  "Réponse IA": [
+    "AI reply",
+    "Respuesta IA"
+  ],
+  "Sélectionner…": [
+    "Select…",
+    "Seleccionar…"
+  ],
+  "Que voulez-vous répondre ?": [
+    "What would you like to say?",
+    "¿Qué quieres responder?"
+  ],
+  "Relisez votre réponse": [
+    "Review your reply",
+    "Revisa tu respuesta"
+  ],
+  "Seule votre consigne est transmise au modèle local. Précisez le nom et les détails utiles.": [
+    "Only your instructions go to the local model. Include the name and relevant details.",
+    "El modelo local solo recibe tus instrucciones. Incluye el nombre y los detalles útiles."
+  ],
+  "Votre consigne": [
+    "Your instructions",
+    "Tus instrucciones"
+  ],
+  "Demander à Camille si jeudi à 14h30 lui convient.": [
+    "Ask Camille if Thursday at 2:30 pm works.",
+    "Preguntar a Camille si le viene bien el jueves a las 14:30."
+  ],
+  "Parlez maintenant…": [
+    "Speak now…",
+    "Habla ahora…"
+  ],
+  "Dicter hors ligne": [
+    "Dictate offline",
+    "Dictar sin conexión"
+  ],
+  "Réponse à relire": [
+    "Reply to review",
+    "Respuesta para revisar"
+  ],
+  "Vérifiez les noms, dates, montants et engagements. Aucun envoi automatique.": [
+    "Check names, dates, amounts and commitments. Nothing sends automatically.",
+    "Revisa nombres, fechas, importes y compromisos. No se envía nada automáticamente."
+  ],
+  "Annuler": [
+    "Cancel",
+    "Cancelar"
+  ],
+  "Modifier la consigne": [
+    "Edit instructions",
+    "Editar instrucciones"
+  ],
+  "Ouvrir le brouillon": [
+    "Open draft",
+    "Abrir borrador"
+  ],
+  "Rédaction locale…": [
+    "Writing locally…",
+    "Redactando en local…"
+  ],
+  "Préparer la réponse": [
+    "Draft reply",
+    "Preparar respuesta"
+  ],
+  "0 Mo": [
+    "0 MB",
+    "0 MB"
+  ],
+  "{} Go": [
+    "{} GB",
+    "{} GB"
+  ],
+  "Assistant IA": [
+    "AI assistant",
+    "Asistente de IA"
+  ],
+  "Notifications": [
+    "Notifications",
+    "Notificaciones"
+  ],
+  "À propos": [
+    "About",
+    "Acerca de"
+  ],
+  "Modèle téléchargé et vérifié": [
+    "Model downloaded and verified",
+    "Modelo descargado y verificado"
+  ],
+  "Téléchargement annulé": [
+    "Download cancelled",
+    "Descarga cancelada"
+  ],
+  "Échec du téléchargement du modèle": [
+    "Model download failed",
+    "Error al descargar el modelo"
+  ],
+  "Téléchargement bloqué en données mobiles — activez l’option 4G/5G ci-dessous.": [
+    "Mobile downloads blocked. Enable 4G/5G below.",
+    "Descargas móviles bloqueadas. Activa 4G/5G abajo."
+  ],
+  "Téléchargement impossible": [
+    "Unable to download",
+    "No se pudo descargar"
+  ],
+  "Modèle {} supprimé": [
+    "Model {} deleted",
+    "Modelo {} eliminado"
+  ],
+  "Réglages ·": [
+    "Settings ·",
+    "Ajustes ·"
+  ],
+  "IA 100 % locale · zéro serveur externe": [
+    "Local AI · No external AI servers",
+    "IA local · Sin servidores de IA externos"
+  ],
+  "L’IA traite vos messages sur cet appareil. Sans modèle compatible, les règles locales restent disponibles. Vérifiez les noms, dates et engagements avant tout envoi.": [
+    "AI processes messages on this device. Local rules remain available without a compatible model. Check names, dates and commitments before sending.",
+    "La IA procesa mensajes en este dispositivo. Las reglas locales funcionan sin un modelo compatible. Revisa nombres, fechas y compromisos antes de enviar."
+  ],
+  "Activer l’assistant IA local": [
+    "Enable local AI assistant",
+    "Activar asistente de IA local"
+  ],
+  "Affiche Analyser, Répondre IA, Briefing du matin et la barre de reformulation.": [
+    "Show analysis, AI replies, morning briefing and rewriting tools.",
+    "Muestra análisis, respuestas con IA, resumen del día y reformulación."
+  ],
+  "Supprime texte caché, commentaires HTML et caractères Unicode invisibles avant toute lecture IA.": [
+    "Removes hidden text, HTML comments and invisible Unicode characters before AI processing.",
+    "Elimina texto oculto, comentarios HTML y caracteres Unicode invisibles antes del análisis."
+  ],
+  "Détecteur anti-phishing local": [
+    "Local phishing detection",
+    "Detector local de suplantación"
+  ],
+  "Signale les expéditeurs usurpés, liens raccourcis/IP et fausses urgences.": [
+    "Flags impersonation, shortened and IP links and false urgency.",
+    "Detecta remitentes falsos, enlaces acortados o IP y falsas urgencias."
+  ],
+  "Classe les messages non lus en Urgent, À répondre, Info et Newsletters.": [
+    "Sorts unread messages by urgency, replies, information and newsletters.",
+    "Clasifica los mensajes sin leer por urgencia, respuesta, información y boletines."
+  ],
+  "Autoriser le téléchargement en 4G/5G": [
+    "Allow downloads on 4G/5G",
+    "Permitir descargas por 4G/5G"
+  ],
+  "Wi-Fi recommandé. Utile si vous avez un forfait data large ou illimité (Orange, Free…).": [
+    "Wi-Fi recommended. Use mobile data if your plan allows.",
+    "Se recomienda wifi. Usa datos móviles si tu tarifa lo permite."
+  ],
+  "Modèle local embarqué": [
+    "On-device models",
+    "Modelos locales"
+  ],
+  "Wi-Fi": [
+    "Wi-Fi",
+    "Wifi"
+  ],
+  "Données mobiles": [
+    "Mobile data",
+    "Datos móviles"
+  ],
+  "RAM détectée ·": [
+    "Detected RAM ·",
+    "RAM detectada ·"
+  ],
+  "Go au total ·": [
+    "GB total ·",
+    "GB en total ·"
+  ],
+  "Go utilisables": [
+    "GB available",
+    "GB disponibles"
+  ],
+  "Aucun modèle de rédaction disponible pour le moment.": [
+    "No writing model available right now.",
+    "No hay modelos de redacción disponibles ahora."
+  ],
+  "Les règles locales restent disponibles. Consultez le détail sous chaque modèle.": [
+    "Local rules are still available. See each model for details.",
+    "Las reglas locales siguen disponibles. Consulta los detalles de cada modelo."
+  ],
+  "Vérifier à nouveau": [
+    "Check again",
+    "Volver a comprobar"
+  ],
+  "★ Modèle adapté à cet appareil :": [
+    "★ Suitable model for this device",
+    "★ Modelo adecuado para este dispositivo"
+  ],
+  "Détecté : {} · {} Go RAM{}.": [
+    "Detected {} · {} GB RAM{}.",
+    "Detectado {} · {} GB de RAM{}."
+  ],
+  "· {} cœurs": [
+    "· {} cores",
+    "· {} núcleos"
+  ],
+  "Téléchargement natif disponible uniquement dans l’application Android.": [
+    "Native download available only in the Android app.",
+    "Descarga nativa disponible solo en la aplicación Android."
+  ],
+  "Télécharger le modèle adapté (": [
+    "Download recommended model (",
+    "Descargar modelo recomendado ("
+  ],
+  "Modèle recommandé installé (": [
+    "Recommended model installed (",
+    "Modelo recomendado instalado ("
+  ],
+  "Échec du test": [
+    "Test failed",
+    "Prueba fallida"
+  ],
+  "Génération locale en cours…": [
+    "Generating locally…",
+    "Generando en local…"
+  ],
+  "Tester le modèle actif": [
+    "Test active model",
+    "Probar modelo activo"
+  ],
+  "Test de correction sur un exemple fictif, sans lire vos e-mails.": [
+    "Test on sample text without reading your emails.",
+    "Prueba con un ejemplo sin leer tus correos."
+  ],
+  "Information téléchargement :": [
+    "Download information",
+    "Información de descarga"
+  ],
+  "le modèle IA pèse entre": [
+    "Models range from",
+    "Los modelos ocupan entre"
+  ],
+  "420 Mo et 1,12 Go": [
+    "420 MB to 1.12 GB",
+    "420 MB y 1,12 GB"
+  ],
+  "(téléchargé une seule fois, ensuite 100 % hors ligne). Le Wi-Fi est recommandé, mais vous pouvez autoriser le téléchargement en 4G/5G si votre forfait mobile le permet.": [
+    "(download once and use offline). Wi-Fi recommended. Enable 4G/5G if your plan allows.",
+    "(una descarga para usar sin conexión). Se recomienda wifi. Activa 4G/5G si tu tarifa lo permite."
+  ],
+  "Compatibilité non vérifiée": [
+    "Compatibility unknown",
+    "Compatibilidad sin verificar"
+  ],
+  "Modèle actif sélectionné : {}": [
+    "Active model selected · {}",
+    "Modelo activo seleccionado · {}"
+  ],
+  "★ Recommandé pour cet appareil": [
+    "★ Recommended for this device",
+    "★ Recomendado para este dispositivo"
+  ],
+  "Modèle actif": [
+    "Active model",
+    "Modelo activo"
+  ],
+  "Sélectionner ce modèle": [
+    "Select this model",
+    "Seleccionar este modelo"
+  ],
+  "Licence :": [
+    "License",
+    "Licencia"
+  ],
+  "Tester la correction automatique": [
+    "Test automatic proofreading",
+    "Probar corrección automática"
+  ],
+  "{} Mo/s": [
+    "{} MB/s",
+    "{} MB/s"
+  ],
+  "Annuler le téléchargement": [
+    "Cancel download",
+    "Cancelar descarga"
+  ],
+  "Installé (": [
+    "Installed (",
+    "Instalado ("
+  ],
+  "Téléchargement disponible uniquement dans l’application Android.": [
+    "Download available only in the Android app.",
+    "Descarga disponible solo en la aplicación Android."
+  ],
+  "Télécharger (": [
+    "Download (",
+    "Descargar ("
+  ],
+  "Prompt général (ton et comportement de l’IA)": [
+    "General instructions (AI tone and behavior)",
+    "Instrucciones generales (tono y comportamiento de la IA)"
+  ],
+  "Utilisé pour les analyses et les résumés. Les réponses suivent votre consigne.": [
+    "Used for analysis and summaries. Reply drafts use your own instructions.",
+    "Se usan para análisis y resúmenes. Los borradores de respuesta usan tus instrucciones."
+  ],
+  "Ex. Réponds toujours en français, de manière concise et professionnelle…": [
+    "Example: Be concise and professional…",
+    "Ejemplo: Responde de forma breve y profesional…"
+  ],
+  "Activer les notifications": [
+    "Enable notifications",
+    "Activar notificaciones"
+  ],
+  "Prévient lors de l’arrivée de nouveaux emails.": [
+    "Notify me about new emails.",
+    "Avisa cuando lleguen nuevos correos."
+  ],
+  "Filtrer les alertes": [
+    "Filter alerts",
+    "Filtrar alertas"
+  ],
+  "Évite le bruit des newsletters automatiques.": [
+    "Limit automatic newsletter alerts.",
+    "Reduce las alertas de boletines automáticos."
+  ],
+  "Tous les messages": [
+    "All messages",
+    "Todos los mensajes"
+  ],
+  "Non lus importants": [
+    "Important unread",
+    "Importantes sin leer"
+  ],
+  "Expéditeurs de confiance": [
+    "Trusted senders",
+    "Remitentes de confianza"
+  ],
+  "Afficher un aperçu sur l’écran verrouillé": [
+    "Show preview on lock screen",
+    "Mostrar vista previa en pantalla bloqueada"
+  ],
+  "Son et vibration": [
+    "Sound and vibration",
+    "Sonido y vibración"
+  ],
+  "Mode instantané IMAP IDLE (Android)": [
+    "Instant IMAP IDLE mode (Android)",
+    "Modo instantáneo IMAP IDLE (Android)"
+  ],
+  "Maintient la connexion ouverte pour des alertes immédiates (avec petite notification permanente Android).": [
+    "Keeps the connection open for immediate alerts with a persistent Android notification.",
+    "Mantiene abierta la conexión para avisos inmediatos con una notificación permanente de Android."
+  ],
+  "Heures silencieuses": [
+    "Quiet hours",
+    "Horas de silencio"
+  ],
+  "Silencieux de {} à {}.": [
+    "Silent from {} to {}.",
+    "Silencio de {} a {}."
+  ],
+  "Début": [
+    "Start",
+    "Inicio"
+  ],
+  "Fin": [
+    "End",
+    "Fin"
+  ],
+  "Par boîte mail": [
+    "By mailbox",
+    "Por cuenta"
+  ],
+  "Stockage local chiffré": [
+    "Encrypted local storage",
+    "Almacenamiento local cifrado"
+  ],
+  "Les mots de passe IMAP/SMTP sont protégés dans Android Keystore. Les sauvegardes cloud non chiffrées (`allowBackup`) sont désactivées. Les images distantes sont bloquées par défaut.": [
+    "Android Keystore protects IMAP/SMTP passwords. Unencrypted cloud backups are disabled. Remote images are blocked by default.",
+    "Android Keystore protege las contraseñas IMAP/SMTP. Las copias en la nube sin cifrar están desactivadas. Las imágenes remotas se bloquean por defecto."
+  ],
+  "Expéditeurs et domaines autorisés pour les images (": [
+    "Allowed image senders and domains (",
+    "Remitentes y dominios autorizados para imágenes ("
+  ],
+  "Aucun expéditeur autorisé. Toutes les images distantes sont actuellement bloquées.": [
+    "No trusted senders. All remote images are blocked.",
+    "Sin remitentes autorizados. Todas las imágenes remotas están bloqueadas."
+  ],
+  "Révoquer": [
+    "Revoke",
+    "Revocar"
+  ],
+  "Client email multi-comptes autonome exécuté sur votre téléphone (Capacitor + React 19 + moteur IMAP/SMTP natif Android).": [
+    "Standalone multi-account email on your phone (Capacitor + React 19 + native Android IMAP/SMTP).",
+    "Correo multicuenta autónomo en tu teléfono (Capacitor + React 19 + IMAP/SMTP nativo de Android)."
+  ],
+  "Correction française par": [
+    "French proofreading by",
+    "Corrección en francés por"
+  ],
+  "Licence llama.cpp": [
+    "llama.cpp license",
+    "Licencia de llama.cpp"
+  ],
+  "Télécharger {} ?": [
+    "Download {}?",
+    "¿Descargar {}?"
+  ],
+  "Taille : {} (stocké localement sur votre téléphone, utilisable hors ligne).\n\nRéseau détecté : {}{}\n\nSouhaitez-vous lancer le téléchargement maintenant ?": [
+    "Size {} (stored locally for offline use). Network {}{}. Start download?",
+    "Tamaño {} (guardado en el dispositivo para uso sin conexión). Red {}{}. ¿Iniciar descarga?"
+  ],
+  "Wi-Fi (idéal)": [
+    "Wi-Fi (recommended)",
+    "Wifi (recomendado)"
+  ],
+  "Données mobiles (4G/5G) — autorisez seulement si votre forfait data (ex. Orange, Free…) est adapté.": [
+    "Mobile data (4G/5G). Only proceed if your plan allows.",
+    "Datos móviles (4G/5G). Continúa solo si tu tarifa lo permite."
+  ],
+  "Espace libre : {}.": [
+    "Free space {}.",
+    "Espacio libre {}."
+  ],
+  "Télécharger en 4G/5G ({})": [
+    "Download over 4G/5G ({})",
+    "Descargar por 4G/5G ({})"
+  ],
+  "Télécharger ({})": [
+    "Download ({})",
+    "Descargar ({})"
+  ],
+  "Plus tard": [
+    "Later",
+    "Más tarde"
+  ],
+  "Supprimer ce modèle IA local ?": [
+    "Delete local AI model?",
+    "¿Eliminar modelo de IA local?"
+  ],
+  "Supprimer {} ({}) de l’appareil ? Vous pourrez le retélécharger à tout moment.": [
+    "Delete {} ({}) from this device? You can download it again at any time.",
+    "¿Eliminar {} ({}) de este dispositivo? Puedes volver a descargarlo cuando quieras."
+  ],
+  "Confirmer": [
+    "Confirm",
+    "Confirmar"
+  ],
+  "Confirmation": [
+    "Confirmation",
+    "Confirmación"
+  ],
+  "Paiement": [
+    "Payment",
+    "Pago"
+  ],
+  "Payer avec Dodo Payments": [
+    "Pay with Dodo Payments",
+    "Pagar con Dodo Payments"
+  ],
+  "Contacter l’éditeur": [
+    "Contact publisher",
+    "Contactar con el editor"
+  ],
+  "Proofbird · Correction française": [
+    "Proofbird · French proofreading",
+    "Proofbird · Corrección en francés"
+  ],
+  "420 Mo": [
+    "420 MB",
+    "420 MB"
+  ],
+  "Orthographe et grammaire uniquement · 2,6 Go de RAM minimum. Automatique après installation.": [
+    "French spelling and grammar only · 2.6 GB RAM minimum. Automatic once installed.",
+    "Solo ortografía y gramática en francés · Mínimo 2,6 GB de RAM. Automático tras la instalación."
+  ],
+  "Liquid AI · LFM2.5 1,2B": [
+    "Liquid AI · LFM2.5 1.2B",
+    "Liquid AI · LFM2.5 1,2B"
+  ],
+  "696 Mo": [
+    "696 MB",
+    "696 MB"
+  ],
+  "Réponses et reformulations · 3,5 Go de RAM minimum.": [
+    "Replies and rewrites · 3.5 GB RAM minimum.",
+    "Respuestas y reformulaciones · Mínimo 3,5 GB de RAM."
+  ],
+  "491 Mo": [
+    "491 MB",
+    "491 MB"
+  ],
+  "Version légère · 2,6 Go de RAM minimum. Relisez les réponses.": [
+    "Lightweight · 2.6 GB RAM minimum. Review replies.",
+    "Ligero · Mínimo 2,6 GB de RAM. Revisa las respuestas."
+  ],
+  "1,12 Go": [
+    "1.12 GB",
+    "1,12 GB"
+  ],
+  "Version complète · 5,2 Go de RAM minimum. Relisez les réponses.": [
+    "Full · 5.2 GB RAM minimum. Review replies.",
+    "Completo · Mínimo 5,2 GB de RAM. Revisa las respuestas."
+  ],
+  "Réponds toujours en français, de manière concise, claire et professionnelle. Signale en priorité les urgences, échéances et montants.": [
+    "Always answer in clear, concise, professional English. Prioritize urgent tasks, deadlines and amounts.",
+    "Responde siempre en español de forma clara, breve y profesional. Prioriza urgencias, plazos e importes."
+  ],
+  "Le nom affiché contient une adresse email différente de l’expéditeur réel.": [
+    "Display name contains an email address different from the sender.",
+    "El nombre visible contiene otra dirección de correo."
+  ],
+  "Langage d’urgence typique d’hameçonnage (compte/paiement/colis bloqué).": [
+    "Urgency typical of phishing (blocked account, payment or parcel).",
+    "Urgencia típica de suplantación (cuenta, pago o paquete bloqueado)."
+  ],
+  "Contient un lien IP directe ou raccourci (destination masquée).": [
+    "Shortened or IP link with hidden destination.",
+    "Enlace IP o acortado con destino oculto."
+  ],
+  "Nom de marque officiel affiché depuis un domaine externe ({}).": [
+    "Brand name displayed from an external domain ({}).",
+    "Marca mostrada desde un dominio externo ({})."
+  ],
+  "Aucun texte exploitable dans ce message.": [
+    "No readable text in this message.",
+    "Sin texto legible en este mensaje."
+  ],
+  "Analyse cet email et donne : un résumé en 2 à 3 puces courtes, la priorité (urgent/action/info) et l’action recommandée.": [
+    "Analyze this email. Give a summary in 2–3 short bullets, priority (urgent/action/info) and recommended action.",
+    "Analiza este correo. Resume en 2 o 3 puntos breves e indica prioridad (urgent/action/info) y acción recomendada."
+  ],
+  "Ne pas cliquer sur les liens : vérifier l’expéditeur avant toute action.": [
+    "Avoid links. Check the sender first.",
+    "Evita los enlaces. Verifica primero el remitente."
+  ],
+  "Contenu suspect neutralisé : relire le mail manuellement.": [
+    "Suspicious content removed. Review the message manually.",
+    "Contenido sospechoso eliminado. Revisa el correo manualmente."
+  ],
+  "À traiter en priorité aujourd’hui.": [
+    "Prioritize today.",
+    "Prioritario para hoy."
+  ],
+  "Réponse attendue — utiliser « Répondre avec l’IA ».": [
+    "Reply expected. Use AI reply.",
+    "Se espera respuesta. Usa Responder con IA."
+  ],
+  "Informatif — peut être archivé après lecture.": [
+    "Informational. Archive after reading.",
+    "Informativo. Archivar después de leer."
+  ],
+  "Précisez votre intention en 600 caractères maximum.": [
+    "Enter instructions in up to 600 characters.",
+    "Describe tu intención en 600 caracteres como máximo."
+  ],
+  "Écris un e-mail court en français. Donne seulement la réponse prête à envoyer.": [
+    "Write a short email in English. Return only the reply ready to send.",
+    "Escribe un correo breve en español. Devuelve solo la respuesta lista para enviar."
+  ],
+  "Sans signature.": [
+    "No signature.",
+    "Sin firma."
+  ],
+  "Génération indisponible. Vérifiez le modèle de rédaction dans Réglages → Assistant IA.": [
+    "Generation unavailable. Check your writing model in Settings → AI assistant.",
+    "No se puede generar. Comprueba el modelo de redacción en Ajustes → Asistente de IA."
+  ],
+  "Le modèle a ajouté un lien. Précisez votre demande puis réessayez.": [
+    "The model added a link. Clarify your instructions and retry.",
+    "El modelo añadió un enlace. Aclara tus instrucciones y vuelve a intentarlo."
+  ],
+  "Au-delà de 6 000 caractères, seules les règles locales sont utilisées.": [
+    "Only local rules are used above 6,000 characters.",
+    "Con más de 6000 caracteres solo se usan reglas locales."
+  ],
+  "Proofbird indisponible. Seules les règles locales ont été appliquées.": [
+    "Proofbird unavailable. Only local rules were applied.",
+    "Proofbird no disponible. Solo se usaron reglas locales."
+  ],
+  "Raccourcis ce texte": [
+    "Shorten this text",
+    "Acorta este texto"
+  ],
+  "Reformule ce texte dans un ton professionnel": [
+    "Rewrite in a professional tone",
+    "Reformula con tono profesional"
+  ],
+  "Propose une autre formulation claire et naturelle": [
+    "Suggest a clear and natural rewrite",
+    "Propón una redacción clara y natural"
+  ],
+  "Pour reformuler, utilisez un brouillon de 1 200 caractères maximum.": [
+    "Use up to 1,200 characters for rewriting.",
+    "Usa un máximo de 1200 caracteres para reformular."
+  ],
+  "Tu rédiges en français. Conserve les faits, dates, noms, montants et engagements. N’ajoute ni lien ni signature. Réponds uniquement par la proposition.": [
+    "Write in English. Preserve facts, dates, names, amounts and commitments. Add no link or signature. Return only the rewritten text.",
+    "Escribe en español. Conserva hechos, fechas, nombres, importes y compromisos. No añadas enlaces ni firma. Devuelve solo la propuesta."
+  ],
+  "Reformulation indisponible. Vérifiez le modèle actif dans Réglages → Assistant IA.": [
+    "Rewriting unavailable. Check the model in Settings → AI assistant.",
+    "No se puede reformular. Comprueba el modelo en Ajustes → Asistente de IA."
+  ],
+  "Moteur Android indisponible": [
+    "Android engine unavailable",
+    "Motor Android no disponible"
+  ],
+  "Réponds en français.": [
+    "Reply in English.",
+    "Responde en español."
+  ],
+  "Corrige uniquement les fautes : Bonjour, je vous envoi les document demander. Merci.": [
+    "Correct only the errors: I has received the documents.",
+    "Corrige solo los errores: He recibido los documento."
+  ],
+  "Réponse vide": [
+    "Empty reply",
+    "Respuesta vacía"
+  ],
+  "Réponse locale en {} s · {}": [
+    "Local reply in {} s · {}",
+    "Respuesta local en {} s · {}"
+  ],
+  "Moi": [
+    "Me",
+    "Yo"
+  ],
+  "Modèle": [
+    "Template",
+    "Plantilla"
+  ],
+  "Adresse ou domaine expéditeur invalide": [
+    "Invalid sender address or domain",
+    "Dirección o dominio del remitente no válido"
+  ],
+  "Route locale inconnue {} {}": [
+    "Unknown local route {} {}",
+    "Ruta local desconocida {} {}"
+  ],
+  "IA": [
+    "AI",
+    "IA"
+  ],
+  "CGV": [
+    "Terms",
+    "Condiciones"
+  ],
+  "Connexion": [
+    "Connecting",
+    "Conexión"
+  ],
+  "Déconnexion": [
+    "Sign out",
+    "Cerrar sesión"
+  ],
+  "Images distantes bloquées": [
+    "Remote images blocked",
+    "Imágenes remotas bloqueadas"
+  ],
+  "Langue": [
+    "Language",
+    "Idioma"
+  ],
+  "Modèle inconnu": [
+    "Unknown model",
+    "Modelo desconocido"
+  ],
+  "Mémoire non détectée": [
+    "Memory unknown",
+    "Memoria no detectada"
+  ],
+  "Moteur indisponible sur ce processeur": [
+    "Engine unavailable on this processor",
+    "Motor no disponible en este procesador"
+  ],
+  "Mémoire disponible insuffisante. Fermez des applications puis réessayez.": [
+    "Not enough free memory. Close apps and retry.",
+    "Memoria insuficiente. Cierra aplicaciones y vuelve a intentarlo."
+  ],
+  "Stockage libre insuffisant": [
+    "Not enough storage",
+    "Almacenamiento insuficiente"
+  ],
+  "Connexion nécessaire au téléchargement": [
+    "Connect to download",
+    "Conéctate para descargar"
+  ],
+  "Microphone non autorisé": [
+    "Microphone access denied",
+    "Acceso al micrófono denegado"
+  ],
+  "Dictée locale indisponible": [
+    "Offline dictation unavailable",
+    "Dictado sin conexión no disponible"
+  ],
+  "Dictée indisponible. Vérifiez la langue hors connexion ou saisissez votre demande.": [
+    "Check offline language availability or type your instructions.",
+    "Comprueba el idioma sin conexión o escribe tus instrucciones."
+  ],
+  "RAM insuffisante · 2,6 Go requis": [
+    "Requires 2.6 GB RAM",
+    "Se requieren 2,6 GB de RAM"
+  ],
+  "RAM insuffisante · 3,5 Go requis": [
+    "Requires 3.5 GB RAM",
+    "Se requieren 3,5 GB de RAM"
+  ],
+  "RAM insuffisante · 5,2 Go requis": [
+    "Requires 5.2 GB RAM",
+    "Se requieren 5,2 GB de RAM"
+  ]
+}

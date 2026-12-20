@@ -1,0 +1,64 @@
+package org.shaper.mail;
+
+import ai.onnxruntime.*;
+import com.getcapacitor.JSArray;
+import java.io.File;
+import java.util.Arrays;
+import java.util.HashMap;
+
+// Accessed exclusively on LocalAiPlugin's single worker.
+final class Proofbird {
+    private OrtSession session;
+
+    void close() {
+        if (session != null) {
+            try { session.close(); } catch (OrtException ignored) {}
+            session = null;
+        }
+    }
+
+    JSArray run(File file, JSArray ids, JSArray starts) throws Exception {
+        if (ids == null || starts == null || ids.length()<3 || ids.length()>256 || starts.length()>ids.length())
+            throw new IllegalArgumentException("Séquence invalide");
+        int n = ids.length();
+        long[][] tokens = new long[1][n], mask = new long[1][n];
+        Arrays.fill(mask[0],1);
+        for (int i=0;i<n;i++) {
+            int id = ids.getInt(i);
+            if (id<0 || id>=24495) throw new IllegalArgumentException("Indice invalide");
+            tokens[0][i]=id;
+        }
+        OrtEnvironment env = OrtEnvironment.getEnvironment();
+        if (session == null) {
+            try (OrtSession.SessionOptions opts = new OrtSession.SessionOptions()) {
+                opts.setIntraOpNumThreads(4);
+                opts.setInterOpNumThreads(1);
+                session = env.createSession(file.getAbsolutePath(),opts);
+            }
+        }
+        try (OnnxTensor input=OnnxTensor.createTensor(env,tokens);
+             OnnxTensor attention=OnnxTensor.createTensor(env,mask)) {
+            HashMap<String,OnnxTensor> inputs = new HashMap<>();
+            inputs.put("input_ids",input);
+            inputs.put("attention_mask",attention);
+            try (OrtSession.Result output=session.run(inputs)) {
+                float[][] logits=((float[][][])output.get("logits_labels").get().getValue())[0];
+                float[][] errors=((float[][][])output.get("logits_d").get().getValue())[0];
+                JSArray tags = new JSArray();
+                boolean edit=false;
+                for (int i=0;i<starts.length();i++) {
+                    int pos=starts.getInt(i);
+                    if (pos<1 || pos>=n-1) throw new IllegalArgumentException("Position invalide");
+                    if (errors[pos][1]-errors[pos][0]>=Math.log(4)) edit=true;
+                    float[] row=logits[pos];
+                    int best=0;
+                    for (int k=1;k<row.length;k++) if (row[k]>row[best]) best=k;
+                    double sum=0;
+                    if (best!=0) for(float x:row) sum+=Math.exp(x-row[best]);
+                    tags.put(sum<=1.25 ? best : 0);
+                }
+                return edit ? tags : new JSArray();
+            }
+        }
+    }
+}

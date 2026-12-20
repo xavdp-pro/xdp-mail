@@ -1,0 +1,343 @@
+import {tr} from '../locale.js';
+import { correction, basicCorrection } from './proofread.js';
+import { usableModel } from './models.js';
+/**
+ * Local-only AI orchestration layer for SHAPER Mail Mobile.
+ * - Zero external AI calls: invokes optional Capacitor `LocalAi` (llama.cpp GGUF) plugin when installed,
+ *   otherwise falls back transparently to deterministic on-device rules (`mode: 'rules-only'`).
+ * - Always wraps email text through `promptShield.js` before any analysis or drafting.
+ */
+import { registerPlugin, Capacitor } from '@capacitor/core';
+import { auditAiOutput, buildIsolatedPrompt, detectPromptInjection, sanitizeEmailForAi } from './promptShield.js';
+
+const LocalAiPlugin = Capacitor?.isNativePlatform?.() || Capacitor?.isPluginAvailable?.('LocalAi')
+  ? registerPlugin('LocalAi')
+  : null;
+
+export const AI_MODELS = [
+  { id:'proofbird-fr', label:tr("Proofbird · Correction française"), sizeLabel:tr("420 Mo"),
+    ramAdvice:tr("Orthographe et grammaire uniquement · 2,6 Go de RAM minimum. Automatique après installation."), license:'Apache-2.0' },
+  { id:'lfm2.5-1.2b', label:tr("Liquid AI · LFM2.5 1,2B"), sizeLabel:tr("696 Mo"),
+    ramAdvice:tr("Réponses et reformulations · 3,5 Go de RAM minimum."), license:'LFM Open License v1.0' },
+  {
+    id: 'qwen2.5-0.5b',
+    label: 'Qwen 2.5 0.5B (Q4_K_M)',
+    sizeLabel: tr("491 Mo"),
+    ramAdvice: tr("Version légère · 2,6 Go de RAM minimum. Relisez les réponses."),
+    license: 'Apache-2.0',
+  },
+  {
+    id: 'qwen2.5-1.5b',
+    label: 'Qwen 2.5 1.5B (Q4_K_M)',
+    sizeLabel: tr("1,12 Go"),
+    ramAdvice: tr("Version complète · 5,2 Go de RAM minimum. Relisez les réponses."),
+    license: 'Apache-2.0',
+  },
+];
+
+export const DEFAULT_AI_SETTINGS = {
+  enabled: true,
+  modelId: 'lfm2.5-1.2b',
+  systemPrompt: tr("Réponds toujours en français, de manière concise, claire et professionnelle. Signale en priorité les urgences, échéances et montants."),
+  promptShieldEnabled: true,
+  antiPhishingEnabled: true,
+  autoBriefingEnabled: true,
+  allowCellularDownload: false,
+};
+
+export function hasNativeModelDownloader() {
+  return Boolean(LocalAiPlugin);
+}
+
+export async function getLocalModelStatus() {
+  if (!LocalAiPlugin) {
+    return { available: false, networkType: 'unknown', freeBytes: -1, models: {} };
+  }
+  const res = await LocalAiPlugin.getModelStatus();
+  return { available: true, ...res };
+}
+
+export async function startModelDownload(modelId, { allowCellular = false } = {}) {
+  if (!LocalAiPlugin) throw new Error(tr("Téléchargement disponible uniquement dans l’application Android."));
+  return LocalAiPlugin.downloadModel({ modelId, allowCellular });
+}
+
+export async function cancelModelDownload() {
+  if (!LocalAiPlugin) return;
+  return LocalAiPlugin.cancelDownload();
+}
+
+export async function deleteLocalModel(modelId) {
+  if (!LocalAiPlugin) return;
+  return LocalAiPlugin.deleteModel({ modelId });
+}
+
+export function subscribeModelDownloadProgress(handler) {
+  if (!LocalAiPlugin || typeof LocalAiPlugin.addListener !== 'function') {
+    return Promise.resolve({ remove: () => {} });
+  }
+  return LocalAiPlugin.addListener('downloadProgress', handler);
+}
+
+export const DEFAULT_NOTIF_SETTINGS = {
+  enabled: true,
+  mode: 'unread', // 'all' | 'unread' | 'trusted'
+  showPreview: true,
+  sound: true,
+  quietHoursEnabled: false,
+  quietStart: '22:00',
+  quietEnd: '07:30',
+  idleMode: true,
+  perMailbox: {},
+};
+
+function readJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? { ...fallback, ...JSON.parse(raw) } : { ...fallback };
+  } catch {
+    return { ...fallback };
+  }
+}
+
+export function loadAiSettings() {
+  return readJson('sm:aiSettings', DEFAULT_AI_SETTINGS);
+}
+
+export function saveAiSettings(next) {
+  const merged = { ...DEFAULT_AI_SETTINGS, ...next };
+  localStorage.setItem('sm:aiSettings', JSON.stringify(merged));
+  return merged;
+}
+
+export function loadNotifSettings() {
+  return readJson('sm:notifSettings', DEFAULT_NOTIF_SETTINGS);
+}
+
+export function saveNotifSettings(next) {
+  const merged = { ...DEFAULT_NOTIF_SETTINGS, ...next };
+  localStorage.setItem('sm:notifSettings', JSON.stringify(merged));
+  return merged;
+}
+
+const URGENT_RE = /\b(urgent|urgente|immediat|immédiat|asap|critique|incident|panne|retard|relance|impay[ée]|suspendu|expir[ée]|derni[èe]re\s+relance|mise\s+en\s+demeure|action\s+requise)\b/i;
+const QUESTION_RE = /(\?|pouvez[-\s]vous|peux[-\s]tu|pourriez[-\s]vous|merci\s+de\s+(?:confirmer|valider|envoyer|r[ée]pondre)|qu['’]en\s+penses?|disponible\s+(?:pour|le|demain))/i;
+const NOISE_RE = /(se\s+d[ée]sabonner|unsubscribe|newsletter|promotion|promo\b|soldes|offre\s+sp[ée]ciale|ne\s+pas\s+r[ée]pondre|no[-_.]?reply)/i;
+const AMOUNT_RE = /\b\d{1,3}(?:[ \u00A0.,]\d{3})*(?:[.,]\d{1,2})?\s*(?:€|EUR|euros|\$|USD|£)\b/gi;
+const DATE_RE = /\b(?:\d{1,2}\/\d{1,2}\/(?:\d{2}|\d{4})|\d{1,2}\s+(?:janv(?:ier)?|f[ée]vr(?:ier)?|mars|avr(?:il)?|mai|juin|juill?(?:et)?|ao[ûu]t|sept(?:embre)?|oct(?:obre)?|nov(?:embre)?|d[ée]c(?:embre)?)\b(?:\s+\d{4})?|demain|lundi|mardi|mercredi|jeudi|vendredi)\b/gi;
+const PHISHING_URGENCY_RE = /(v[ée]rifi(?:er|ez)\s+votre\s+compte|compte\s+(?:suspendu|bloqu[ée])|mot\s+de\s+passe\s+expir|paiement\s+refus[ée]|colis\s+bloqu[ée]|verify\s+your\s+account|account\s+suspended|urgent\s+security\s+alert)/i;
+const SUSPICIOUS_URL_RE = /https?:\/\/(?:\d{1,3}\.){3}\d{1,3}(?:[:/]|$)|https?:\/\/(?:bit\.ly|tinyurl\.com|t\.co|rb\.gy|is\.gd)\//i;
+
+export function detectPhishing(message = {}, cleanText = '') {
+  const alerts = [];
+  const fromAddr = String(message.from_address || '').toLowerCase();
+  const fromName = String(message.from_name || '').toLowerCase();
+  const subject = String(message.subject || '');
+  const html = String(message.html || '');
+  const domain = fromAddr.includes('@') ? fromAddr.split('@')[1] : '';
+
+  if (fromName && /@/.test(fromName) && !fromName.includes(domain)) {
+    alerts.push(tr("Le nom affiché contient une adresse email différente de l’expéditeur réel."));
+  }
+  if (PHISHING_URGENCY_RE.test(`${subject}\n${cleanText}`)) {
+    alerts.push(tr("Langage d’urgence typique d’hameçonnage (compte/paiement/colis bloqué)."));
+  }
+  if (SUSPICIOUS_URL_RE.test(`${html}\n${cleanText}`)) {
+    alerts.push(tr("Contient un lien IP directe ou raccourci (destination masquée)."));
+  }
+  if (/(?:banque|imp[ôo]ts|ameli|laposte|chronopost|paypal|microsoft|apple|google)/i.test(fromName)
+      && domain && !/(?:impots\.gouv\.fr|ameli\.fr|laposte\.fr|chronopost\.fr|paypal\.com|microsoft\.com|apple\.com|google\.com)$/i.test(domain)) {
+    alerts.push(tr("Nom de marque officiel affiché depuis un domaine externe ({}).", domain));
+  }
+  return alerts;
+}
+
+function summarizeDeterministic(cleanText, subject) {
+  const lines = String(cleanText || '')
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 25 && s.length <= 240 && !/^(--|sent from|envoy[ée] depuis|confidential)/i.test(s));
+  const picked = lines.slice(0, 3);
+  if (picked.length > 0) return picked;
+  return subject ? [String(subject)] : [tr("Aucun texte exploitable dans ce message.")];
+}
+
+function uniqueMatches(re, str, limit = 5) {
+  const out = [];
+  const seen = new Set();
+  for (const m of String(str || '').matchAll(re)) {
+    const val = m[0].trim();
+    const k = val.toLowerCase();
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(val);
+      if (out.length >= limit) break;
+    }
+  }
+  return out;
+}
+
+async function tryNativeGenerate(prompt, settings) {
+  if (!LocalAiPlugin || !settings.enabled) return null;
+  try {
+    const modelId = usableModel(await getLocalModelStatus(), settings.modelId);
+    if (!modelId) return null;
+    const res = await LocalAiPlugin.generate({
+      modelId,
+      system: prompt.system,
+      user: prompt.user,
+      maxTokens: 256,
+    });
+    return res?.text ? String(res.text).trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function analyzeEmail(message, settings = DEFAULT_AI_SETTINGS) {
+  const sanitized = sanitizeEmailForAi({ text: message?.text, html: message?.html });
+  const injectionReport = settings.promptShieldEnabled !== false
+    ? detectPromptInjection(sanitized.text, sanitized)
+    : { suspicious: false, hits: [], hiddenBlocksRemoved: 0, invisibleCharsRemoved: 0 };
+
+  const prompt = buildIsolatedPrompt({
+    systemPrompt: settings.systemPrompt,
+    task: tr("Analyse cet email et donne : un résumé en 2 à 3 puces courtes, la priorité (urgent/action/info) et l’action recommandée."),
+    message,
+  });
+
+  const bodyForRules = prompt.cleanText || sanitized.text;
+  const fullForRules = `${message?.subject || ''}\n${bodyForRules}`;
+  const dates = uniqueMatches(DATE_RE, fullForRules, 4);
+  const amounts = uniqueMatches(AMOUNT_RE, fullForRules, 4);
+  const phishingAlerts = settings.antiPhishingEnabled !== false
+    ? detectPhishing(message, bodyForRules)
+    : [];
+
+  let priority = 'info';
+  if (phishingAlerts.length > 0 || injectionReport.suspicious || URGENT_RE.test(fullForRules)) {
+    priority = 'urgent';
+  } else if (QUESTION_RE.test(fullForRules)) {
+    priority = 'action';
+  }
+
+  const llmText = await tryNativeGenerate(prompt, settings);
+  const summary = llmText
+    ? llmText.split('\n').map((s) => s.replace(/^[-•*]\s*/, '').trim()).filter(Boolean).slice(0, 4)
+    : summarizeDeterministic(bodyForRules, message?.subject);
+
+  const suggestedAction = phishingAlerts.length > 0
+    ? tr("Ne pas cliquer sur les liens : vérifier l’expéditeur avant toute action.")
+    : injectionReport.suspicious
+      ? tr("Contenu suspect neutralisé : relire le mail manuellement.")
+      : priority === 'urgent'
+        ? tr("À traiter en priorité aujourd’hui.")
+        : priority === 'action'
+          ? tr("Réponse attendue — utiliser « Répondre avec l’IA ».")
+          : tr("Informatif — peut être archivé après lecture.");
+
+  return {
+    summary,
+    priority,
+    dates,
+    amounts,
+    phishingAlerts,
+    injectionReport,
+    suggestedAction,
+    mode: llmText ? 'local-llm' : 'rules-only',
+  };
+}
+
+export async function draftReply(intent,settings=DEFAULT_AI_SETTINGS) {
+  const request=intent.trim();
+  if (!request || request.length>600) throw new Error(tr("Précisez votre intention en 600 caractères maximum."));
+  const result=await tryNativeGenerate({
+    system:'',
+    user:(tr("Écris un e-mail court en français. Donne seulement la réponse prête à envoyer.") + " ")+request+(" " + tr("Sans signature.")),
+  },settings);
+  if (!result) throw new Error(tr("Génération indisponible. Vérifiez le modèle de rédaction dans Réglages → Assistant IA."));
+  if (auditAiOutput(result, request).unexpectedUrls.length) throw new Error(tr("Le modèle a ajouté un lien. Précisez votre demande puis réessayez."));
+  return result.replace(/\[votre (?:nom|signature)\]/gi,'').trim();
+}
+
+async function runProofbird(text) {
+  const {proofread}=await import('./proofbird.js');
+  return proofread(text,inputs=>LocalAiPlugin.generate({modelId:'proofbird-fr',...inputs}));
+}
+
+export async function rewriteDraft(rawText, action = 'fix', settings = DEFAULT_AI_SETTINGS) {
+  const clean = String(rawText || '').trim();
+  if (!clean) return { text: '', mode: 'rules-only' };
+  if (action === 'fix') {
+    const source=String(rawText);
+    const basic=basicCorrection(source);
+    if (settings.enabled && LocalAiPlugin) {
+      try {
+        const info=(await getLocalModelStatus()).models?.['proofbird-fr'];
+        if(info?.downloaded && !info.blockedReason) {
+          if(source.length>6000) return {...basic,mode:'rules-only',notice:tr("Au-delà de 6 000 caractères, seules les règles locales sont utilisées.")};
+          const safe=correction(source,await runProofbird(basic.text));
+          if(safe) return {...safe,mode:'proofbird'};
+        }
+      } catch {
+        return {...basic,mode:'rules-only',notice:tr("Proofbird indisponible. Seules les règles locales ont été appliquées.")};
+      }
+    }
+    return {...basic,mode:'rules-only'};
+  }
+  const task = action==='short' ? tr("Raccourcis ce texte") : action==='pro' ? tr("Reformule ce texte dans un ton professionnel") : tr("Propose une autre formulation claire et naturelle");
+  if(clean.length>1200) throw new Error(tr("Pour reformuler, utilisez un brouillon de 1 200 caractères maximum."));
+  const proposal = await tryNativeGenerate({
+    system: tr("Tu rédiges en français. Conserve les faits, dates, noms, montants et engagements. N’ajoute ni lien ni signature. Réponds uniquement par la proposition."),
+    user:task+' :\n'+clean,
+  },settings);
+  if (!proposal) throw new Error(tr("Reformulation indisponible. Vérifiez le modèle actif dans Réglages → Assistant IA."));
+  return {text:proposal,mode:'local-llm'};
+}
+
+export function buildMorningBriefing(messages = [], settings = DEFAULT_AI_SETTINGS) {
+  const unread = (messages || []).filter((m) => !m.read);
+  const urgent = [];
+  const toReply = [];
+  const info = [];
+  const noise = [];
+  let injectionCount = 0;
+
+  for (const m of unread) {
+    const hay = `${m.subject || ''}\n${m.snippet || ''}`;
+    const inj = settings.promptShieldEnabled !== false ? detectPromptInjection(hay) : { suspicious: false };
+    if (inj.suspicious) injectionCount += 1;
+    const isNoise = NOISE_RE.test(`${hay}\n${m.from_address || ''}`);
+    if (inj.suspicious || URGENT_RE.test(hay)) urgent.push(m);
+    else if (isNoise) noise.push(m);
+    else if (QUESTION_RE.test(hay)) toReply.push(m);
+    else info.push(m);
+  }
+
+  return {
+    total: unread.length,
+    urgent,
+    toReply,
+    info,
+    noise,
+    injectionCount,
+    mode: 'rules-only',
+  };
+}
+
+export async function testModel(modelId) {
+  if (!LocalAiPlugin) throw new Error(tr("Moteur Android indisponible"));
+  const start = performance.now();
+  if (modelId==='proofbird-fr') {
+    const text=await runProofbird('Les enfants joue dans le jardin.');
+    return 'Proofbird · '+text+' ('+((performance.now()-start)/1000).toFixed(1)+' s)';
+  }
+  const result = await LocalAiPlugin.generate({
+    modelId, system: tr("Réponds en français."),
+    user: tr("Corrige uniquement les fautes : Bonjour, je vous envoi les document demander. Merci."),
+    maxTokens: 48,
+  });
+  const text = result?.text?.trim();
+  if (!text) throw new Error(tr("Réponse vide"));
+  return tr("Réponse locale en {} s · {}", ((performance.now()-start)/1000).toFixed(1), text);
+}

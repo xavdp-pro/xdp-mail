@@ -1,0 +1,6 @@
+{
+  "appId": "pro.xavdp.mail",
+  "appName": "XDP Mail",
+  "webDir": "dist",
+  "android": { "allowMixedContent": false }
+}
