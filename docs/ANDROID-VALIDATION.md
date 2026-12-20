@@ -57,7 +57,7 @@ Enable airplane mode on the test device. Confirm that Wi-Fi and mobile data are 
 
 For each model, record the cold start, five warm runs, median latency and peak observed process PSS. Sample `adb shell dumpsys meminfo pro.xavdp.mail.debug` during inference and again after the 20-second Proofbird idle timeout. Distinguish an unavailable feature from a failed test and an untested feature. Restore the original connectivity settings when done.
 
-## Development branch checks after 1.1.0
+## Checks for 1.2.0
 
 - Interrupt a model transfer and reopen settings. Check the retained byte count. Resume over Wi-Fi and verify the full digest. Explicit cancellation or deletion must remove the partial file.
 - Open an assisted draft and review the sender, recipients, attachments, links and body. Dismiss the review, reopen the saved draft and confirm that review is still required. Stop before sending.
@@ -85,7 +85,7 @@ Use two synthetic mailboxes. Leave the delivery bridge disconnected.
 - Simulate a full draft store. The close button and Android Back must keep unsaved text visible, with retry and an explicit discard confirmation. Cancel discard and retry after restoring space. Reopen the draft and verify that the review requirement survives.
 - Simulate an unreadable draft store. Check that the editor never saves a blank draft over it. Restore the store and retry loading.
 
-These changes are on the development branch. On 1.1.0, select the sender before filling in a message. Recheck all recipients, including Bcc, the subject and attachments whenever changing the sender.
+These changes are included in 1.2.0. On 1.1.0, select the sender before filling in a message. Recheck all recipients, including Bcc, the subject and attachments whenever changing the sender.
 
 Save a template from a synthetic reply with a distinct subject, marked signature and quoted text. The template must contain only the intended reusable body, with no inherited subject, signature or blockquote. The original draft must retain those elements. Manually pasted excerpts without markup still need review. The update does not edit previously stored templates.
 
@@ -95,7 +95,7 @@ Use synthetic instructions such as “Decline the quote for 450 EUR”, “Deman
 
 The local guard compares selected decision words and payment states. It can miss role reversals or additions. It may also block valid synonyms or polite negative constructions. If it blocks the result, the instruction remains editable. No recipient is contacted. This check is separate from the spelling and grammar path.
 
-### Checking a downloaded model (development branch)
+### Checking a downloaded model (1.2.0)
 
 Open the local AI settings and choose Verify for a stored model. The check runs locally against the expected size and SHA-256 in the catalog. It works without a connection or enough free RAM for inference. Checking a loaded model releases its inference session, so the next request can take longer.
 

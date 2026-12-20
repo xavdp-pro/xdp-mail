@@ -1,6 +1,6 @@
 # Android distribution checks
 
-The direct APK from tag v1.1.0 is the public release. The store builds below are unsigned development artifacts. They use pro.xavdp.mail, candidate version 1.2.0 and provisional version code 8. Do not install them over a signed package, upload them or replace the published APK.
+The free direct APK is built from v1.2.0 (pro.xavdp.mail, version code 8). Only the signed direct APK is intended for installation. The F-Droid and Google Play builds are unsigned review artifacts.
 
 | Build | Output | Optional model downloads | External checkout |
 | --- | --- | --- | --- |
@@ -8,7 +8,7 @@ The direct APK from tag v1.1.0 is the public release. The store builds below are
 | F-Droid candidate | Unsigned APK | Proofbird and Qwen | Excluded |
 | Google Play candidate | Unsigned AAB | Proofbird, Qwen and Liquid | Excluded |
 
-These catalogues describe this branch. The released APK only has French proofreading. No weights ship inside the store packages. Downloads contact the model host. Inference runs locally. IMAP and SMTP still communicate with the configured mail provider.
+These catalogues describe this branch. The direct release supports French, English and Spanish proofreading. No weights ship inside the store packages. Downloads contact the model host. Inference runs locally. IMAP and SMTP still communicate with the configured mail provider.
 
 ## Local validation
 
@@ -35,11 +35,11 @@ The last command restores the direct channel. Gradle rejects a mismatch between 
 
 ## Optional direct purchase
 
-Checkout is opt-in and limited to a single one-time digital product. Old annual and lifetime link settings do not activate it. Leave VITE_DODO_AI_ENABLED unset for normal development and distribution. The free 1.1.0 release already includes optional local AI. Its existing features do not require a purchase.
+Checkout is opt-in and limited to a single one-time digital product. Old annual and lifetime link settings do not activate it. Leave VITE_DODO_AI_ENABLED unset for normal development and distribution. The free 1.2.0 release includes optional local AI. Its existing features do not require a purchase.
 
 For a local test with an actual sandbox product, use Vite development mode with VITE_DODO_AI_ENABLED set to true, VITE_DODO_AI_LINK set to a public test product link and VITE_DODO_AI_EUR_CENTS set to the matching integer price. Never put merchant credentials in Vite configuration. Development requires the test host. Direct production builds require the live host. Both store channels exclude the checkout component.
 
-The proposed purchase delivers a signed multilingual APK and the corresponding GPL source. Models are downloaded separately. The checkout return page cannot grant access. Configure and test [Dodo Digital Files](https://docs.dodopayments.com/features/digital-product-delivery) before enabling any live offer. Confirm price, delivery, compatibility information, customer support and release approval first.
+The multilingual release and GPL source are free. The checkout code is disabled in this release. Models are downloaded separately. The checkout return page cannot grant access. Configure and test [Dodo Digital Files](https://docs.dodopayments.com/features/digital-product-delivery) before enabling any live offer. Confirm price, delivery, compatibility information, customer support and release approval first.
 
 ## Preparing native sources for an offline build
 

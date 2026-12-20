@@ -1,12 +1,18 @@
 # XDP Mail for Android
 
-This development branch adds optional English and Spanish proofreading. The signed 1.1.0 download supports French proofreading only.
+Version 1.2.0 is free. Choose French, English or Spanish proofreading, adjust the reading size and review suggested changes before applying them. No AI account or subscription is required.
 
 XDP Mail is a multi-account IMAP and SMTP client for Android 8 and later. The interface supports English, French and Spanish. Email works without AI models. Optional models run on the device.
 
-[Download the signed APK](https://mail.xavdp.pro/XDP-Mail-1.1.0.apk) · [Check the release digest](https://mail.xavdp.pro/SHA256SUMS) · [Read the Android test guide](docs/ANDROID-VALIDATION.md) · [Check store builds](docs/DISTRIBUTION.md)
+[Download the signed APK](https://github.com/xavdp-pro/xdp-mail/releases/download/v1.2.0/XDP-Mail-1.2.0.apk) · [Check the release digest](https://github.com/xavdp-pro/xdp-mail/releases/download/v1.2.0/SHA256SUMS) · [Read the Android test guide](docs/ANDROID-VALIDATION.md) · [Check store builds](docs/DISTRIBUTION.md)
 
-On this development branch, edited drafts are saved locally after a 400 ms pause in typing and on Android pause or page hide. An accepted reply is saved when opened in the composer. Suggestions still in preview are not applied automatically. Reopened assisted drafts require review before sending. Attachments remain in memory, so check the attachment warning after reopening. An abrupt process kill before the save or a storage error can still lose recent edits.
+In 1.2.0, edited drafts are saved locally after a 400 ms pause in typing and on Android pause or page hide. An accepted reply is saved when opened in the composer. Suggestions still in preview are not applied automatically. Reopened assisted drafts require review before sending. Attachments remain in memory, so check the attachment warning after reopening. An abrupt process kill before the save or a storage error can still lose recent edits.
+
+## On a Redmi running Android 15
+
+<p><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="23%" alt="Inbox"/> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="23%" alt="Reading a message"/> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="23%" alt="Offline grammar review"/> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="23%" alt="Text size settings"/></p>
+
+The screenshots show fictional mail in an isolated test build. [French screenshots](fastlane/metadata/android/fr-FR/images/phoneScreenshots) · [Spanish screenshots](fastlane/metadata/android/es-ES/images/phoneScreenshots)
 
 ## Get started
 
@@ -52,12 +58,12 @@ Email analysis processes the selected message on the phone. The reply generator 
 
 ## Source and contributions
 
-    git clone --branch feature/multilingual-proofreading https://github.com/xavdp-pro/xdp-mail.git
+    git clone --branch v1.2.0 https://github.com/xavdp-pro/xdp-mail.git
     cd xdp-mail
 
-The main branch contains the latest documentation. Use the v1.1.0 tag to retrieve the published source snapshot. Keep code comments, documentation, tests and commit messages in English. Preserve localized user-facing text and language-specific test samples. Include regression tests with changes to model selection or draft handling.
+The main branch contains the latest documentation. Use the v1.2.0 tag to retrieve the published source snapshot. Keep code comments, documentation, tests and commit messages in English. Preserve localized user-facing text and language-specific test samples. Include regression tests with changes to model selection or draft handling.
 
-## Build the 1.2.0 development candidate (version code 8)
+## Build the 1.2.0 release (version code 8)
 
 Use Linux x86_64, Node 22, npm, JDK 21, Android SDK 36, NDK 27.2.12479018, CMake, Ninja, Bash, curl, tar and sha256sum. Export JAVA_HOME and ANDROID_HOME. The Gradle wrapper downloads Gradle 8.11.1. The native build downloads and checks llama.cpp b13540. Its cache can be pre-seeded by placing the pinned llama.tar.gz in MAIL_BUILD_DIR as specified in native/build.sh. No payment settings or developer credentials are needed.
 
