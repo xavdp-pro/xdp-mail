@@ -165,6 +165,42 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
   const editorRef = useRef(null);
   const fileInputRef = useRef(null);
 
+  // Flush only user changes. A pristine editor must not overwrite an existing
+  // draft while its account is loading, or recreate a sent draft on teardown.
+  const saveTimer=useRef(null);
+  const latestSave=useRef(null);
+  const saveOnRender=useRef(false);
+  function cancelAutosave(){
+    clearTimeout(saveTimer.current);
+    saveTimer.current=null;
+  }
+  function flushAutosave(){
+    if(saveTimer.current!==null)latestSave.current?.();
+  }
+  function queueAutosave(){
+    if(loading || review || discardOpen || sendingRef.current)return;
+    cancelAutosave();
+    saveTimer.current=setTimeout(flushAutosave,400);
+  }
+  React.useLayoutEffect(()=>{
+    latestSave.current=scheduleDraftSave;
+    if(saveOnRender.current && !loading){
+      saveOnRender.current=false;
+      scheduleDraftSave();
+    }
+  });
+  React.useLayoutEffect(()=>{
+    const hidden=()=>{if(document.visibilityState==='hidden')flushAutosave();};
+    window.addEventListener('pagehide',flushAutosave);
+    document.addEventListener('visibilitychange',hidden);
+    return ()=>{
+      cancelAutosave();
+      saveOnRender.current=false;
+      window.removeEventListener('pagehide',flushAutosave);
+      document.removeEventListener('visibilitychange',hidden);
+    };
+  },[draftKey]);
+
   function focusEditorStart() {
     const el = editorRef.current;
     if (!el || el.closest("[inert]")) return;
@@ -223,6 +259,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
         if (saved && suggestion && editorRef.current) {
           setPendingReply({key:draftKey,html:suggestion,previous:editorRef.current.innerHTML});
         }
+        saveOnRender.current=Boolean(!saved && suggestion);
         incoming.current='';
         if (mode === 'reply' || mode === 'replyAll') focusTimer = setTimeout(focusEditorStart, 120);
       })
@@ -264,6 +301,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
 
   function scheduleDraftSave(markAssisted = false, insertingReply = false) {
     if ((loading && !insertingReply) || sendingRef.current || review) return;
+    cancelAutosave();
     const html = editorRef.current?.innerHTML || '';
     return apiFetch(`/mail/drafts/${encodeURIComponent(draftKey)}`, {
       method: 'PUT',
@@ -294,6 +332,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
   }
 
   React.useImperativeHandle(backRef,()=>({
+    flushAutosave,
     back(){
       if (pendingReply) return setPendingReply(null);
       if (loadError) return onClose();
@@ -326,6 +365,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
   }
 
   function applyTemplate(tpl) {
+    saveOnRender.current=true;
     if (tpl.assisted!==false) setAssisted(true);
     if (tpl.subject && !subject) setSubject(tpl.subject);
     if (editorRef.current) {
@@ -384,6 +424,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
       return;
     }
     const message = currentMessage();
+    flushAutosave();
     if (assisted || missingFiles) {
       const editor = editorRef.current;
       const links = [...new Set(Array.from(editor.querySelectorAll('a[href]'), a=>a.getAttribute('href'))
@@ -407,6 +448,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
 
   async function sendMessage(message) {
     if (sendingRef.current) return;
+    cancelAutosave();
     sendingRef.current = true;
     setSending(true);
     try {
@@ -492,6 +534,9 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
     <div className="fixed inset-0 z-50 flex flex-col bg-white sm:items-center sm:justify-center sm:bg-slate-900/45 sm:p-4">
       <form
         onSubmit={handleSend}
+        onInput={e=>{
+          if(editorRef.current?.contains(e.target) || e.target.type==='text')queueAutosave();
+        }}
         onBlur={() => scheduleDraftSave()}
         inert={Boolean(review || proposal || dictation || discardOpen || sending || loading)}
         className={`flex flex-col bg-white overflow-hidden transition-all w-full h-full sm:rounded-2xl sm:shadow-2xl sm:border sm:border-slate-200 ${
@@ -635,6 +680,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
                       onClick={() => {
                         const parts = to.split(',').slice(0, -1).map((x) => x.trim()).filter(Boolean);
                         parts.push(c.email);
+                        saveOnRender.current=true;
                         setTo(parts.join(', ') + ', ');
                         setContacts([]);
                       }}

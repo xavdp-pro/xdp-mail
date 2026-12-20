@@ -6,6 +6,8 @@ XDP Mail is a multi-account IMAP and SMTP client for Android 8 and later. The in
 
 [Download the signed APK](https://mail.xavdp.pro/XDP-Mail-1.1.0.apk) · [Check the release digest](https://mail.xavdp.pro/SHA256SUMS) · [Read the Android test guide](docs/ANDROID-VALIDATION.md) · [Check store builds](docs/DISTRIBUTION.md)
 
+On this development branch, edited drafts are saved locally after a 400 ms pause in typing and on Android pause or page hide. An accepted reply is saved when opened in the composer. Suggestions still in preview are not applied automatically. Reopened assisted drafts require review before sending. Attachments remain in memory, so check the attachment warning after reopening. An abrupt process kill before the save or a storage error can still lose recent edits.
+
 ## Get started
 
 1. Install the APK and add a mailbox. Use the IMAP and SMTP settings supplied by your email provider. Some providers require an app password.

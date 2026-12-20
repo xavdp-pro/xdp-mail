@@ -675,7 +675,14 @@ export default function App() {
   };
   useEffect(() => {
     let listener = null;
+    let pauseListener = null;
     let disposed = false;
+    CapApp.addListener('pause',()=>{
+      if(!disposed)composerBack.current?.flushAutosave();
+    }).then(h=>{
+      if(disposed)h.remove();
+      else pauseListener=h;
+    }).catch(()=>{});
     CapApp.addListener('backButton', () => {
       if (disposed) return;
       const s = backStateRef.current;
@@ -703,6 +710,7 @@ export default function App() {
     return () => {
       disposed = true;
       listener?.remove?.();
+      pauseListener?.remove?.();
     };
   }, []);
 
