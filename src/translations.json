@@ -2262,5 +2262,9 @@
   "Télécharger le pack vocal": [
     "Download speech pack",
     "Descargar paquete de voz"
+  ],
+  "La reformulation risque de modifier une action. Texte conservé.": [
+    "The rewrite may change an action. Your text was kept.",
+    "La reformulación podría cambiar una acción. Se ha conservado tu texto."
   ]
 }

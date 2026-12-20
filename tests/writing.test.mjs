@@ -23,7 +23,7 @@ test('reject changes to amounts, times, dates, email addresses and links before 
   ]) {
     for(const reply of [false,true]) assert.throws(()=>reviewedSuggestion(source,output,{reply}));
   }
-  assert.equal(reviewedSuggestion('Ask for 45 €','Please pay 45 €.'),'Please pay 45 €.');
+  assert.equal(reviewedSuggestion('Ask for 45 €','Please pay 45 €.',{reply:true}),'Please pay 45 €.');
   assert.equal(reviewedSuggestion('Dana@domain.test','Ask Dana@domain.test.'),'Ask Dana@domain.test.');
 });
 
@@ -81,4 +81,38 @@ test('highlight lost actions and new text while preserving whitespace and repeat
   assert.equal(next.map(p=>p.text).join(''),after);
   assert.deepEqual(old.filter(p=>p.changed).map(p=>p.text),['jouent']);
   assert.deepEqual(next.filter(p=>p.changed).map(p=>p.text),['sont','présents','très']);
+});
+
+test('reject lost actions and new commitments in rewrites, including short drafts',()=>{
+  for(const [input,output] of [
+    ['She works in London.', 'She is based in London.'],
+    ['Elle travaille à Londres.', 'Elle est basée à Londres.'],
+    ['Trabaja en Londres.', 'Es un placer presentarte en Londres.'],
+    ['Les enfants jouent dans le jardin.', 'Les enfants sont actifs dans le jardin.'],
+    ['Los niños juegan en el jardín.', 'Los niños están en el jardín.'],
+    ['Merci de signer le contrat.', 'Merci de lire le contrat.'],
+    ['Can you cancel my order?', 'Could you check my order?'],
+    ['Le enviaré el informe mañana.', 'El informe estará disponible mañana.'],
+    ['Please review the contract.', 'Please sign the contract.'],
+    ['Ask for 45 €','Please pay 45 €.'],
+    ['Le client souhaite reporter le rendez-vous.', 'Le client veut reporter l’appoint.'],
+    ['Nous avons reçu votre paiement.', 'Nous avons confirmé la réception de votre paiement.'],
+    ['Send the quote and cancel the order.', 'Cancel the quote and send the order.'],
+    ['Envoyez le devis à joue@example.test.', 'Écrivez à joue@example.test.']
+  ])assert.throws(()=>reviewedSuggestion(input,output),/action/);
+});
+
+test('accept inflections, common alternatives, passive receipts and reply instructions',()=>{
+  for(const [input,output] of [
+    ['Je vous enverrai le rapport demain.', 'Je vous transmettrai le rapport demain.'],
+    ['She works in London.', 'She is employed in London.'],
+    ['The children are playing.', 'The children are engaged in play.'],
+    ['Ya hemos recibido su pago.', 'El pago ha sido recibido correctamente.'],
+    ['Le rendez-vous est jeudi.', 'Notre rendez-vous est jeudi.'],
+    ['Merci de payer jeudi.', 'Veuillez effectuer le paiement jeudi.'],
+    ['Puede aplazar la cita.', 'Puede posponer la cita.'],
+    ['Please check the assignment.', 'Please review the assignment.'],
+    ['Voici https://example.test/sign', 'Voir https://example.test/sign']
+  ])assert.equal(reviewedSuggestion(input,output),output);
+  assert.equal(reviewedSuggestion('Ask if Monday works','Does Monday suit you?',{reply:true}),'Does Monday suit you?');
 });

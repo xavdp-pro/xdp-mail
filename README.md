@@ -30,6 +30,8 @@ Proofbird is independent of the writing model. Choose FR, EN or ES in the draft 
 
 On Android 13 and later, if the on-device recognizer offers a missing speech pack, choose **Download speech pack** to ask Android to fetch that locale. This action needs a connection. It passes the locale and recognition settings without message text or microphone input. Choose **Check again** after installation. You can always type instead.
 
+Rewrites are screened for changes to selected actions, dates, amounts and conditions. The check uses a limited French, English and Spanish vocabulary. It can reject valid synonyms or miss changes to the person responsible. Review both versions before applying. Proofreading and reply instructions follow separate paths.
+
 ## Data flow
 
 The Android client caches messages in SQLite. Android Keystore protects the keys used to encrypt saved credentials. Synchronization and sending contact your mail provider. Automatic setup may query DNS and configuration services using the mailbox domain. Loading remote images can contact the image host. Model downloads use Hugging Face and its delivery network.
