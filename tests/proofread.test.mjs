@@ -29,3 +29,20 @@ test('English and Spanish preserve names, times, negations and commitments',()=>
   assert.equal(correction('La reunion','La reunión','es').text,'La reunión');
   assert.equal(correction('She have','She has','en').text,'She has');
 });
+
+test('proofreading preserves names, technical references and file paths',()=>{
+  for (const [lang,original,changed] of [
+    ['fr','René','Rene'],['fr','Paris','paris'],
+    ['fr','REF-document-123','REF-documents-123'],
+    ['fr','Voir document.pdf','Voir documents.pdf'],
+    ['fr','HTTP://document.fr','HTTP://documents.fr'],
+    ['fr','D:\\document\\note','D:\\documents\\note'],
+    ['en','work/example','works/example'],
+    ['es','reunion.pdf','reunión.pdf'],
+    ['es','reunion+ñ@correo.test','reunión+ñ@correo.test'],
+  ]) assert.equal(correction(original,changed,lang),null,original);
+  const original='📂 Les document.pdf et les document demander.\nJe vous envoi les fichier.';
+  const result=basicCorrection(original);
+  assert.equal(result.text,'📂 Les document.pdf et les documents demandés.\nJe vous envoie les fichiers.');
+  for(const {at,from} of result.edits) assert.equal(original.slice(at,at+from.length),from);
+});

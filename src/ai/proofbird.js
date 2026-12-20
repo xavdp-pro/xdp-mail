@@ -1,4 +1,4 @@
-import { correction } from './proofread.js';
+import { correction, protectedOffsets } from './proofread.js';
 import data from './proofbird-data.json' with { type: 'json' };
 
 export async function languageData(lang){
@@ -70,9 +70,11 @@ export async function proofread(source,predict,lang='fr') {
   const seen=new Set([source]);
   for(let pass=0;pass<3;pass++){
     const edits=[];
+    const mask=protectedOffsets(text);
     for(const {ids,starts,words} of chunks(text,model)){
       const {tags}=await predict({ids,starts});
       words.forEach(({word,at},i)=>{
+        if(mask[at]) return;
         const to=transform(word,tags[i],model);
         if(to!==word && /^\p{Ll}+$/u.test(to) && correction(word,to,lang,model.verbs)) edits.push({at,word,to});
       });

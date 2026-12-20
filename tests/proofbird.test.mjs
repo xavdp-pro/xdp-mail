@@ -56,3 +56,10 @@ test('all proofreading models are excluded from reply generation',()=>{
     assert.equal(usableModel({models,recommendedModelId:id},id),'writer');
   }
 });
+
+test('a prediction inside an identifier does not suppress valid edits elsewhere',async()=>{
+  const text='REF-joue-123 joue.png Les enfants joue.';
+  const tag=data.labels.indexOf('$TRANSFORM_SUF__nt');
+  const output=await proofread(text,async({ids,starts})=>({tags:starts.map(i=>ids[i]===data.vocab.joue?tag:0)}));
+  assert.equal(output,'REF-joue-123 joue.png Les enfants jouent.');
+});

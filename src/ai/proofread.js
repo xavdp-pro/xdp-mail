@@ -1,5 +1,14 @@
 // Keep the author's punctuation, whitespace and original order. Only replace aligned words.
 const token = /https?:\/\/[^\s]+|[\w.+-]+@[\w.-]+|[\p{L}\p{M}\d_]+/gu;
+// Protect the entire identifier, even when the tokenizer splits it into several words.
+export function protectedOffsets(text) {
+  const mask=new Uint8Array(text.length);
+  for(const {0:value,index} of text.matchAll(/\S+/gu)) {
+    if(/@|:\/\/|[\p{L}\p{M}\p{N}][.\/_\\-][\p{L}\p{N}]/u.test(value))
+      mask.fill(1,index,index+value.length);
+  }
+  return mask;
+}
 const fold = s => s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const locked = /^(?:non|oui|jamais|sans|pas|plus|moins|aucun|aucune|demain|hier|aujourd|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)$/iu;
 const pairs = ['a à','ou où','et est','son sont','on ont','ces ses','ce se','sa ça','cette cet','leur leurs','peut peux','ai ais','es est','été était','fait fais','envoi envoie','vois voit','suis suit','va vas','au aux','du des','quel quelle quels quelles'];
@@ -23,8 +32,8 @@ function allowed(a,b,language,verbs) {
     const stem=word=>word.replace(/(?:as?|os?|es|s)$/u,'');
     return fold(a)===fold(b) || (stem(a).length>=3 && stem(a)===stem(b));
   }
-  if (fold(a)===fold(b)) return true;
   if (/\p{Lu}/u.test(a.slice(1)) || /^\p{Lu}/u.test(a)) return false;
+  if (fold(a)===fold(b)) return true;
   if (pairs.some(p=>p.split(' ').includes(a) && p.split(' ').includes(b))) return true;
   const x=fold(a), y=fold(b);
   if (x.length<4 || y.length<4 || Math.abs(x.length-y.length)>3) return false;
@@ -37,23 +46,32 @@ function allowed(a,b,language,verbs) {
     || x.slice(i+1)===y.slice(i+1) || (x[i]===y[i+1] && x[i+1]===y[i] && x.slice(i+2)===y.slice(i+2)));
 }
 
-export function correction(original, candidate, language='fr', verbs=null) {
-  const before = [...original.matchAll(token)];
-  const after = [...candidate.matchAll(token)];
-  if (before.length!==after.length) return null;
-  const edits=[];
-  for(let i=0;i<before.length;i++){
-    const from=before[i][0], to=after[i][0];
-    if(!allowed(from,to,language,verbs)) return null;
-    if(from!==to) edits.push({at:before[i].index,from,to});
-  }
+function applyTextEdits(original,edits) {
   let text=original;
   for(const {at,from,to} of [...edits].reverse()) text=text.slice(0,at)+to+text.slice(at+from.length);
   return {text,edits};
 }
 
+export function correction(original, candidate, language='fr', verbs=null) {
+  const before = [...original.matchAll(token)];
+  const after = [...candidate.matchAll(token)];
+  if (before.length!==after.length) return null;
+  const mask=protectedOffsets(original);
+  const edits=[];
+  for(let i=0;i<before.length;i++){
+    const from=before[i][0], to=after[i][0];
+    if(from!==to && mask[before[i].index]) return null;
+    if(!allowed(from,to,language,verbs)) return null;
+    if(from!==to) edits.push({at:before[i].index,from,to});
+  }
+  return applyTextEdits(original,edits);
+}
+
 export function basicCorrection(original) {
-  const candidate=original
+  const mask=protectedOffsets(original);
+  // Keep UTF-16 offsets aligned with the editor while hiding identifiers from the rules.
+  const candidate=original.replace(/\S+/gu,(word,index)=>mask[index]?' '.repeat(word.length):word);
+  const corrected=candidate
     .replace(/\b(je (?:vous |te |lui |leur )?)envoi\b/gi,'$1envoie')
     .replace(/\b(les|des|mes|ces|vos|nos) (document|fichier|message|rapport|dossier|contrat|facture|pièce|information)\b/gi,
       (all,det,noun)=>noun.endsWith('s')?all:det+' '+noun+'s')
@@ -61,7 +79,8 @@ export function basicCorrection(original) {
     .replace(/\b(factures|pièces|informations) demander\b/gi,'$1 demandées')
     .replace(/\b(vous) avez envoyer\b/gi,'$1 avez envoyé')
     .replace(/\b(ils|elles) sont arriver\b/gi,(_,p)=>p+' sont arrivé'+(p.toLowerCase()==='elles'?'es':'s'));
-  return correction(original,candidate) || {text:original,edits:[]};
+  const edits=correction(candidate,corrected)?.edits || [];
+  return applyTextEdits(original,edits);
 }
 
 export function draftBody(root) {
