@@ -46,3 +46,17 @@ test('proofreading preserves names, technical references and file paths',()=>{
   assert.equal(result.text,'📂 Les document.pdf et les documents demandés.\nJe vous envoie les fichiers.');
   for(const {at,from} of result.edits) assert.equal(original.slice(at,at+from.length),from);
 });
+
+test('verbatim excerpts and pasted replies survive adjacent French corrections',()=>{
+  for(const quote of ['« les document demander »','“les document demander”','"les document demander"',
+    "'les document demander'","'l'envoi : les document demander'",'‘les document demander’','`les document demander`',
+    '```text\nles document demander\n```','> les document demander','  >> les document demander']) {
+    const source='📎 Je vous envoi les fichier.\r\n'+quote+'\r\nLes document demander.';
+    const result=basicCorrection(source);
+    assert.equal(result.text,'📎 Je vous envoie les fichiers.\r\n'+quote+'\r\nLes documents demandés.');
+    for(const {at,from} of result.edits) assert.equal(source.slice(at,at+from.length),from);
+    assert.equal(correction(source,source.replace('les document','les documents')),null);
+  }
+  assert.equal(basicCorrection("L'envoi : je vous envoi les fichier d'avril.").text,
+    "L'envoi : je vous envoie les fichiers d'avril.");
+});

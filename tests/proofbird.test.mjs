@@ -63,3 +63,26 @@ test('a prediction inside an identifier does not suppress valid edits elsewhere'
   const output=await proofread(text,async({ids,starts})=>({tags:starts.map(i=>ids[i]===data.vocab.joue?tag:0)}));
   assert.equal(output,'REF-joue-123 joue.png Les enfants jouent.');
 });
+
+test('the same predicted change is skipped in quotations and kept outside them',async()=>{
+  for(const [lang,prefix,word,tag,to] of [
+    ['en','she','work','$TRANSFORM_VERB_VB_VBZ','works'],
+    ['es','la','reunion','$TRANSFORM_DIA_1ó','reunión'],
+    ['fr','les enfants','joue','$TRANSFORM_SUF__nt','jouent'],
+  ]){
+    const model=await (await import('../src/ai/proofbird.js')).languageData(lang);
+    const label=model.labels.indexOf(tag);
+    assert.ok(label>0);
+    const phrase=prefix+' '+word;
+    const frozen='📎 «'+phrase+'» “'+phrase+'” `'+phrase+'`\n> '+phrase+'\n';
+    const source=frozen+phrase;
+    let pass=0;
+    const output=await proofread(source,async({starts})=>{
+      const words=[...chunks(source,model)][0].words;
+      const tags=starts.map((_,i)=>!pass && words[i].word===word?label:0);
+      pass++;
+      return {tags};
+    },lang);
+    assert.equal(output,frozen+prefix+' '+to);
+  }
+});

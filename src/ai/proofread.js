@@ -3,6 +3,30 @@ const token = /https?:\/\/[^\s]+|[\w.+-]+@[\w.-]+|[\p{L}\p{M}\d_]+/gu;
 // Protect the entire identifier, even when the tokenizer splits it into several words.
 export function protectedOffsets(text) {
   const mask=new Uint8Array(text.length);
+  // Preserve verbatim excerpts, pasted email replies and Markdown code. Scan
+  // delimiters independently so a quote inside a code block cannot expose it.
+  for(const pattern of [
+    /^[ \t]*>[^\r\n]*/gmu,
+    /```[\s\S]*?(?:```|$)/gu,
+    /`[^`\r\n]*`/gu,
+    /«[^«»]*»/gu,
+    /“[^“”]*”/gu,
+    /"[^"\r\n]*"/gu,
+    /‘[^‘\r\n]*?’(?=[^\p{L}\p{M}]|$)/gu,
+  ]) {
+    for(const {0:value,index} of text.matchAll(pattern)) mask.fill(1,index,index+value.length);
+  }
+  // Pair straight quotes on the same line, leaving apostrophes inside words alone.
+  let start=-1;
+  for(const {0:mark,index} of text.matchAll(/['\r\n]/gu)) {
+    if(mark!=="'") {start=-1;continue;}
+    if(start<0) {
+      if(!/[\p{L}\p{M}\p{N}]/u.test(text[index-1] || '')) start=index;
+    } else if(!/[\p{L}\p{M}\p{N}]/u.test(text[index+1] || '')) {
+      mask.fill(1,start,index+1);
+      start=-1;
+    }
+  }
   for(const {0:value,index} of text.matchAll(/\S+/gu)) {
     if(/@|:\/\/|[\p{L}\p{M}\p{N}][.\/_\\-][\p{L}\p{N}]/u.test(value))
       mask.fill(1,index,index+value.length);

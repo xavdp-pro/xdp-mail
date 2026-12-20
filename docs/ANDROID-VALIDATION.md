@@ -103,3 +103,7 @@ A damaged model is excluded from inference. You can delete it or confirm a repla
 ### Finishing an interrupted installation
 
 If a transfer stopped after receiving the last byte, open local AI settings and choose **Verify and install**. The app checks the complete temporary file against the catalog and replaces the target only on success. This action never downloads missing bytes, including if the file changes between confirmation and verification. A short file remains available for an explicit resume. A full file with a wrong checksum is discarded. Memory and device eligibility still apply. Test with disposable data and verify the previous target remains intact after failed checks.
+
+### Verbatim text in proofreading
+
+Proofreading skips common quoted excerpts, Markdown inline and fenced code, and pasted reply lines beginning with >. For example, in “The code is «she work in London». She work in London.” only the last verb should change. Delimiters are recognized in plain text. Ambiguous apostrophes, nested or unmatched delimiters and rich text without literal markers may not be recognized. Review the proposed edits before applying them. This behavior applies to proofreading. Rewriting remains a separate action.
