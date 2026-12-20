@@ -95,12 +95,32 @@ function decisionSequence(text) {
   return sequence.join(',');
 }
 
+// A direct decision must be the sender's own, unconditional act. Reporting
+// the recipient's choice or asking them to decide changes the instruction.
+const acceptRequest=/^(?:(?:please|politely|formally|por favor,?|veuillez) )?(?:accept|accepter|aceptar)(?!\p{L})/u;
+const declineRequest=/^(?:(?:please|politely|respectfully|por favor,?|veuillez) )?(?:decline|reject|refuse|refuser|décliner|rejeter|rechazar|declinar)(?!\p{L})/u;
+const senderAccept=/(?<!\p{L})(?:j'accepte|nous acceptons|(?:i|we) (?:hereby )?accept|acepto|aceptamos)(?!\p{L})/u;
+const senderDecline=/(?<!\p{L})(?:je (?:refuse|décline|rejette)|nous (?:refusons|déclinons|rejetons)|(?:i|we) (?:(?:politely|respectfully|hereby) )?(?:decline|reject|refuse)|rechazo|rechazamos|declino|declinamos)(?!\p{L})/u;
+const conditional=/(?<!\p{L})(?:si|if|unless|provided that|on condition that|à condition|sous réserve|a condición|siempre que)(?!\p{L})/u;
+const reversedRefusal=/(?<!\p{L})(?:refus(?:e|ons) de|(?:decline|refuse) to|me niego a|nos negamos a) (?:refuser|rejeter|décliner|decline|reject|refuse|rechazar|declinar)(?!\p{L})/u;
+
+function changesDecisionMaker(source,output) {
+  const request=source.trim();
+  // A courtesy phrase may already be addressed to the recipient.
+  if (/^(?:please accept (?:my|our) |veuillez accepter (?:mes|nos) |por favor,? acepte )/u.test(request)) {
+    return senderAccept.test(output) && !senderAccept.test(request);
+  }
+  const sender=acceptRequest.test(request) || senderAccept.test(request) ? senderAccept :
+    declineRequest.test(request) || senderDecline.test(request) ? senderDecline : null;
+  if (!sender) return false;
+  return !sender.test(output) || reversedRefusal.test(output) ||
+    conditional.test(request)!==conditional.test(output);
+}
+
 export function changesDecision(source,output) {
   const before=decisionSequence(source);
   if(before!==decisionSequence(output))return true;
-  // A direct acceptance instruction must become the sender's own decision.
-  if (/^(?:accepter|accept|aceptar) /u.test(source.trim()) &&
-      !/(?<!\p{L})(?:j'accepte|nous acceptons|(?:i|we) (?:hereby )?accept|acepto|aceptamos)(?!\p{L})/u.test(output)) return true;
+  if (changesDecisionMaker(source,output)) return true;
   if(!before)return false;
   // Do not turn a decision into an unsolicited question or invite negotiation.
   const asks=/(?<!\p{L})(?:ask|asking|demander|demande|pregunta|preguntar|pedir|pide)(?!\p{L})/u;
@@ -132,6 +152,13 @@ export function missesReplyRequest(source,output) {
   const clean=text=>text.trim().replace(/[.!?…]+$/u,'').trimEnd();
   const directive=/^(?:demander|refuser|accepter|remercier|dire|ask|accept|decline|thank|tell|pedir|preguntar|pregunta|rechazar|aceptar|agradecer|decir) /u;
   if (directive.test(source.trim()) && clean(source)===clean(output)) return true;
+  // A requested message must not turn into coaching for its author.
+  const advice=/(?<!\p{L})(?:je (?:vous |te )?(?:suggère|conseille|recommande)|vous (?:devriez|pourriez) demander|i (?:would )?(?:recommend|suggest|advise)|you (?:should|could) ask|(?:te |le )?(?:recomiendo|recomendaría|aconsejo|sugiero)|deberías pedir)(?!\p{L})/u;
+  if (/^(?:demander|ask|pedir|pregunta|preguntar) /u.test(source.trim()) &&
+      !advice.test(source) && advice.test(output)) return true;
+  const delayed=/(?<!\p{L})(?:je demanderai|nous demanderons|(?:i|we)(?: will|'ll) ask|pediré|pediremos|preguntaré|preguntaremos)(?!\p{L})/u;
+  if (/^(?:demander|ask|pedir|pregunta|preguntar) /u.test(source.trim()) &&
+      !delayed.test(source) && delayed.test(output)) return true;
   const asksWhether=/^(?:demander si|ask (?:if|whether)|(?:pregunta|preguntar) si) /u;
   if (!asksWhether.test(source.trim()) || output.includes('?')) return false;
   // Indirect questions can end with a period.

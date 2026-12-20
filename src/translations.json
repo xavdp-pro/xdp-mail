@@ -1,4 +1,12 @@
 {
+  "Réponds au destinataire en français en une seule phrase au présent. Conserve les détails et les réserves. Commence par « J’accepte ».": [
+    "Write one sentence to the recipient in English in the present tense. Keep all details and reservations. Start with “I accept”.",
+    "Responde al destinatario en español en una sola frase en presente. Conserva los detalles y reservas. Empieza por «Acepto»."
+  ],
+  "Réponds au destinataire en français en une seule phrase au présent. Conserve les détails et les réserves. Commence par « Je refuse ».": [
+    "Write one sentence to the recipient in English in the present tense. Keep all details and reservations. Start with “I decline”.",
+    "Responde al destinatario en español en una sola frase en presente. Conserva los detalles y reservas. Empieza por «Rechazo»."
+  ],
   "Mode mémoire réduite · La rédaction peut prendre plus de temps.": [
     "Low-memory mode · Writing may take longer.",
     "Modo de memoria reducida · La redacción puede tardar más."
@@ -51,9 +59,9 @@
     "Review my reply",
     "Volver a mi respuesta"
   ],
-  "La proposition répète la consigne ou omet la question. Texte conservé.": [
-    "The suggestion repeats the instruction or omits your question. Your text was kept.",
-    "La propuesta repite la instrucción u omite tu pregunta. Se ha conservado tu texto."
+  "La proposition ne suit pas votre consigne. Texte conservé.": [
+    "The suggestion does not convey your request. Your text was kept.",
+    "La propuesta no expresa tu petición. Se ha conservado tu texto."
   ],
   "La proposition ajoute un engagement. Texte conservé.": [
     "The suggestion adds a commitment. Your text was kept.",

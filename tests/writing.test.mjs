@@ -221,3 +221,54 @@ test('reject copied reply instructions and missing questions',()=>{
     ['Merci pour votre retour.', 'Merci pour votre retour.']
   ]) assert.equal(reviewedSuggestion(input,output,{reply:true}),output);
 });
+
+test('direct replies preserve who makes a decision and whether it is conditional',()=>{
+  for (const [source,output] of [
+    ["Demander à Camille de suspendre le paiement.","Je vous suggère de demander à Camille de suspendre le paiement."],
+    ["Ask Dana to hold the payment.","I recommend asking Dana to hold the payment."],
+    ["Pedir a Ana que suspenda el pago.","Te recomendaría que Ana contacte a su banco para que suspenda el pago."],
+    ["Demander à Camille de suspendre le paiement.","Je demanderai à Camille de suspendre le paiement."],
+    ["Ask Dana to hold the payment.","I will ask Dana to hold the payment."],
+    ["Pedir a Ana que suspenda el pago.","Pediré a Ana que suspenda el pago."],
+    ["Je refuse le devis.","Vous refusez le devis."],
+    ["I accept the quote.","You accept the quote."],
+    ["Acepto el presupuesto.","Aceptas el presupuesto."],
+    ["Please accept my apologies.","I accept your apologies."],
+    ["Refuser le devis.","Merci de refuser le devis."],
+    ["Refuser poliment le devis.","Vous refusez le devis."],
+    ["Décliner la proposition.","Elle décline la proposition."],
+    ["Decline the quote.","Thank you for declining the quote."],
+    ["Politely decline the quote.","Please decline the quote."],
+    ["Reject the proposal.","She rejected the proposal."],
+    ["Rechazar el presupuesto.","Gracias por rechazar el presupuesto."],
+    ["Rechazar educadamente el presupuesto.","Ella rechaza el presupuesto."],
+    ["Declinar la propuesta.","Su equipo debe declinar la propuesta."],
+    ["Accepter poliment le devis.","Merci d’accepter le devis."],
+    ["Please accept the quote.","Thanks for accepting the quote."],
+    ["Aceptar formalmente el presupuesto.","Gracias por aceptar el presupuesto."],
+    ["Accepter le devis.","Si j’accepte le devis, je vous préviens."],
+    ["Accept the quote.","If I accept the quote, I will let you know."],
+    ["Aceptar el presupuesto.","Si acepto el presupuesto, avisaré."],
+    ["Refuser le devis.","Je refuse de refuser le devis."],
+    ["Decline the quote.","I refuse to decline the quote."],
+    ["Rechazar el presupuesto.","Me niego a rechazar el presupuesto."]
+  ]) assert.throws(()=>reviewedSuggestion(source,output,{reply:true}),undefined,output);
+  for (const [source,output] of [
+    ["Suggest a meeting.","I suggest a meeting."],
+    ["Please accept my apologies.","Please accept my sincere apologies."],
+    ["Veuillez accepter mes excuses.","Veuillez accepter mes sincères excuses."],
+    ["Refuser le devis.","Bonjour, je refuse le devis."],
+    ["Décliner la proposition.","Nous déclinons votre proposition."],
+    ["Decline the quote.","I respectfully decline your quote."],
+    ["Politely decline the quote.","We politely decline your quote."],
+    ["Reject the proposal.","I reject the proposal."],
+    ["Rechazar el presupuesto.","Rechazo su presupuesto."],
+    ["Declinar la propuesta.","Declinamos su propuesta."],
+    ["Accepter le devis.","J’accepte le devis."],
+    ["Accept the quote.","I accept the quote."],
+    ["Aceptar el presupuesto.","Aceptamos el presupuesto."],
+    ["Ask if Dana declined the quote.","Dana, did you decline the quote?"],
+    ["Demander si elle refuse le devis.","Est-ce que vous refusez le devis ?"],
+    ["Pregunta si Ana rechaza el presupuesto.","¿Ana rechaza el presupuesto?"]
+  ]) assert.equal(reviewedSuggestion(source,output,{reply:true}),output);
+});

@@ -222,10 +222,9 @@ async function tryNativeGenerate(prompt, settings, writing=false) {
     if (status.activeModelId) return null;
     const modelId = usableModel(status, settings.modelId);
     if (!modelId) return null;
+    const {system,user}=typeof prompt==='function' ? prompt(modelId) : prompt;
     const res = await generateComplete({
-      modelId,
-      system: prompt.system,
-      user: prompt.user,
+      modelId, system, user,
       maxTokens: 256,
     });
     return res?.text ? String(res.text).trim() : null;
@@ -289,12 +288,28 @@ export async function analyzeEmail(message, settings = DEFAULT_AI_SETTINGS) {
   };
 }
 
+// Only cue an opening for single, explicit decisions. Conditional requests,
+// questions and compound instructions keep the ordinary reply prompt.
+function decisionOpening(modelId,request) {
+  if (modelId!=='qwen2.5-0.5b' && modelId!=='qwen2.5-1.5b') return '';
+  const directive=request.match(/^(?:(?:politely|respectfully) )?(accept|decline|reject|accepter|refuser|décliner|aceptar|rechazar|declinar) /iu);
+  if (!directive || /[?!;\n]|\.\s|(?<!\p{L})(?:if|unless|si|sous réserve|à condition|siempre que|provided|and|but|et|mais|y|pero|not|pas|no)(?!\p{L})/iu.test(request)) return '';
+  return /^(?:accept|aceptar)/iu.test(directive[1])
+    ? tr("Réponds au destinataire en français en une seule phrase au présent. Conserve les détails et les réserves. Commence par « J’accepte ».")
+    : tr("Réponds au destinataire en français en une seule phrase au présent. Conserve les détails et les réserves. Commence par « Je refuse ».");
+}
+
 export async function draftReply(intent,settings=DEFAULT_AI_SETTINGS) {
   const request=intent.trim();
   if (!request || request.length>600) throw new Error(tr("Précisez votre intention en 600 caractères maximum."));
-  const result=await tryNativeGenerate({
-    system:'',
-    user:(tr("Écris un e-mail court en français. Donne seulement la réponse prête à envoyer.") + " ")+request+(" " + tr("Sans signature.")),
+  // Resolve the actual writer first. Memory pressure can change the selected model.
+  const result=await tryNativeGenerate(modelId=>{
+    const system=decisionOpening(modelId,request);
+    if (system) return {system,user:request+' →'};
+    return {
+      system:'',
+      user:tr("Écris un e-mail court en français. Donne seulement la réponse prête à envoyer.")+' '+request+' '+tr("Sans signature."),
+    };
   },settings,true);
   if (!result) throw new Error(tr("Génération indisponible. Vérifiez le modèle de rédaction dans Réglages → Assistant IA."));
   return reviewedSuggestion(request,result,{reply:true});

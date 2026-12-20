@@ -87,7 +87,7 @@ export function reviewedSuggestion(source, generated, {reply=false}={}) {
     throw new Error(tr("La proposition ajoute un engagement. Texte conservé."));
   }
   if (reply && missesReplyRequest(normalize(source),normalize(text))) {
-    throw new Error(tr("La proposition répète la consigne ou omet la question. Texte conservé."));
+    throw new Error(tr("La proposition ne suit pas votre consigne. Texte conservé."));
   }
   if (changesDecision(normalize(source).replace(details,' '),normalize(text).replace(details,' '))) {
     throw new Error(tr("La proposition change une décision ou le statut d’un paiement. Texte conservé."));
