@@ -1,3 +1,4 @@
+import {splitDraft} from './draftText.mjs';
 import { correction, protectedOffsets } from './proofread.js';
 import data from './proofbird-data.json' with { type: 'json' };
 
@@ -64,6 +65,8 @@ function transform(word,tag,{labels,verbs}) {
 }
 
 export async function proofread(source,predict,lang='fr') {
+  const {body,tail}=splitDraft(source);
+  if(tail) return (body ? await proofread(body,predict,lang) : '')+tail;
   const model=await languageData(lang);
   let text=source;
   // Stop repeated predictions before a pair of competing corrections can oscillate.

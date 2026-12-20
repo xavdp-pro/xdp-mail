@@ -1,8 +1,11 @@
+import {splitDraft} from './draftText.mjs';
 // Keep the author's punctuation, whitespace and original order. Only replace aligned words.
 const token = /https?:\/\/[^\s]+|[\w.+-]+@[\w.-]+|[\p{L}\p{M}\d_]+/gu;
 // Protect the entire identifier, even when the tokenizer splits it into several words.
 export function protectedOffsets(text) {
   const mask=new Uint8Array(text.length);
+  text=splitDraft(text).body;
+  mask.fill(1,text.length);
   // Preserve verbatim excerpts, pasted email replies and Markdown code. Scan
   // delimiters independently so a quote inside a code block cannot expose it.
   for(const pattern of [
@@ -84,6 +87,7 @@ function applyTextEdits(original,edits) {
 }
 
 export function correction(original, candidate, language='fr', verbs=null) {
+  if(splitDraft(original).tail!==splitDraft(candidate).tail) return null;
   const before = [...original.matchAll(token)];
   const after = [...candidate.matchAll(token)];
   if (before.length!==after.length) return null;
@@ -99,6 +103,11 @@ export function correction(original, candidate, language='fr', verbs=null) {
 }
 
 export function basicCorrection(original) {
+  const {body,tail}=splitDraft(original);
+  if(tail) {
+    const result=basicCorrection(body);
+    return {...result,text:result.text+tail};
+  }
   const mask=protectedOffsets(original);
   // Keep UTF-16 offsets aligned with the editor while hiding identifiers from the rules.
   const candidate=original.replace(/\S+/gu,(word,index)=>mask[index]?' '.repeat(word.length):word);

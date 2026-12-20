@@ -153,3 +153,9 @@ Only perform live audio checks with a consenting tester in a quiet environment u
 With permission granted, start dictation and leave the activity. Confirm the Android microphone indicator clears, the previous text remains unchanged and returning to the editor does not resume a recording. Repeat with Stop and Back immediately before the final word is recognized. A late result must not append text. Start a fresh session and confirm only its transcript appears for review. Repeat for each installed offline language in airplane mode, without sending mail.
 
 A simulated recognition listener can validate callback handling. It cannot verify microphone release by the device speech service, transcription quality or the presence of system language packs.
+
+## Pasted correspondence
+
+In the development build, paste a short draft followed by a conventional plain-text signature delimiter (two hyphens on a separate line), a reply attribution or a forwarded message header. Put deliberate errors in both sections. Check that the spelling preview changes only the new draft, including when the UI language differs from the quoted message. Review the result after applying it, saving and reopening. Test rewriting separately. The recognized tail must stay outside the assistant input and must remain in the draft.
+
+The first recognized boundary ends the editable portion for this operation. Inline replies below it are excluded too. A single sender line, a custom footer without a delimiter or an unfamiliar attribution may go undetected. Inspect the preview. Rewriting replaces the editable body with plain text and may discard rich formatting.

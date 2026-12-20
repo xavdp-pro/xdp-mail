@@ -1,3 +1,4 @@
+import {splitDraft} from './draftText.mjs';
 import {tr, language} from '../locale.js';
 import { correction, basicCorrection } from './proofread.js';
 import { compatible, usableModel, isProofreader } from './models.js';
@@ -327,7 +328,13 @@ async function runProofbird(text,lang) {
 }
 
 export async function rewriteDraft(rawText, action = 'fix', settings = DEFAULT_AI_SETTINGS, proofLanguage=language) {
-  const clean = String(rawText || '').trim();
+  const {body,tail}=splitDraft(String(rawText || ''));
+  if(tail) {
+    if(!body.trim()) return {text:String(rawText),edits:[],mode:'rules-only'};
+    const result=await rewriteDraft(body,action,settings,proofLanguage);
+    return {...result,text:result.text+tail};
+  }
+  const clean = body.trim();
   if (!clean) return { text: '', mode: 'rules-only' };
   if (action === 'fix') {
     const source=String(rawText);
