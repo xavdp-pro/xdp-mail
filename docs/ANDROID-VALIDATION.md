@@ -122,3 +122,9 @@ Save a synthetic reply with a distinct subject, To, Cc, Bcc, signature, quotatio
 4. Simulate a failed draft read. Verify editing stays blocked until a successful retry, then decline insertion.
 
 Files live only in composer memory. New drafts store an attachment count without file names or contents. This reminder cannot identify a replacement file or detect missing attachments from older drafts without a count.
+
+## Reopen settings during a model transfer
+
+With a synthetic test installation, start a model download on Wi-Fi. Leave settings and reopen them while the transfer is stalled. Check that the progress indicator and cancel control are present before another network event. Cancel only the test transfer. A delayed cancellation for a different model must leave the current transfer alone.
+
+Check that a completed partial file being verified shows verification status. During transfer, writing and model-based proofreading must be unavailable. French rules can still run. Once the transfer ends, check the installed state and memory limits again. A slower response from an earlier status check must not restore a superseded recommendation.

@@ -84,9 +84,9 @@ export async function startModelDownload(modelId, { allowCellular = false, local
   return LocalAiPlugin.downloadModel({ modelId, allowCellular });
 }
 
-export async function cancelModelDownload() {
+export async function cancelModelDownload(modelId) {
   if (!LocalAiPlugin) return;
-  return LocalAiPlugin.cancelDownload();
+  return LocalAiPlugin.cancelDownload({modelId});
 }
 
 export async function verifyLocalModel(modelId) {
@@ -209,7 +209,9 @@ function uniqueMatches(re, str, limit = 5) {
 async function tryNativeGenerate(prompt, settings) {
   if (!LocalAiPlugin || !settings.enabled) return null;
   try {
-    const modelId = usableModel(await getLocalModelStatus(), settings.modelId);
+    const status=await getLocalModelStatus();
+    if (status.activeModelId) return null;
+    const modelId = usableModel(status, settings.modelId);
     if (!modelId) return null;
     const res = await LocalAiPlugin.generate({
       modelId,
@@ -310,6 +312,7 @@ export async function rewriteDraft(rawText, action = 'fix', settings = DEFAULT_A
     try {
       const status=await getLocalModelStatus();
       const info=status.models?.[id];
+      if (status.activeModelId) return fallback(tr("Modèle indisponible ou occupé"));
       if(!info?.downloaded)return french ? fallback() : unavailable();
       if(!compatible(status,id))return fallback(tr(info.blockedReason || "Compatibilité non vérifiée"));
       if(source.length>6000)return fallback(tr("Utilisez un brouillon de 6 000 caractères maximum pour Proofbird."));

@@ -139,8 +139,9 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
   },[showAiMenu]);
   const proofId='proofbird-'+proofLanguage;
   const proofInfo=modelStatus?.models?.[proofId];
-  const canProofread=proofInfo?.downloaded && compatible(modelStatus,proofId);
-  const canRewrite=usableModel(modelStatus,aiSettings?.modelId);
+  const transferring=Boolean(modelStatus?.activeModelId);
+  const canProofread=!transferring && proofInfo?.downloaded && compatible(modelStatus,proofId);
+  const canRewrite=!transferring && usableModel(modelStatus,aiSettings?.modelId);
   const [headersExpanded, setHeadersExpanded] = useState(() => mode !== 'reply' && mode !== 'replyAll');
   const [contacts, setContacts] = useState([]);
   const [maximized, setMaximized] = useState(false);
@@ -761,11 +762,12 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
             </button>
             {modelStatus && (!canProofread || !canRewrite) && (
               <div role="status" className="w-full text-xs text-slate-700 space-y-1">
-                {!canProofread && <p>{proofLanguage==='fr'
+                {transferring && <p>{tr("Modèle indisponible ou occupé")}</p>}
+                {!canProofread && (!transferring || proofLanguage==='fr') && <p>{proofLanguage==='fr'
                   ? tr("Correction française limitée aux règles locales.")
                   : tr("Vérifiez le correcteur {} dans Réglages → Assistant IA.",proofLanguage.toUpperCase())}
                   {proofInfo?.blockedReason && ' '+tr(proofInfo.blockedReason)}</p>}
-                {!canRewrite && <p>{tr("Reformulation indisponible. Vérifiez le modèle actif dans Réglages → Assistant IA.")}</p>}
+                {!transferring && !canRewrite && <p>{tr("Reformulation indisponible. Vérifiez le modèle actif dans Réglages → Assistant IA.")}</p>}
               </div>
             )}
           </div>

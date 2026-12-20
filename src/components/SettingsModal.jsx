@@ -1,7 +1,7 @@
 import {tr, language, changeLanguage} from '../locale.js';
 import { compatible, recommendations, usableModel, isProofreader } from '../ai/models';
 import XdpPayment from './XdpPayment';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import llamaLicense from '../../native/LICENSE-llama.cpp?raw';
 import {
   X,
@@ -105,11 +105,33 @@ export default function SettingsModal({
   const [pendingDownloadModel, setPendingDownloadModel] = useState(null);
   const [pendingDeleteModel, setPendingDeleteModel] = useState(null);
 
+  const latestRead=useRef(0);
+  const transferRevision=useRef(0);
   async function refreshModels() {
+    const request=++latestRead.current;
+    const revision=transferRevision.current;
     try {
       const st = await getLocalModelStatus();
+      if (request!==latestRead.current) return;
       setModelStatus(st);
-    } catch { setModelStatus({available:false,models:{}}); }
+      // A reopened screen can miss progress or completion while the network stalls.
+      if (revision!==transferRevision.current) return;
+      const modelId=st.activeModelId;
+      const info=st.models?.[modelId];
+      if (!modelId || !info) {
+        setProgress(prev=>prev?.starting ? prev : null);
+        return;
+      }
+      const bytesDownloaded=info.partialBytes || 0;
+      const totalBytes=info.expectedBytes;
+      setProgress({
+        modelId,status:'downloading',bytesDownloaded,totalBytes,
+        percent:totalBytes ? Math.min(99,Math.floor(100*bytesDownloaded/totalBytes)) : 0,
+        localOnly:Boolean(info.readyToInstall), speedBps:0,
+      });
+    } catch {
+      if (request===latestRead.current) setModelStatus({available:false,models:{}});
+    }
   }
 
   useEffect(() => {
@@ -118,7 +140,8 @@ export default function SettingsModal({
     let disposed = false;
     let sub = null;
     subscribeModelDownloadProgress((ev) => {
-      if (!ev) return;
+      if (disposed || !ev) return;
+      transferRevision.current++;
       if (ev.status === 'downloading') {
         setProgress(ev);
       } else if (ev.status === 'done') {
@@ -135,7 +158,7 @@ export default function SettingsModal({
         refreshModels();
       }
     }).then((h) => { if (disposed) h?.remove?.(); else sub = h; });
-    return () => { disposed = true; clearInterval(refresh); sub?.remove?.(); };
+    return () => { disposed = true; latestRead.current++; clearInterval(refresh); sub?.remove?.(); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -158,7 +181,9 @@ export default function SettingsModal({
     setPendingDownloadModel(null);
     const allowCellular = forceAllowCellular || Boolean(ai.allowCellularDownload) || modelStatus.networkType === 'cellular';
     const {partialBytes = 0, expectedBytes} = modelStatus.models[model.id];
+    transferRevision.current++;
     setProgress({
+      starting:true,
       modelId: model.id,
       status: 'downloading',
       localOnly: model.localOnly,
@@ -424,7 +449,7 @@ export default function SettingsModal({
                 })()}
 
                 {usable && ai.enabled && <div className="space-y-2 text-xs">
-                  <button type="button" disabled={testing || Boolean(progress)}
+                  <button type="button" disabled={testing || Boolean(progress) || Boolean(modelStatus.activeModelId)}
                     className="rounded-xl border border-indigo-300 text-indigo-800 py-3 px-4 font-bold disabled:opacity-60"
                     onClick={async () => {
                       setTesting(true);
@@ -488,7 +513,7 @@ export default function SettingsModal({
                         </button>
 
                         {isProofreader(m.id) && ai.enabled && isInstalled && !reason && <div className="text-xs text-indigo-800">
-                          <button type="button" className="py-2 font-semibold" disabled={testing || Boolean(progress)} onClick={async ()=>{
+                          <button type="button" className="py-2 font-semibold" disabled={testing || Boolean(progress) || Boolean(modelStatus.activeModelId)} onClick={async ()=>{
                             setTesting(true);
                             try { setResult({id:m.id,text:await testModel(m.id)}); }
                             catch(error){setResult({id:m.id,text:tr(error.message || "Échec du test")});}
@@ -515,7 +540,11 @@ export default function SettingsModal({
                             </div>
                             <button
                               type="button"
-                              onClick={() => cancelModelDownload()}
+                              onClick={async () => {
+                                try { await cancelModelDownload(m.id); }
+                                catch (error) { notify?.(tr(error.message || "Modèle indisponible ou occupé"),'error'); }
+                                finally { await refreshModels(); }
+                              }}
                               className="w-full rounded-lg border border-slate-300 bg-white hover:bg-slate-50 py-1 text-[11px] font-semibold text-slate-700 cursor-pointer"
                             >
                               {tr("Annuler le téléchargement")}

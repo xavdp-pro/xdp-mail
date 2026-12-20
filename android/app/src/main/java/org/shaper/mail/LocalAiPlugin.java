@@ -180,8 +180,8 @@ public class LocalAiPlugin extends Plugin {
         long ram = mem[0];
         JSObject res = new JSObject();
         res.put("models", models);
-        res.put("networkType", detectNetworkType());
-        res.put("freeBytes", availableBytes());
+        res.put("networkType", network);
+        res.put("freeBytes", free);
         res.put("totalRamBytes", ram);
         res.put("cpuCores", Runtime.getRuntime().availableProcessors());
         res.put("deviceModel", Build.MODEL != null ? Build.MODEL : "Android");
@@ -192,10 +192,13 @@ public class LocalAiPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void cancelDownload(PluginCall call) {
-        cancelFlag.set(true);
+    public synchronized void cancelDownload(PluginCall call) {
+        // A delayed tap must not cancel a different model's transfer.
+        String requested = call.getString("modelId");
+        boolean matches = activeModelId != null && (requested == null || requested.equals(activeModelId));
+        if (matches) cancelFlag.set(true);
         JSObject res = new JSObject();
-        res.put("ok", true);
+        res.put("ok", matches);
         call.resolve(res);
     }
 
@@ -248,7 +251,7 @@ public class LocalAiPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void downloadModel(PluginCall call) {
+    public synchronized void downloadModel(PluginCall call) {
         String modelId = call.getString("modelId", "");
         boolean allowCellular = Boolean.TRUE.equals(call.getBoolean("allowCellular", false));
         ModelSpec spec = CATALOG.get(modelId);
