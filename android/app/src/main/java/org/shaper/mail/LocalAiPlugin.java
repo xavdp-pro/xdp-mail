@@ -444,7 +444,7 @@ public class LocalAiPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         Transfer current = activeTransfer;
-        if (current != null) current.cancelled.request();
+        if (current != null) current.cancelled.interrupt();
         executor.execute(this::releaseProofreader);
         executor.shutdown();
     }

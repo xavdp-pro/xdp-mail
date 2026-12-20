@@ -41,6 +41,7 @@ final class ModelTransfer {
         private static final long serialVersionUID = 1L;
         private transient HttpURLConnection active;
         private boolean installed;
+        private boolean keepPartial;
         private transient FutureTask<Void> pending;
 
         synchronized void start(FutureTask<Void> task) throws IOException {
@@ -56,9 +57,17 @@ final class ModelTransfer {
             }
         }
 
-        synchronized boolean request() {
+        boolean request() { return stop(false); }
+
+        // Android teardown and thread interruption are not user requests to
+        // discard downloaded bytes. The first stop decides what to retain.
+        void interrupt() { stop(true); }
+
+        private synchronized boolean stop(boolean retain) {
             if (installed) return false;
-            if (getAndSet(true)) return true;
+            if (get()) return keepPartial == retain;
+            keepPartial = retain;
+            set(true);
             if (pending != null) pending.cancel(true);
             HttpURLConnection current = active;
             if (current != null) {
@@ -211,7 +220,7 @@ final class ModelTransfer {
                 } catch (CancellationException stopped) {
                     return false;
                 } catch (InterruptedException interrupted) {
-                    control.request();
+                    control.interrupt();
                     Thread.currentThread().interrupt();
                     throw interrupted;
                 } catch (ExecutionException failed) {
@@ -224,7 +233,8 @@ final class ModelTransfer {
             }
             return finish(part, target, size, digest, cancel);
         } finally {
-            if (cancel.get()) discard(part);
+            if (cancel.get() && (!(cancel instanceof Cancellation) || !((Cancellation) cancel).keepPartial))
+                discard(part);
         }
     }
 
