@@ -142,3 +142,11 @@ The checks recognize selected word patterns only. They can reject valid paraphra
 Use a synthetic instruction, generate a reply and manually edit the preview. Switch to the instruction and reopen the reply without generating again. Verify all edits remain. Then change the instruction, request a replacement and simulate a failed generation. Review the previous reply and return to the new instruction. Check each preview is paired with its own instruction. A successful replacement may replace manual edits only after confirmation.
 
 Press Back or Escape with unsaved text in a reply or paragraph preview. Continue editing and confirm the text remains. Discard explicitly and verify the underlying composer did not change. During speech recognition Back requests that listening stop first. These unsaved previews live in memory only. Closing the window or Android terminating the process can discard them.
+
+## Interrupted offline voice input
+
+Only perform live audio checks with a consenting tester in a quiet environment using synthetic text. In a separate QA installation, verify that the initial permission prompt never starts capture while the activity is paused. Denying permission must leave typing available.
+
+With permission granted, start dictation and leave the activity. Confirm the Android microphone indicator clears, the previous text remains unchanged and returning to the editor does not resume a recording. Repeat with Stop and Back immediately before the final word is recognized. A late result must not append text. Start a fresh session and confirm only its transcript appears for review. Repeat for each installed offline language in airplane mode, without sending mail.
+
+A simulated recognition listener can validate callback handling. It cannot verify microphone release by the device speech service, transcription quality or the presence of system language packs.

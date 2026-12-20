@@ -17,6 +17,11 @@ public class OfflineVoicePlugin extends Plugin {
     private final Handler main = new Handler(Looper.getMainLooper());
     private SpeechRecognizer recognizer;
     private PluginCall pending;
+    private boolean resumed;
+    private boolean destroyed;
+    private boolean awaitingPermission;
+    private boolean permissionReturned;
+    private volatile long lifecycle;
     private SpeechRecognizer probe;
     private PluginCall checking;
     private String installedTag;
@@ -29,7 +34,7 @@ public class OfflineVoicePlugin extends Plugin {
     private final Runnable probeTimeout = () -> completeProbe("unknown", null);
     private final Runnable listenTimeout = () -> finish(null, "Dictée non reconnue");
 
-    private boolean available() {
+    boolean available() {
         try {
             return Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext());
         } catch (RuntimeException e) { return false; }
@@ -122,15 +127,20 @@ public class OfflineVoicePlugin extends Plugin {
     }
 
     @PluginMethod public void listen(PluginCall call) {
+        long requestedAt = lifecycle;
         main.post(() -> {
+            if (requestedAt != lifecycle || !resumed || destroyed) {
+                call.reject("Dictée arrêtée");
+                return;
+            }
             if (!available() || pending != null || checking != null) {
                 call.reject("Dictée locale indisponible");
                 return;
             }
             pending = call;
             try {
-                if (getPermissionState("microphone") != PermissionState.GRANTED)
-                    requestPermissionForAlias("microphone", call, "startVoice");
+                awaitingPermission = getPermissionState("microphone") != PermissionState.GRANTED;
+                if (awaitingPermission) requestPermissionForAlias("microphone", call, "startVoice");
                 else startVoice(call);
             } catch (RuntimeException e) { finish(null, "Microphone non autorisé"); }
         });
@@ -138,7 +148,16 @@ public class OfflineVoicePlugin extends Plugin {
 
     @PermissionCallback private void startVoice(PluginCall call) {
         main.post(() -> {
-            if (pending != call) return;
+            if (call == null || pending != call || destroyed) return;
+            // A system permission window can pause the activity. Never open
+            // the microphone until that same request returns to the foreground.
+            if (!resumed) {
+                if (awaitingPermission) permissionReturned = true;
+                else finish(null, "Dictée arrêtée");
+                return;
+            }
+            awaitingPermission = false;
+            permissionReturned = false;
             if (getPermissionState("microphone") != PermissionState.GRANTED) {
                 finish(null, "Microphone non autorisé"); return;
             }
@@ -147,8 +166,8 @@ public class OfflineVoicePlugin extends Plugin {
                 String tag = VoiceLanguage.preferred(lang);
                 if (installedTag != null && (installedTag.equals(lang) || installedTag.startsWith(lang + "-")))
                     tag = installedTag;
-                recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(getContext());
-                recognizer.setRecognitionListener(new RecognitionListener() {
+                main.postDelayed(listenTimeout, 30000);
+                openRecorder(request(tag), new RecognitionListener() {
                     public void onResults(Bundle b) {
                         if (pending != call) return;
                         java.util.List<String> values = b == null ? null : b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
@@ -177,18 +196,32 @@ public class OfflineVoicePlugin extends Plugin {
                     public void onBufferReceived(byte[] bytes) {}
                     public void onEvent(int e,Bundle b) {}
                 });
-                main.postDelayed(listenTimeout, 30000);
-                recognizer.startListening(request(tag));
             } catch (RuntimeException e) { finish(null, "Dictée locale indisponible"); }
         });
+    }
+
+    void openRecorder(Intent intent, RecognitionListener listener) {
+        recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(getContext());
+        recognizer.setRecognitionListener(listener);
+        recognizer.startListening(intent);
+    }
+
+    void closeRecorder() {
+        SpeechRecognizer current = recognizer;
+        recognizer = null;
+        if (current != null) {
+            try { current.cancel(); } catch (RuntimeException ignored) {}
+            release(current);
+        }
     }
 
     private void finish(String text,String error) {
         PluginCall call = pending;
         pending = null;
+        awaitingPermission = false;
+        permissionReturned = false;
         main.removeCallbacks(listenTimeout);
-        release(recognizer);
-        recognizer = null;
+        closeRecorder();
         if (call == null) return;
         if (text == null) call.reject(error);
         else { JSObject out = new JSObject(); out.put("text",text); call.resolve(out); }
@@ -203,12 +236,33 @@ public class OfflineVoicePlugin extends Plugin {
         main.post(() -> { stop(); call.resolve(); });
     }
 
-    @Override protected void handleOnStop() { main.post(this::stop); }
+    // Capacitor forwards these activity callbacks on the main thread.
+    // Invalidate pending results here, before another recognition callback runs.
+    @Override protected void handleOnResume() {
+        if (destroyed) return;
+        resumed = true;
+        if (permissionReturned && pending != null) {
+            permissionReturned = false;
+            startVoice(pending);
+        }
+    }
+
+    @Override protected void handleOnPause() {
+        resumed = false;
+        lifecycle++;
+        if (!awaitingPermission) finish(null, "Dictée arrêtée");
+    }
+
+    @Override protected void handleOnStop() {
+        resumed = false;
+        lifecycle++;
+        stop();
+    }
+
     @Override protected void handleOnDestroy() {
-        main.post(() -> {
-            stop();
-            main.removeCallbacks(releaseDownloader);
-            releaseDownloader.run();
-        });
+        destroyed = true;
+        handleOnStop();
+        main.removeCallbacks(releaseDownloader);
+        releaseDownloader.run();
     }
 }

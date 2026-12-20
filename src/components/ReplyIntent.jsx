@@ -17,6 +17,7 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
   const [confirm,setConfirm]=useState('');
   const [speech,setSpeech]=useState(null);
   const [retry,setRetry]=useState(0);
+  const recording=React.useRef(null);
   const [busy,setBusy]=useState('');
   const [error,setError]=useState('');
   useEffect(()=>{
@@ -26,7 +27,7 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
     voice.status({language}).then(result=>{
       if(active)setSpeech(result);
     }).catch(()=>{if(active)setSpeech({available:false,state:'unavailable'});});
-    return ()=>{active=false;voice.cancel().catch(()=>{});};
+    return ()=>{active=false;recording.current=null;voice.cancel().catch(()=>{});};
   },[retry]);
   const voiceHint=()=>{
     if(!speech)return tr("Vérification de la dictée hors ligne…");
@@ -53,7 +54,10 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
         return;
       }
       if(kind==='dictate'){
+        const session={};
+        recording.current=session;
         const {text}=await voice.listen({language});
+        if(recording.current!==session)return;
         const combined=(intent+' '+text).trim();
         if(combined.length>600)throw new Error("Consigne trop longue. Texte conservé. Dictez une phrase plus courte.");
         setIntent(combined);
@@ -64,11 +68,18 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
         setEdited(false);
       }
     } catch(e){setError(tr(e.message));}
-    finally{setBusy('');}
+    finally{
+      if(kind==='dictate')recording.current=null;
+      setBusy('');
+    }
+  }
+  function stopDictation(){
+    recording.current=null;
+    return voice.cancel().catch(()=>{});
   }
   function back(){
     if(confirm)return setConfirm('');
-    if(busy==='dictate')return voice.cancel().catch(()=>{});
+    if(busy==='dictate')return stopDictation();
     if(intent.trim() || draft!==null || previous)return setConfirm('discard');
     onClose();
   }
@@ -124,7 +135,7 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
         <span role="status" className="text-slate-600">{voiceHint()}</span>
         {speech?.state==='missing' && speech.downloadTag && <button type="button" className="min-h-11 rounded-xl bg-indigo-700 text-white px-3 font-semibold" disabled={!!busy} onClick={()=>run('pack')}>{tr("Télécharger le pack vocal")}</button>}
         {speech && !speech.available && <button type="button" disabled={!!busy} className="text-indigo-700 font-semibold min-h-11" onClick={()=>{setError('');setRetry(n=>n+1);}}>{tr("Vérifier à nouveau")}</button>}
-        {busy==='dictate' && <button type="button" className="min-h-11 font-semibold text-red-700" onClick={()=>voice.cancel().catch(()=>{})}>{tr("Arrêter la dictée")}</button>}
+        {busy==='dictate' && <button type="button" className="min-h-11 font-semibold text-red-700" onClick={stopDictation}>{tr("Arrêter la dictée")}</button>}
       </div>}
       {draft!==null && <>
         {nextIntent!==null && <p role="status" className="text-sm text-indigo-900">{tr("Vous relisez la réponse à la consigne précédente. Votre nouvelle consigne reste disponible dans cette fenêtre.")}</p>}
