@@ -601,6 +601,7 @@ export default function App() {
 
   // Android hardware / gesture Back button handler
   const composerBack=useRef(null);
+  const replyBack=useRef(null);
   const backStateRef = useRef({});
   backStateRef.current = {
     composeCtx,
@@ -613,12 +614,14 @@ export default function App() {
   };
   useEffect(() => {
     let listener = null;
+    let disposed = false;
     CapApp.addListener('backButton', () => {
+      if (disposed) return;
       const s = backStateRef.current;
       if (s.composeCtx) {
         composerBack.current?.back();
       } else if (s.replyRequest) {
-        setReplyRequest(null);
+        replyBack.current?.back();
       } else if (s.briefing) {
         setBriefing(null);
       } else if (s.showSettingsModal) {
@@ -634,9 +637,11 @@ export default function App() {
         CapApp.minimizeApp().catch(() => {});
       }
     }).then((h) => {
-      listener = h;
+      if (disposed) h.remove();
+      else listener = h;
     }).catch(() => {});
     return () => {
+      disposed = true;
       listener?.remove?.();
     };
   }, []);
@@ -1030,7 +1035,7 @@ export default function App() {
         />
       )}
 
-      {replyRequest && !composeCtx && <ReplyIntent settings={aiSettings} onClose={()=>setReplyRequest(null)} onApply={aiDraftHtml=>{
+      {replyRequest && !composeCtx && <ReplyIntent backRef={replyBack} settings={aiSettings} onClose={()=>setReplyRequest(null)} onApply={aiDraftHtml=>{
         setComposeCtx({type:"reply",message:replyRequest,mailbox:activeMailbox,aiDraftHtml});
         setReplyRequest(null);
       }}/>}

@@ -136,3 +136,9 @@ Each transfer has its own ID. Test two consecutive attempts for the same model. 
 Using synthetic instructions, ask a recipient to send a document, ask whether Thursday works and accept a quote. Repeat in French, English and Spanish. Check that the reply does not promise to send the document on the author's behalf, drop the question, merely repeat the instruction or thank the recipient for accepting the quote. Rejected suggestions must leave the instruction editable.
 
 The checks recognize selected word patterns only. They can reject valid paraphrases or miss changes in who does what. Read each draft, including the names, intended actions, timing and tone, before deciding whether to use it.
+
+## Keep edits while reviewing a reply
+
+Use a synthetic instruction, generate a reply and manually edit the preview. Switch to the instruction and reopen the reply without generating again. Verify all edits remain. Then change the instruction, request a replacement and simulate a failed generation. Review the previous reply and return to the new instruction. Check each preview is paired with its own instruction. A successful replacement may replace manual edits only after confirmation.
+
+Press Back or Escape with unsaved text in a reply or paragraph preview. Continue editing and confirm the text remains. Discard explicitly and verify the underlying composer did not change. During speech recognition Back requests that listening stop first. These unsaved previews live in memory only. Closing the window or Android terminating the process can discard them.

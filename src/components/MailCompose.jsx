@@ -120,6 +120,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
   const [pendingFiles, setPendingFiles] = useState(0);
   const [templates, setTemplates] = useState([]);
   const [showTemplates, setShowTemplates] = useState(false);
+  const dictationBack=useRef(null);
   const [dictation,setDictation] = useState(null);
   const [proposal,setProposal] = useState(null);
   const [proofLanguage,setProofLanguage] = useState(language);
@@ -294,7 +295,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
       if (loadError) return onClose();
       if (discardOpen) return setDiscardOpen(false);
       if (showTplModal) return setShowTplModal(false);
-      if (dictation) return setDictation(null);
+      if (dictation) return dictationBack.current?.back();
       if (proposal) return setProposal(null);
       if (review) return setReview(null);
       if (showAiMenu) return setShowAiMenu(false);
@@ -910,7 +911,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
           </section>
         </div>
       )}
-      {dictation && <ReplyIntent dictation onClose={()=>setDictation(null)} onApply={insertDictation}/>}
+      {dictation && <ReplyIntent dictation backRef={dictationBack} onClose={()=>setDictation(null)} onApply={insertDictation}/>}
       {proposal && (
         <div className="fixed inset-0 z-[80] bg-slate-950/50 flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-labelledby="suggestion-title" onKeyDown={e=>{if(e.key==='Escape')setProposal(null)}}>
           <section className="w-full max-w-xl bg-white rounded-2xl shadow-xl flex flex-col max-h-[88dvh]">

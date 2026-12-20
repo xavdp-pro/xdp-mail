@@ -1,4 +1,48 @@
 {
+  "Revoir la réponse précédente": [
+    "Review previous reply",
+    "Revisar la respuesta anterior"
+  ],
+  "Retrouver ma nouvelle consigne": [
+    "Return to my new instruction",
+    "Volver a mi nueva instrucción"
+  ],
+  "Vous relisez la réponse à la consigne précédente. Votre nouvelle consigne reste disponible dans cette fenêtre.": [
+    "You are reviewing the reply to your previous instruction. Your new instruction is still available in this window.",
+    "Estás revisando la respuesta a tu instrucción anterior. Tu nueva instrucción sigue disponible en esta ventana."
+  ],
+  "Remplacer la réponse modifiée ?": [
+    "Replace your edited reply?",
+    "¿Reemplazar la respuesta editada?"
+  ],
+  "Abandonner ce texte ?": [
+    "Discard this text?",
+    "¿Descartar este texto?"
+  ],
+  "La nouvelle réponse remplacera vos modifications si la génération réussit.": [
+    "Your edits will be replaced only if a new reply is generated successfully.",
+    "La nueva respuesta sustituirá tus cambios solo si se genera correctamente."
+  ],
+  "Le texte de cette fenêtre sera perdu. Le brouillon existant restera intact.": [
+    "The text in this window will be lost. Your existing draft will stay intact.",
+    "Se perderá el texto de esta ventana. El borrador existente se conservará."
+  ],
+  "Continuer la rédaction": [
+    "Keep writing",
+    "Seguir escribiendo"
+  ],
+  "Remplacer la réponse": [
+    "Replace reply",
+    "Reemplazar la respuesta"
+  ],
+  "Abandonner le texte": [
+    "Discard text",
+    "Descartar el texto"
+  ],
+  "Revoir ma réponse": [
+    "Review my reply",
+    "Volver a mi respuesta"
+  ],
   "La proposition répète la consigne ou omet la question. Texte conservé.": [
     "The suggestion repeats the instruction or omits your question. Your text was kept.",
     "La propuesta repite la instrucción u omite tu pregunta. Se ha conservado tu texto."
