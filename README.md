@@ -1,5 +1,7 @@
 # XDP Mail for Android
 
+This development branch adds optional English and Spanish proofreading. The signed 1.1.0 download supports French proofreading only.
+
 XDP Mail is a multi-account IMAP and SMTP client for Android 8 and later. The interface supports English, French and Spanish. Email works without AI models. Optional models run on the device.
 
 [Download the signed APK](https://mail.xavdp.pro/XDP-Mail-1.1.0.apk) · [Check the release digest](https://mail.xavdp.pro/SHA256SUMS) · [Read the Android test guide](docs/ANDROID-VALIDATION.md)
@@ -9,7 +11,7 @@ XDP Mail is a multi-account IMAP and SMTP client for Android 8 and later. The in
 1. Install the APK and add a mailbox. Use the IMAP and SMTP settings supplied by your email provider. Some providers require an app password.
 2. Choose a language in Settings. Open **AI assistant** to see available models and the recommended writing model.
 3. Download only the models you need. Use Wi-Fi for large files. The app verifies each file before installation.
-4. Choose **French spelling and grammar** for conservative corrections. Use **Rewrite** for alternative wording. To draft a reply, type or dictate your instructions, review the proposal and open the composer. Check the recipient, commitments, dates and amounts before sending.
+4. Select the draft language and choose **Spelling and grammar** for conservative corrections. Use **Rewrite** for alternative wording. To draft a reply, type or dictate your instructions, review the proposal and open the composer. Check the recipient, commitments, dates and amounts before sending.
 
 ## Model compatibility
 
@@ -18,11 +20,13 @@ Neural models require ARM64. The thresholds below use decimal units. Usable memo
 | Model | Purpose | Download | Minimum total RAM | Minimum usable RAM |
 | --- | --- | ---: | ---: | ---: |
 | Proofbird GECToR | French proofreading | 420 MB | 2.6 GB | 1.2 GB |
+| Proofbird GECToR | English proofreading | 433 MB | 2.6 GB | 1.2 GB |
+| Proofbird GECToR | Spanish proofreading | 438 MB | 2.6 GB | 1.2 GB |
 | Liquid AI LFM2.5 1.2B | Replies, rewriting and summaries | 696 MB | 3.5 GB | 1.1 GB |
 | Qwen 2.5 0.5B | Lightweight writing | 491 MB | 2.6 GB | 850 MB |
 | Qwen 2.5 1.5B | Writing | 1.12 GB | 5.2 GB | 1.5 GB |
 
-Proofbird is independent of the writing model. Grammar checking currently covers French only. Basic French rules remain available without a model. Rewriting and generated replies require a compatible installed writing model. Offline dictation requires Android 12 or later and a compatible on-device recognizer for the selected language.
+Proofbird is independent of the writing model. Choose FR, EN or ES in the draft toolbar. The proofreading language is independent of the interface. English and Spanish require the corresponding Proofbird download. Basic French rules remain available without a model. Rewriting and generated replies require a compatible installed writing model. Offline dictation requires Android 12 or later and a compatible on-device recognizer for the selected language.
 
 ## Data flow
 
@@ -32,7 +36,7 @@ Email analysis processes the selected message on the phone. The reply generator 
 
 ## Source and contributions
 
-    git clone https://mail.xavdp.pro/xdp-mail.git
+    git clone --branch feature/multilingual-proofreading https://github.com/xavdp-pro/xdp-mail.git
     cd xdp-mail
 
 The main branch contains the latest documentation. Use the v1.1.0 tag to retrieve the published source snapshot. Keep code comments, documentation, tests and commit messages in English. Preserve localized user-facing text and language-specific test samples. Include regression tests with changes to model selection or draft handling.
@@ -60,8 +64,11 @@ XDP Mail is free software. You can redistribute it and/or modify it under the te
 The GPL grant covers original XDP Mail Android code. Third-party components retain their licenses. The distribution site, hosted services and private signing keys are separate. No model weights are bundled. Email works without model downloads. IMAP and SMTP communicate with your provider. Automatic discovery can query DNS and mail configuration services. The optional model downloads come from Hugging Face. The app uses the Android on-device speech recognizer only when available.
 
 - Proofbird GECToR French, Apache-2.0. See public/proofbird-notice.txt and public/apache-license.txt. src/ai/proofbird-data.json is the extracted vocabulary from tokenizer.json and ordered labels from config.json at https://huggingface.co/proofbird/gector-bert-fr/tree/2b74e8c15e6b305a9030163dfc26e882ebfe5942 . The app applies a restricted set of edits.
+- [Proofbird English](https://huggingface.co/proofbird/gector-bert-en/tree/354551555cd94befefccfabe3f77abc3a7641ca6) uses Apache-2.0. See public/proofbird-en-notice.txt.
+- [Proofbird Spanish](https://huggingface.co/proofbird/gector-bert-es/tree/7673b5073f81645f5d3e1d102f75562d0b4331e4) uses CC BY 4.0. See public/proofbird-es-notice.txt and public/proofbird-es-license.txt.
+- To regenerate the English and Spanish data, place tokenizer.json, config.json, verb-form-vocab.txt, NOTICE and LICENSE from the pinned revisions in en/ and es/ under one directory. Run `node scripts/import-proofbird.mjs <directory>` from the repository root. This extracts vocabulary, labels and a subset of verb forms. Model weights stay separate.
 - Optional Liquid AI LFM2.5 1.2B weights have separate commercial limitations. See public/liquid-license.txt. Optional Qwen 2.5 0.5B and 1.5B weights are under Apache-2.0.
 - llama.cpp (MIT), ONNX Runtime (MIT), Capacitor (MIT), React (MIT), Lucide (ISC), DOMPurify (Apache-2.0 or MPL-2.0), AndroidX (Apache-2.0), Android JavaMail and Activation (CDDL/GPL with Classpath Exception), Gradle wrapper (Apache-2.0). See the dependency manifests and upstream notices.
 
-Source repository: https://mail.xavdp.pro/xdp-mail.git
+Source repository: https://github.com/xavdp-pro/xdp-mail
 Contact: xavier@xavdp.pro

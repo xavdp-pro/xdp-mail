@@ -1,4 +1,4 @@
-import {tr} from '../locale.js';
+import {tr, language} from '../locale.js';
 import { draftBody, applyEdits } from '../ai/proofread';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -86,6 +86,7 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
   const [templates, setTemplates] = useState([]);
   const [showTemplates, setShowTemplates] = useState(false);
   const [proposal,setProposal] = useState(null);
+  const [proofLanguage,setProofLanguage] = useState(language);
   const [rewriting,setRewriting] = useState(false);
   const [showAiMenu, setShowAiMenu] = useState(false);
   const [headersExpanded, setHeadersExpanded] = useState(() => mode !== 'reply' && mode !== 'replyAll');
@@ -277,7 +278,7 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
     const previous = el.innerHTML;
     setRewriting(true);
     try {
-      const res = await rewriteDraft(raw, action, aiSettings);
+      const res = await rewriteDraft(raw, action, aiSettings, proofLanguage);
       if (editorRef.current !== el || el.innerHTML !== previous) {
         notify?.(tr("Le brouillon a changé. Votre texte a été conservé."));
         return;
@@ -541,7 +542,12 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
         {/* AI Rewrite inline sheet (above bottom toolbar) */}
         {showAiMenu && (
           <div className="px-3 py-2 border-t border-indigo-200 bg-indigo-50/90 flex flex-wrap items-center gap-2 shrink-0">
-            <span className="text-xs font-bold text-indigo-800 shrink-0">{tr("IA :")}</span>
+            <div className="flex items-center gap-1 w-full text-xs text-indigo-900" role="group" aria-label={tr("Langue de correction")}>
+              <span className="mr-1">{tr("Langue de correction")}</span>
+              {['fr','en','es'].map(code=><button type="button" key={code} aria-pressed={proofLanguage===code}
+                className="rounded-lg px-3 h-10 font-semibold aria-pressed:bg-indigo-700 aria-pressed:text-white"
+                onClick={()=>setProofLanguage(code)}>{code.toUpperCase()}</button>)}
+            </div>
             {[
               ['fix', tr("Orthographe et grammaire")],
               ['rewrite', tr("Reformuler")],
@@ -672,7 +678,7 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
             <div className="overflow-auto px-4 text-sm space-y-3">
               <p className="font-semibold text-slate-500">{tr("Votre texte")}</p>
               <p className="whitespace-pre-wrap break-words">{proposal.raw}</p>
-              <p className="font-semibold text-indigo-800">{proposal.mode==='proofbird' ? tr("Correction française par Proofbird") : proposal.mode==='local-llm' ? tr("Proposition de l’IA locale") : tr("Correction par règles locales")}</p>
+              <p className="font-semibold text-indigo-800">{proposal.mode==='proofbird' ? 'Proofbird · '+proposal.proofLanguage.toUpperCase() : proposal.mode==='local-llm' ? tr("Proposition de l’IA locale") : tr("Correction par règles locales")}</p>
               <p className="whitespace-pre-wrap break-words bg-indigo-50 rounded-xl p-3">{proposal.text}</p>
               {proposal.edits && <ul className="space-y-1">{proposal.edits.map(e=><li key={e.at}><del className="text-red-700">{e.from}</del> → <strong className="text-emerald-800">{e.to}</strong></li>)}</ul>}
               <p className="text-xs text-slate-600">{tr("Vérifiez le sens avant de valider. La signature et les messages cités restent inchangés.")}</p>

@@ -2,6 +2,15 @@ package org.shaper.mail;
 
 final class ModelPolicy {
     static final String PROOF = "proofbird-fr";
+    static final String PROOF_EN = "proofbird-en";
+    static final String PROOF_ES = "proofbird-es";
+    static int vocabularySize(String id) {
+        if (PROOF.equals(id)) return 24495;
+        if (PROOF_EN.equals(id)) return 28996;
+        if (PROOF_ES.equals(id)) return 31002;
+        return 0;
+    }
+    static boolean isProofreader(String id) { return vocabularySize(id)>0; }
     static final String LIQUID = "lfm2.5-1.2b";
     static final String SMALL = "qwen2.5-0.5b";
     static final String LARGE = "qwen2.5-1.5b";
@@ -9,7 +18,7 @@ final class ModelPolicy {
         if (!engine) return "Moteur indisponible sur ce processeur";
         if (total <= 0 || usable < 0) return "Mémoire non détectée";
         boolean large = LARGE.equals(id);
-        boolean proof = PROOF.equals(id), liquid = LIQUID.equals(id);
+        boolean proof = isProofreader(id), liquid = LIQUID.equals(id);
         if (!large && !proof && !liquid && !SMALL.equals(id)) return "Modèle inconnu";
         if (liquid && total < 3_500_000_000L) return "RAM insuffisante · 3,5 Go requis";
         if (total < (large ? 5_200_000_000L : 2_600_000_000L))

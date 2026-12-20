@@ -20,3 +20,39 @@ test('bounded input including unknown words',()=>{
   assert.equal(ids[0],11);assert.equal(ids.at(-1),12);
  }
 });
+
+test('language-specific tokenizers and tags stay paired across switches',async()=>{
+  const {languageData}=await import('../src/ai/proofbird.js');
+  const cases=[
+    ['en',101,102,'She work in London.','work','$TRANSFORM_VERB_VB_VBZ','She works in London.'],
+    ['es',4,5,'La reunion es el jueves.','reunion','$TRANSFORM_DIA_1ó','La reunión es el jueves.'],
+    ['es',4,5,'Los niños juega en el jardín.','juega','$TRANSFORM_VERB_P3S_P3P','Los niños juegan en el jardín.'],
+    ['es',4,5,'Yo tiene una pregunta.','tiene','$TRANSFORM_VERB_P3S_P1S','Yo tengo una pregunta.'],
+    ['en',101,102,'They is ready.','is','$REPLACE_are','They are ready.'],
+    ['fr',11,12,'Les enfants joue.','joue','$TRANSFORM_SUF__nt','Les enfants jouent.'],
+  ];
+  for(const [lang,start,end,input,word,label,expected] of cases){
+    const data=await languageData(lang);
+    const tag=data.labels.indexOf(label);
+    assert.ok(tag>0,label);
+    let pass=0;
+    const out=await proofread(input,async({ids,starts})=>{
+      assert.equal(ids[0],start);
+      assert.equal(ids.at(-1),end);
+      const positions=[...chunks(input,data)][0].words;
+      const tags=starts.map((_,i)=>!pass && positions[i].word===word?tag:0);
+      pass++;
+      return {tags};
+    },lang);
+    assert.equal(out,expected);
+  }
+  await assert.rejects(languageData('it'), /Unsupported/);
+});
+
+test('all proofreading models are excluded from reply generation',()=>{
+  for(const lang of ['fr','en','es']){
+    const id='proofbird-'+lang;
+    const models={[id]:{downloaded:true,blockedReason:''},writer:{downloaded:true,blockedReason:''}};
+    assert.equal(usableModel({models,recommendedModelId:id},id),'writer');
+  }
+});

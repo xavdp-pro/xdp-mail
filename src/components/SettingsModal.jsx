@@ -1,5 +1,5 @@
 import {tr, language, changeLanguage} from '../locale.js';
-import { usableModel } from '../ai/models';
+import { usableModel, isProofreader } from '../ai/models';
 import XdpPayment from './XdpPayment';
 import React, { useEffect, useState } from 'react';
 import llamaLicense from '../../native/LICENSE-llama.cpp?raw';
@@ -148,7 +148,7 @@ export default function SettingsModal({
     });
     try {
       await startModelDownload(model.id, { allowCellular });
-      if(model.id!=='proofbird-fr') updateAi({modelId:model.id});
+      if(!isProofreader(model.id)) updateAi({modelId:model.id});
       await refreshModels();
     } catch (err) {
       setProgress(null);
@@ -404,7 +404,7 @@ export default function SettingsModal({
                       >
                         <button
                           type="button"
-                          disabled={Boolean(reason) || !isInstalled || m.id==='proofbird-fr'}
+                          disabled={Boolean(reason) || !isInstalled || isProofreader(m.id)}
                           onClick={() => {
                             updateAi({ modelId: m.id });
                             notify?.(tr("Modèle actif sélectionné : {}", m.label));
@@ -425,11 +425,11 @@ export default function SettingsModal({
                           <p className="text-[11px] text-slate-500 mt-1">{m.ramAdvice}</p>
                           {reason && <p className="text-xs font-semibold text-slate-700 mt-1">{tr(reason)}</p>}
                           {selected && <p className="text-xs font-bold text-indigo-700">{tr("Modèle actif")}</p>}
-                          {m.id!=='proofbird-fr' && isInstalled && !selected && !reason && <p className="text-xs text-indigo-700">{tr("Sélectionner ce modèle")}</p>}
+                          {!isProofreader(m.id) && isInstalled && !selected && !reason && <p className="text-xs text-indigo-700">{tr("Sélectionner ce modèle")}</p>}
                           <p className="text-[10px] text-slate-400 mt-0.5">{tr("Licence :")} {m.license}</p>
                         </button>
 
-                        {m.id==='proofbird-fr' && ai.enabled && isInstalled && !reason && <div className="text-xs text-indigo-800">
+                        {isProofreader(m.id) && ai.enabled && isInstalled && !reason && <div className="text-xs text-indigo-800">
                           <button type="button" className="py-2 font-semibold" disabled={testing || Boolean(progress)} onClick={async ()=>{
                             setTesting(true);
                             try { setResult({id:m.id,text:await testModel(m.id)}); }
@@ -666,7 +666,9 @@ export default function SettingsModal({
                   Sécurité : DOMPurify + iframe sandboxé sans JS + TLS strict + bouclier anti-prompt-injection 5 couches.
                 </p>
                 <p className="text-[11px] text-slate-500">
-                  {tr("Correction française par")} <a className="underline" href="./proofbird-notice.txt">Proofbird</a>. Proofbird · Qwen 2.5 · <a className="underline" href="./apache-license.txt">Apache-2.0</a>. Liquid AI · <a className="underline" href="./liquid-license.txt">LFM Open License</a> · Hugging Face.
+                  Proofbird <a className="underline" href="./proofbird-notice.txt">FR</a> · <a className="underline" href="./proofbird-en-notice.txt">EN</a> · Qwen 2.5 · <a className="underline" href="./apache-license.txt">Apache-2.0</a><br/>
+                  <a className="underline" href="./proofbird-es-notice.txt">Proofbird ES</a> · <a className="underline" href="./proofbird-es-license.txt">CC BY 4.0</a><br/>
+                  Liquid AI · <a className="underline" href="./liquid-license.txt">LFM Open License</a> · Hugging Face.
                 </p>
                 <details><summary>{tr("Licence llama.cpp")}</summary><pre className="whitespace-pre-wrap">{llamaLicense}</pre></details>
               </div>

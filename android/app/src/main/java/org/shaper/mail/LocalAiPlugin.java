@@ -54,6 +54,12 @@ public class LocalAiPlugin extends Plugin {
         CATALOG.put(ModelPolicy.LIQUID, new ModelSpec("LFM2.5-1.2B.gguf",
             "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct-GGUF/resolve/8ed288026e23958ad9dfa92d53ed773a8eee7125/LFM2.5-1.2B-Instruct-QAD-Q4_0.gguf",
             695755488L,"bb741ebb106d543e9de114b843a3d3d73d51c74b5801e69da2abde821a0cb3e1"));
+        CATALOG.put(ModelPolicy.PROOF_EN, new ModelSpec("proofbird-en.onnx",
+            "https://huggingface.co/proofbird/gector-bert-en/resolve/354551555cd94befefccfabe3f77abc3a7641ca6/model.onnx",
+            433118060L,"fe80ee10aa344b9aa3ffd8a11e1c8b7bc5fefca79df0e03d1599629b7cb47af3"));
+        CATALOG.put(ModelPolicy.PROOF_ES, new ModelSpec("proofbird-es.onnx",
+            "https://huggingface.co/proofbird/gector-bert-es/resolve/7673b5073f81645f5d3e1d102f75562d0b4331e4/model.onnx",
+            438000876L,"9cc8d161ac7ec5629092091fc73010097f911622d1e24c2aa5d40d2e64861a0e"));
         CATALOG.put(ModelPolicy.PROOF, new ModelSpec("proofbird-fr.onnx",
             "https://huggingface.co/proofbird/gector-bert-fr/resolve/2b74e8c15e6b305a9030163dfc26e882ebfe5942/model.onnx",
             420066142L,"ec9c8c3a7eb0b9350bf5a488f36db46b97f92cc369c97039563c742b46343098"));
@@ -178,7 +184,7 @@ public class LocalAiPlugin extends Plugin {
             if (!installed && reason.isEmpty() && "offline".equals(network)) reason="Connexion nécessaire au téléchargement";
             info.put("downloaded",installed);
             info.put("blockedReason",reason);
-            int rank=ModelPolicy.PROOF.equals(e.getKey()) ? 0 : ModelPolicy.LIQUID.equals(e.getKey()) ? 3 : ModelPolicy.LARGE.equals(e.getKey()) ? 2 : 1;
+            int rank=ModelPolicy.isProofreader(e.getKey()) ? 0 : ModelPolicy.LIQUID.equals(e.getKey()) ? 3 : ModelPolicy.LARGE.equals(e.getKey()) ? 2 : 1;
             if (reason.isEmpty() && rank>best) { best=rank; recommended=e.getKey(); }
             info.put("bytes", f.exists() ? f.length() : 0L);
             info.put("partialBytes", part.exists() ? part.length() : 0L);
@@ -217,7 +223,7 @@ public class LocalAiPlugin extends Plugin {
             return;
         }
         if (modelId.equals(activeModelId) || generating.get()) { call.reject("Modèle occupé"); return; }
-        if (ModelPolicy.PROOF.equals(modelId)) executor.execute(proof::close);
+        if (ModelPolicy.isProofreader(modelId)) executor.execute(proof::close);
         checked.remove(modelId);
         File dir = modelsDir();
         File f = new File(dir, spec.fileName);
@@ -379,7 +385,7 @@ public class LocalAiPlugin extends Plugin {
         }
         executor.execute(() -> {
             try {
-                if (!ModelPolicy.PROOF.equals(id)) proof.close();
+                if (!proof.matches(id)) proof.close();
                 String reason=blocked(id);
                 if (!reason.isEmpty()) throw new Exception(reason);
                 File f=new File(modelsDir(),spec.fileName);
@@ -393,11 +399,11 @@ public class LocalAiPlugin extends Plugin {
                 }
                 reason=blocked(id);
                 if (!reason.isEmpty()) throw new Exception(reason);
-                if (ModelPolicy.PROOF.equals(id)) {
+                if (ModelPolicy.isProofreader(id)) {
                     if (idle != null) idle.cancel(false);
                     JSObject response = new JSObject();
                     try {
-                        response.put("tags", proof.run(f,call.getArray("ids"),call.getArray("starts")));
+                        response.put("tags", proof.run(id,f,call.getArray("ids"),call.getArray("starts")));
                     } finally {
                         idle = executor.schedule(proof::close, 20, java.util.concurrent.TimeUnit.SECONDS);
                     }

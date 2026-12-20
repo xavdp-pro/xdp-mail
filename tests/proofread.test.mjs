@@ -18,3 +18,14 @@ test('applies changes to original text nodes without flattening markup',()=>{
  assert.ok(applyEdits(spans,edits));
  assert.equal(node.data,'les documents');
 });
+
+test('English and Spanish preserve names, times, negations and commitments',()=>{
+  for (const [lang,original,changed] of [
+    ['en','Friday','Thursday'],['en','I can','I cannot'],['en','not','now'],
+    ['en','Meet at 14:30','Meet at 15:30'],['en','Alice','Alicia'],
+    ['es','el jueves','el viernes'],['es','mañana','mañanas'],['es','sí','si'],
+    ['es','Presupuesto 45 €','Presupuesto 46 €'],['es','siempre','nunca'],
+  ]) assert.equal(correction(original,changed,lang),null);
+  assert.equal(correction('La reunion','La reunión','es').text,'La reunión');
+  assert.equal(correction('She have','She has','en').text,'She has');
+});

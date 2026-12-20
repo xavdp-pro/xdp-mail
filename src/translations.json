@@ -1,5 +1,8 @@
 {
-  "Date :": ["Date:", "Fecha:"],
+  "Date :": [
+    "Date:",
+    "Fecha:"
+  ],
   "IA sur l’appareil": [
     "On-device AI",
     "IA en el dispositivo"
@@ -957,8 +960,8 @@
     "IA:"
   ],
   "Orthographe et grammaire": [
-    "French spelling and grammar",
-    "Ortografía y gramática en francés"
+    "Spelling and grammar",
+    "Ortografía y gramática"
   ],
   "Ton professionnel": [
     "Professional tone",
@@ -2059,5 +2062,37 @@
   "RAM insuffisante · 5,2 Go requis": [
     "Requires 5.2 GB RAM",
     "Se requieren 5,2 GB de RAM"
+  ],
+  "Proofbird · Correction anglaise": [
+    "Proofbird · English proofreading",
+    "Proofbird · Corrección en inglés"
+  ],
+  "Proofbird · Correction espagnole": [
+    "Proofbird · Spanish proofreading",
+    "Proofbird · Corrección en español"
+  ],
+  "433 Mo": [
+    "433 MB",
+    "433 MB"
+  ],
+  "438 Mo": [
+    "438 MB",
+    "438 MB"
+  ],
+  "Correction uniquement · 2,6 Go de RAM minimum. Choisissez la langue dans le brouillon.": [
+    "Proofreading only · 2.6 GB RAM minimum. Choose the language in your draft.",
+    "Solo corrección · Mínimo 2,6 GB de RAM. Elige el idioma en el borrador."
+  ],
+  "Langue de correction": [
+    "Proofreading language",
+    "Idioma de corrección"
+  ],
+  "Vérifiez le correcteur {} dans Réglages → Assistant IA.": [
+    "Check the {} proofreader in Settings → AI assistant.",
+    "Comprueba el corrector {} en Ajustes → Asistente de IA."
+  ],
+  "Utilisez un brouillon de 6 000 caractères maximum pour Proofbird.": [
+    "Use up to 6,000 characters for Proofbird.",
+    "Usa un máximo de 6000 caracteres con Proofbird."
   ]
 }

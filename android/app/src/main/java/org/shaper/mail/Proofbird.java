@@ -9,15 +9,19 @@ import java.util.HashMap;
 // Accessed exclusively on LocalAiPlugin's single worker.
 final class Proofbird {
     private OrtSession session;
+    private String loadedId;
+
+    boolean matches(String id) { return id.equals(loadedId); }
 
     void close() {
         if (session != null) {
             try { session.close(); } catch (OrtException ignored) {}
             session = null;
+            loadedId = null;
         }
     }
 
-    JSArray run(File file, JSArray ids, JSArray starts) throws Exception {
+    JSArray run(String modelId, File file, JSArray ids, JSArray starts) throws Exception {
         if (ids == null || starts == null || ids.length()<3 || ids.length()>256 || starts.length()>ids.length())
             throw new IllegalArgumentException("Séquence invalide");
         int n = ids.length();
@@ -25,15 +29,17 @@ final class Proofbird {
         Arrays.fill(mask[0],1);
         for (int i=0;i<n;i++) {
             int id = ids.getInt(i);
-            if (id<0 || id>=24495) throw new IllegalArgumentException("Indice invalide");
+            if (id<0 || id>=ModelPolicy.vocabularySize(modelId)) throw new IllegalArgumentException("Indice invalide");
             tokens[0][i]=id;
         }
         OrtEnvironment env = OrtEnvironment.getEnvironment();
+        if (!matches(modelId)) close();
         if (session == null) {
             try (OrtSession.SessionOptions opts = new OrtSession.SessionOptions()) {
                 opts.setIntraOpNumThreads(4);
                 opts.setInterOpNumThreads(1);
                 session = env.createSession(file.getAbsolutePath(),opts);
+                loadedId = modelId;
             }
         }
         try (OnnxTensor input=OnnxTensor.createTensor(env,tokens);

@@ -18,6 +18,12 @@ class ModelPolicyTest {
         expect(true,ModelPolicy.LIQUID,3500000000L,1100000000L,true);
         expect(false,ModelPolicy.PROOF,4000000000L,1199999999L,true);
         expect(true,ModelPolicy.PROOF,2600000000L,1200000000L,true);
-        System.out.println("13 memory and ABI checks passed");
+        for(String id : new String[]{ModelPolicy.PROOF_EN,ModelPolicy.PROOF_ES}) {
+            expect(true,id,2600000000L,1200000000L,true);
+            expect(false,id,2599999999L,1200000000L,true);
+            expect(false,id,5000000000L,1199999999L,true);
+            expect(false,id,5000000000L,1500000000L,false);
+        }
+        System.out.println("21 memory and ABI checks passed");
     }
 }

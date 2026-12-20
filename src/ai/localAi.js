@@ -1,6 +1,6 @@
-import {tr} from '../locale.js';
+import {tr, language} from '../locale.js';
 import { correction, basicCorrection } from './proofread.js';
-import { usableModel } from './models.js';
+import { usableModel, isProofreader } from './models.js';
 /**
  * Run analysis and composition on Android through the LocalAi plugin.
  * Analysis isolates untrusted message content. Replies use only the user instruction.
@@ -17,6 +17,10 @@ const LocalAiPlugin = Capacitor?.isNativePlatform?.() || Capacitor?.isPluginAvai
 export const AI_MODELS = [
   { id:'proofbird-fr', label:tr("Proofbird · Correction française"), sizeLabel:tr("420 Mo"),
     ramAdvice:tr("Orthographe et grammaire uniquement · 2,6 Go de RAM minimum. Automatique après installation."), license:'Apache-2.0' },
+  { id:'proofbird-en', label:tr("Proofbird · Correction anglaise"), sizeLabel:tr("433 Mo"),
+    ramAdvice:tr("Correction uniquement · 2,6 Go de RAM minimum. Choisissez la langue dans le brouillon."), license:'Apache-2.0' },
+  { id:'proofbird-es', label:tr("Proofbird · Correction espagnole"), sizeLabel:tr("438 Mo"),
+    ramAdvice:tr("Correction uniquement · 2,6 Go de RAM minimum. Choisissez la langue dans le brouillon."), license:'CC BY 4.0' },
   { id:'lfm2.5-1.2b', label:tr("Liquid AI · LFM2.5 1,2B"), sizeLabel:tr("696 Mo"),
     ramAdvice:tr("Réponses et reformulations · 3,5 Go de RAM minimum."), license:'LFM Open License v1.0' },
   {
@@ -260,30 +264,37 @@ export async function draftReply(intent,settings=DEFAULT_AI_SETTINGS) {
   return result.replace(/\[votre (?:nom|signature)\]/gi,'').trim();
 }
 
-async function runProofbird(text) {
-  const {proofread}=await import('./proofbird.js');
-  return proofread(text,inputs=>LocalAiPlugin.generate({modelId:'proofbird-fr',...inputs}));
+async function runProofbird(text,lang) {
+  const {proofread,languageData}=await import('./proofbird.js');
+  const model=await languageData(lang);
+  const predict=inputs=>LocalAiPlugin.generate({modelId:'proofbird-'+lang,...inputs});
+  const result=await proofread(text,predict,lang);
+  return correction(text,result,lang,model.verbs);
 }
 
-export async function rewriteDraft(rawText, action = 'fix', settings = DEFAULT_AI_SETTINGS) {
+export async function rewriteDraft(rawText, action = 'fix', settings = DEFAULT_AI_SETTINGS, proofLanguage=language) {
   const clean = String(rawText || '').trim();
   if (!clean) return { text: '', mode: 'rules-only' };
   if (action === 'fix') {
     const source=String(rawText);
-    const basic=basicCorrection(source);
-    if (settings.enabled && LocalAiPlugin) {
-      try {
-        const info=(await getLocalModelStatus()).models?.['proofbird-fr'];
-        if(info?.downloaded && !info.blockedReason) {
-          if(source.length>6000) return {...basic,mode:'rules-only',notice:tr("Au-delà de 6 000 caractères, seules les règles locales sont utilisées.")};
-          const safe=correction(source,await runProofbird(basic.text));
-          if(safe) return {...safe,mode:'proofbird'};
-        }
-      } catch {
-        return {...basic,mode:'rules-only',notice:tr("Proofbird indisponible. Seules les règles locales ont été appliquées.")};
-      }
+    const french=proofLanguage==='fr';
+    const basic=french ? basicCorrection(source) : {text:source,edits:[]};
+    const fallback=notice=>({...basic,mode:'rules-only',notice});
+    const unavailable=()=>fallback(tr("Vérifiez le correcteur {} dans Réglages → Assistant IA.",proofLanguage.toUpperCase()));
+    if(!settings.enabled || !LocalAiPlugin)return french ? fallback() : unavailable();
+    const id='proofbird-'+proofLanguage;
+    try {
+      const info=(await getLocalModelStatus()).models?.[id];
+      if(!info?.downloaded)return french ? fallback() : unavailable();
+      if(info.blockedReason)return fallback(tr(info.blockedReason));
+      if(source.length>6000)return fallback(tr("Utilisez un brouillon de 6 000 caractères maximum pour Proofbird."));
+      const result=await runProofbird(basic.text,proofLanguage);
+      const safe=french && result ? correction(source,result.text) : result;
+      if(safe)return {...safe,mode:'proofbird',proofLanguage};
+      return fallback(tr("La proposition modifiait trop le texte. Brouillon conservé."));
+    } catch {
+      return unavailable();
     }
-    return {...basic,mode:'rules-only'};
   }
   const task = action==='short' ? tr("Raccourcis ce texte") : action==='pro' ? tr("Reformule ce texte dans un ton professionnel") : tr("Propose une autre formulation claire et naturelle");
   if(clean.length>1200) throw new Error(tr("Pour reformuler, utilisez un brouillon de 1 200 caractères maximum."));
@@ -328,8 +339,10 @@ export function buildMorningBriefing(messages = [], settings = DEFAULT_AI_SETTIN
 export async function testModel(modelId) {
   if (!LocalAiPlugin) throw new Error(tr("Moteur Android indisponible"));
   const start = performance.now();
-  if (modelId==='proofbird-fr') {
-    const text=await runProofbird('Les enfants joue dans le jardin.');
+  if (isProofreader(modelId)) {
+    const lang=modelId.slice(-2);
+    const samples={fr:'Les enfants joue dans le jardin.',en:'She work in London.',es:'Los niños juega en el jardín.'};
+    const {text}=await runProofbird(samples[lang],lang);
     return 'Proofbird · '+text+' ('+((performance.now()-start)/1000).toFixed(1)+' s)';
   }
   const result = await LocalAiPlugin.generate({

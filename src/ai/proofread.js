@@ -3,9 +3,26 @@ const token = /https?:\/\/[^\s]+|[\w.+-]+@[\w.-]+|[\p{L}\p{M}\d_]+/gu;
 const fold = s => s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const locked = /^(?:non|oui|jamais|sans|pas|plus|moins|aucun|aucune|demain|hier|aujourd|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)$/iu;
 const pairs = ['a à','ou où','et est','son sont','on ont','ces ses','ce se','sa ça','cette cet','leur leurs','peut peux','ai ais','es est','été était','fait fais','envoi envoie','vois voit','suis suit','va vas','au aux','du des','quel quelle quels quelles'];
-function allowed(a,b) {
+const protectedWords = {
+  en: /^(?:no|not|never|none|without|yes|tomorrow|today|yesterday|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december)$/i,
+  es: /^(?:no|sí|nunca|jamás|sin|menos|más|mañana|hoy|ayer|lunes|martes|miércoles|jueves|viernes|sábado|domingo|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)$/iu,
+};
+
+function allowed(a,b,language,verbs) {
   if (a===b) return true;
   if (/[\d@_:/]/.test(a+b) || locked.test(a) || locked.test(b)) return false;
+  if (language!=='fr') {
+    // Limit foreign-language suggestions to inflections and accent changes.
+    const reserved=protectedWords[language];
+    if(!reserved || reserved.test(a) || reserved.test(b) || !/^\p{Ll}+$/u.test(a) || !/^\p{Ll}+$/u.test(b)) return false;
+    if(verbs && Object.hasOwn(verbs,a) && Object.values(verbs[a]).includes(b)) return true;
+    if(language==='en'){
+      if(['am is are','have has','do does'].some(group=>group.split(' ').includes(a) && group.split(' ').includes(b))) return true;
+      return a.length>=3 && (a+'s'===b || b+'s'===a);
+    }
+    const stem=word=>word.replace(/(?:as?|os?|es|s)$/u,'');
+    return fold(a)===fold(b) || (stem(a).length>=3 && stem(a)===stem(b));
+  }
   if (fold(a)===fold(b)) return true;
   if (/\p{Lu}/u.test(a.slice(1)) || /^\p{Lu}/u.test(a)) return false;
   if (pairs.some(p=>p.split(' ').includes(a) && p.split(' ').includes(b))) return true;
@@ -20,14 +37,14 @@ function allowed(a,b) {
     || x.slice(i+1)===y.slice(i+1) || (x[i]===y[i+1] && x[i+1]===y[i] && x.slice(i+2)===y.slice(i+2)));
 }
 
-export function correction(original, candidate) {
+export function correction(original, candidate, language='fr', verbs=null) {
   const before = [...original.matchAll(token)];
   const after = [...candidate.matchAll(token)];
   if (before.length!==after.length) return null;
   const edits=[];
   for(let i=0;i<before.length;i++){
     const from=before[i][0], to=after[i][0];
-    if(!allowed(from,to)) return null;
+    if(!allowed(from,to,language,verbs)) return null;
     if(from!==to) edits.push({at:before[i].index,from,to});
   }
   let text=original;

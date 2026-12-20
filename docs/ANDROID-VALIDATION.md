@@ -39,11 +39,13 @@ Enable airplane mode on the test device. Confirm that Wi-Fi and mobile data are 
 | Task | Synthetic input or action | Acceptance criterion |
 | --- | --- | --- |
 | Proofread French | Les enfants joue dans le jardin. | Suggest the plural verb “jouent”. Keep the other words and punctuation. |
+| Proofread English | She work in London. | Suggest “works” and keep the location. |
+| Proofread Spanish | La reunion es el jueves. | Restore “reunión” and preserve the day. |
 | Preserve text | Include a line break, a quoted reply, a signature, 14h30 and 45 €. | Preserve these elements. Rejecting a suggestion leaves the draft unchanged. |
 | Rewrite | Request a shorter version of a two-sentence draft. | Show an editable or rejectable proposal. Never silently replace the original. |
 | Reply | Ask Camille whether Thursday at 14:30 works. Availability is unconfirmed. | Keep the time and uncertainty. Require review before opening the composer. Never send automatically. |
 | Dictate | Use a supported offline language pack, then repeat with microphone access denied. | Produce editable instructions locally or explain unavailability. Keep typing available. |
-| Languages | Switch between French, English and Spanish. Restart each time. | Persist the selection. Check labels, dates, reply language and notices. Proofbird is French-only. |
+| Languages | Switch between French, English and Spanish. Restart each time. | Persist the selection. Check labels, dates, reply language and notices. Select the matching model independently of the UI language. |
 | Remove models | Delete only the newly installed test models. Restart offline. | Removed models disappear from installed choices. Basic rules remain available. No remote generation occurs. |
 
 For each model, record the cold start, five warm runs, median latency and peak observed process PSS. Sample `adb shell dumpsys meminfo pro.xavdp.mail.debug` during inference and again after the 20-second Proofbird idle timeout. Distinguish an unavailable feature from a failed test and an untested feature. Restore the original connectivity settings when done.
