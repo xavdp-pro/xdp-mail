@@ -76,7 +76,7 @@ public class LocalAiPlugin extends Plugin {
     private static final class Transfer {
         final String modelId;
         final String id = java.util.UUID.randomUUID().toString();
-        final AtomicBoolean cancelled = new AtomicBoolean();
+        final ModelTransfer.Cancellation cancelled = new ModelTransfer.Cancellation();
         Transfer(String modelId) { this.modelId = modelId; }
 
         JSObject progress(long bytes, long total, long speed) {
@@ -222,7 +222,7 @@ public class LocalAiPlugin extends Plugin {
         Transfer current = activeTransfer;
         boolean matches = current != null && current.modelId.equals(call.getString("modelId"))
                 && current.id.equals(call.getString("transferId"));
-        if (matches) current.cancelled.set(true);
+        if (matches) matches = current.cancelled.request();
         JSObject res = new JSObject();
         res.put("ok", matches);
         call.resolve(res);
@@ -327,8 +327,10 @@ public class LocalAiPlugin extends Plugin {
                         if (!route.equals(cm.getActiveNetwork()) || !netType.equals(networkType(cm, route)))
                             throw new java.io.IOException("Le réseau a changé. Vérifiez la connexion et reprenez le téléchargement.");
                     }).install(new URL(spec.url), part, target,
-                    downloaded, spec.digest, cancelFlag, (bytes,speed) ->
-                        notifyListeners("downloadProgress", transfer.progress(bytes, downloaded, speed)));
+                    downloaded, spec.digest, cancelFlag, (bytes,speed) -> {
+                        if (activeTransfer == transfer && !cancelFlag.get())
+                            notifyListeners("downloadProgress", transfer.progress(bytes, downloaded, speed));
+                    });
                 if (!installed) throw new java.io.IOException("Téléchargement annulé");
                 checks.installed(target);
                 JSObject doneEv = new JSObject();
@@ -442,7 +444,7 @@ public class LocalAiPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         Transfer current = activeTransfer;
-        if (current != null) current.cancelled.set(true);
+        if (current != null) current.cancelled.request();
         executor.execute(this::releaseProofreader);
         executor.shutdown();
     }

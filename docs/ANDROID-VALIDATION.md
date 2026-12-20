@@ -12,9 +12,11 @@ node --test tests/*.mjs
 classes=$(mktemp -d)
 javac -d "$classes" android/app/src/main/java/org/shaper/mail/ModelPolicy.java tests/ModelPolicyTest.java
 java -cp "$classes" org.shaper.mail.ModelPolicyTest
-javac -d "$classes" android/app/src/main/java/org/shaper/mail/ModelTransfer.java tests/ModelTransferTest.java tests/ModelRouteTest.java
+javac -d "$classes" android/app/src/main/java/org/shaper/mail/ModelTransfer.java tests/ModelTransferTest.java tests/ModelRouteTest.java tests/ModelStopTest.java tests/ModelSocketTest.java
 java -cp "$classes" org.shaper.mail.ModelTransferTest
 java -cp "$classes" org.shaper.mail.ModelRouteTest
+java -cp "$classes" org.shaper.mail.ModelStopTest
+java -cp "$classes" org.shaper.mail.ModelSocketTest
 javac -d "$classes" android/app/src/main/java/org/shaper/mail/VoiceLanguage.java tests/VoiceLanguageTest.java
 java -cp "$classes" org.shaper.mail.VoiceLanguageTest
 npm run android:sync
