@@ -309,3 +309,25 @@ test('direct replies retain the object and scope of a decision',()=>{
     ["Ask if Dana accepts the quote.","Dana, do you accept the quote?"]
   ]) assert.equal(reviewedSuggestion(source,output,{reply:true}),output);
 });
+
+test('keep calendar months, time periods, currencies and scales even when all digits match',()=>{
+  const changed=[
+    ['Le 10 juin','Le 10 juillet'],['Le 3 févr.','Le 3 avril'],['En juin','En juillet'],
+    ['At 9 am','At 9 pm'],['9:30 p.m.','9:30'],['On May 2','On June 2'],
+    ['El 10 de mayo','El 10 de junio'],['En 3 días','En 3 meses'],['En un mes','En un año'],
+    ['50 euros','50 dollars'],['50 dólares','50 euros'],['2 million','2 billion'],
+    ['Pendant 4 heures','Pendant 4 minutes'],['By noon','By midnight'],['9 UTC','9 GMT']
+  ];
+  const valid=[
+    ['Le 3 févr.','Le 3 février'],['9:30 p.m.','9:30 PM'],['On June 4','On 4 June'],
+    ['En 3 dias','En 3 días'],['Mes documents','Les documents'],['An invoice','The invoice'],
+    ['Le montant est de 45 euros','45 euros'],['En un año','En un año.']
+  ];
+  for(const reply of [false,true]){
+    for(const [a,b] of changed){
+      assert.throws(()=>reviewedSuggestion(a,b,{reply}),/une unité/,a);
+      assert.throws(()=>reviewedSuggestion(b,a,{reply}),/une unité/,b);
+    }
+    for(const [a,b] of valid)assert.equal(reviewedSuggestion(a,b,{reply}),b);
+  }
+});

@@ -1,3 +1,4 @@
+import {changesUnits} from './units.mjs';
 import {missesReplyRequest,addsPromise,changesActions,changesDecision} from './actions.mjs';
 import {tr} from '../locale.js';
 
@@ -76,6 +77,9 @@ export function reviewedSuggestion(source, generated, {reply=false}={}) {
   }
   if (losesReservation(source,text)) {
     throw new Error(tr("La proposition ne respecte pas votre réserve. Texte conservé."));
+  }
+  if (changesUnits(source,text)) {
+    throw new Error(tr("La proposition change une date, une durée, une heure ou une unité. Texte conservé."));
   }
   if (JSON.stringify(conditions(source))!==JSON.stringify(conditions(text))) {
     throw new Error(tr("La proposition change une négation ou une échéance. Texte conservé."));

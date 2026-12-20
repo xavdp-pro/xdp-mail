@@ -2443,6 +2443,10 @@
     "The suggestion changed a tentative statement. Your text is unchanged.",
     "La propuesta cambió una condición pendiente de confirmación. Se conserva tu texto."
   ],
+  "La proposition change une date, une durée, une heure ou une unité. Texte conservé.": [
+    "The suggestion changed a date, duration, time or unit. Your text is unchanged.",
+    "La propuesta cambió una fecha, una duración, una hora o una unidad. Se conserva tu texto."
+  ],
   "La proposition change une négation ou une échéance. Texte conservé.": [
     "The suggestion changed a negative statement or deadline. Your text is unchanged.",
     "La propuesta cambia una negación o un plazo. Se conserva tu texto."
