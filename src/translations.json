@@ -1,4 +1,12 @@
 {
+  "Transforme la consigne en une phrase en français commençant par « J’accepte ». Recopie l’objet de la décision mot pour mot. N’ajoute rien.": [
+    "Write the sender's decision as one short sentence in English starting with “I accept”. Copy the object of the decision verbatim. Add nothing.",
+    "Convierte la instrucción en una sola frase en español que empiece por «Acepto». Copia el objeto de la decisión palabra por palabra. No añadas nada."
+  ],
+  "Transforme la consigne en une phrase en français commençant par « Je refuse ». Recopie l’objet de la décision mot pour mot. N’ajoute rien.": [
+    "Write the sender's decision as one short sentence in English starting with “I decline”. Copy the object of the decision verbatim. Add nothing.",
+    "Redacta mi respuesta en español. Empieza por «Rechazo el». Copia todos los detalles. Una sola frase sin explicaciones."
+  ],
   "Le réseau a changé. Vérifiez la connexion et reprenez le téléchargement.": [
     "The network changed. Check your connection and resume the download.",
     "La red ha cambiado. Comprueba tu conexión y reanuda la descarga."

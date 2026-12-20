@@ -104,6 +104,33 @@ const senderDecline=/(?<!\p{L})(?:je (?:refuse|décline|rejette)|nous (?:refuson
 const conditional=/(?<!\p{L})(?:si|if|unless|provided that|on condition that|à condition|sous réserve|a condición|siempre que)(?!\p{L})/u;
 const reversedRefusal=/(?<!\p{L})(?:refus(?:e|ons) de|(?:decline|refuse) to|me niego a|nos negamos a) (?:refuser|rejeter|décliner|decline|reject|refuse|rechazar|declinar)(?!\p{L})/u;
 
+// A decision concerns a particular object. Mentioning it in a greeting
+// cannot compensate for accepting something else in the next sentence.
+const decisionObjects = [
+  /^(?:devis|quotes?|quotations?|estimates?|presupuestos?)$/u,
+  /^(?:factures?|invoices?|bills?|facturas?)$/u,
+  /^(?:contrats?|contracts?|contratos?)$/u,
+  /^(?:invitations?|invitación|invitaciones)$/u,
+  /^(?:remboursements?|refunds?|reembolsos?)$/u,
+  /^(?:livraisons?|delivery|deliveries|entregas?)$/u,
+  /^(?:paiements?|payments?|pagos?)$/u,
+  /^(?:annulations?|cancel|cancell?ations?|annuler|cancelar|cancelación|cancelaciones)$/u,
+  /^(?:changements?|modifications?|modifier|changes?|amendments?|changing|cambios?|cambiar|modificación|modificaciones)$/u
+];
+
+function changesDecisionObject(source,output,sender) {
+  const subject=text=>text.slice(text.match(sender)?.index ?? 0).split(/[.!?;]/u,1)[0];
+  const before=subject(source), after=subject(output);
+  const scope=/(?<!\p{L})(?:accept that|accepter? que|acceptons que|aceptar que|acepto que|aceptamos que)(?!\p{L})/u;
+  if(scope.test(before)!==scope.test(after))return true;
+  if(/^rechazo (?:cortés|educado|formal) (?:al|del|de|a) /u.test(after))return true;
+  const followUp=/(?:would appreciate clarification|clarify the next steps|préciser les prochaines étapes|aclarar los próximos pasos)/u;
+  if(!followUp.test(source) && followUp.test(output))return true;
+  const words=text=>text.match(/[\p{L}\p{M}]+/gu) || [];
+  const original=words(before), proposed=words(after);
+  return decisionObjects.some(pattern=>original.some(w=>pattern.test(w))!==proposed.some(w=>pattern.test(w)));
+}
+
 function changesDecisionMaker(source,output) {
   const request=source.trim();
   // A courtesy phrase may already be addressed to the recipient.
@@ -114,6 +141,7 @@ function changesDecisionMaker(source,output) {
     declineRequest.test(request) || senderDecline.test(request) ? senderDecline : null;
   if (!sender) return false;
   return !sender.test(output) || reversedRefusal.test(output) ||
+    changesDecisionObject(request,output,sender) ||
     conditional.test(request)!==conditional.test(output);
 }
 

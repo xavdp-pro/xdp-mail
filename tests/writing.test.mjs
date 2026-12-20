@@ -272,3 +272,40 @@ test('direct replies preserve who makes a decision and whether it is conditional
     ["Pregunta si Ana rechaza el presupuesto.","¿Ana rechaza el presupuesto?"]
   ]) assert.equal(reviewedSuggestion(source,output,{reply:true}),output);
 });
+
+test('direct replies retain the object and scope of a decision',()=>{
+  for(const [source,output] of [
+    ["Accept the quote for 450 EUR.","I accept that the quote for 450 EUR is being considered."],
+    ["Accepter le devis de 450 EUR.","J’accepte que le devis de 450 EUR soit étudié."],
+    ["Aceptar el presupuesto de 450 EUR.","Acepto que el presupuesto de 450 EUR está en estudio."],
+    ["Rechazar educadamente el presupuesto de 450 EUR.","Rechazo cortés al presupuesto de 450 EUR."],
+    ["Politely decline the quote for 450 EUR.","I decline the quote for 450 EUR and would appreciate clarification on the next steps."],
+    ["Accepter le devis.","J’accepte la facture."],
+    ["Accept the quote.","I accept the invoice."],
+    ["Aceptar el presupuesto.","Acepto la factura."],
+    ["Merci. J’accepte le devis.","J’accepte le contrat."],
+    ["Decline the request for a refund.","I decline the payment."],
+    ["Rechazar el cambio de fecha.","Rechazo la entrega."],
+    ["Accepter le devis.","J’accepte l’annulation du devis."],
+    ["Accept the invitation.","I accept the cancellation of the invitation."],
+    ["Aceptar el presupuesto.","Acepto el cambio del presupuesto."],
+    ["Accepter la livraison de vendredi.","J’accepte la modification de la livraison de vendredi."],
+    ["Accept the quote.","Thank you for the quote. I accept the contract."],
+    ["Accepter le devis.","Merci pour le devis. J’accepte."],
+    ["Rechazar el presupuesto.","Gracias por el presupuesto. Rechazo la solicitud."]
+  ]) assert.throws(()=>reviewedSuggestion(source,output,{reply:true}),undefined,output);
+  for(const [source,output] of [
+    ["Accepter le devis de 450 EUR.","J’accepte votre devis de 450 EUR."],
+    ["Refuser la modification du contrat.","Je refuse de modifier le contrat."],
+    ["Accept the quote.","Thanks. I accept your quote."],
+    ["Politely decline the quote.","I respectfully decline the quote."],
+    ["Decline the request for a refund.","I decline your refund request."],
+    ["Aceptar la entrega del viernes.","Acepto la entrega del viernes."],
+    ["Rechazar el cambio de fecha.","Rechazo el cambio de fecha."],
+    ["Accepter que le devis soit étudié.","J’accepte que le devis soit étudié."],
+    ["Accept that the contract is final.","I accept that the contract is final."],
+    ["Aceptar que el contrato es definitivo.","Acepto que el contrato es definitivo."],
+    ["Thank Dana for the quote.","Thank you for the quote, Dana."],
+    ["Ask if Dana accepts the quote.","Dana, do you accept the quote?"]
+  ]) assert.equal(reviewedSuggestion(source,output,{reply:true}),output);
+});

@@ -295,6 +295,19 @@ export async function analyzeEmail(message, settings = DEFAULT_AI_SETTINGS) {
 // Only cue an opening for single, explicit decisions. Conditional requests,
 // questions and compound instructions keep the ordinary reply prompt.
 function decisionOpening(modelId,request) {
+  if(modelId==='lfm2.5-1.2b'){
+    // Keep this cue specific to direct quote decisions in the selected language.
+    // Extra clauses, reservations and questions need the general prompt.
+    const quote={
+      fr:/^(accepter|refuser|décliner) (?:poliment )?le devis(?: de \d+(?:[.,]\d+)? ?(?:EUR|€|USD|GBP))?\.?$/iu,
+      en:/^(?:politely |respectfully )?(accept|decline|reject) the quote(?: for \d+(?:[.,]\d+)? ?(?:EUR|€|USD|GBP))?\.?$/iu,
+      es:/^(aceptar|rechazar|declinar) (?:educadamente )?el presupuesto(?: de \d+(?:[.,]\d+)? ?(?:EUR|€|USD|GBP))?\.?$/iu,
+    }[language]?.exec(request);
+    if(!quote)return '';
+    return /^(?:accept|aceptar)/iu.test(quote[1])
+      ? tr("Transforme la consigne en une phrase en français commençant par « J’accepte ». Recopie l’objet de la décision mot pour mot. N’ajoute rien.")
+      : tr("Transforme la consigne en une phrase en français commençant par « Je refuse ». Recopie l’objet de la décision mot pour mot. N’ajoute rien.");
+  }
   if (modelId!=='qwen2.5-0.5b' && modelId!=='qwen2.5-1.5b') return '';
   const directive=request.match(/^(?:(?:politely|respectfully) )?(accept|decline|reject|accepter|refuser|décliner|aceptar|rechazar|declinar) /iu);
   if (!directive || /[?!;\n]|\.\s|(?<!\p{L})(?:if|unless|si|sous réserve|à condition|siempre que|provided|and|but|et|mais|y|pero|not|pas|no)(?!\p{L})/iu.test(request)) return '';
