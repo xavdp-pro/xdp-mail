@@ -100,21 +100,23 @@ public class LocalAiPlugin extends Plugin {
         return dir;
     }
 
+    private ConnectivityManager connectivity() {
+        return (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+    }
+
     private String detectNetworkType() {
-        ConnectivityManager cm = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
-        if (cm == null) return "unknown";
-        Network net = cm.getActiveNetwork();
-        if (net == null) return "offline";
-        NetworkCapabilities caps = cm.getNetworkCapabilities(net);
+        ConnectivityManager cm = connectivity();
+        return networkType(cm, cm == null ? null : cm.getActiveNetwork());
+    }
+
+    private String networkType(ConnectivityManager cm, Network network) {
+        if (cm == null || network == null) return "offline";
+        NetworkCapabilities caps = cm.getNetworkCapabilities(network);
         if (caps == null) return "offline";
-        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
-            || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) {
-            return "wifi";
-        }
-        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) {
-            return "cellular";
-        }
-        return "other";
+        return ModelTransfer.networkType(caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR),
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET));
     }
 
     private long availableBytes() {
@@ -131,7 +133,7 @@ public class LocalAiPlugin extends Plugin {
         JSObject res = new JSObject();
         String type = detectNetworkType();
         res.put("type", type);
-        res.put("isWifi", "wifi".equals(type));
+        res.put("isWifi", "wifi".equals(type) || "ethernet".equals(type));
         res.put("isCellular", "cellular".equals(type));
         res.put("freeBytes", availableBytes());
         call.resolve(res);
@@ -290,14 +292,13 @@ public class LocalAiPlugin extends Plugin {
             return;
         }
         boolean localOnly = Boolean.TRUE.equals(call.getBoolean("localOnly", false));
-        String netType = detectNetworkType();
-        if (!localOnly && "offline".equals(netType)) {
-            call.reject("Aucune connexion réseau détectée");
-            return;
-        }
-        if (!localOnly && "cellular".equals(netType) && !allowCellular) {
-            call.reject("CELLULAR_BLOCKED");
-            return;
+        boolean allowMetered = Boolean.TRUE.equals(call.getBoolean("allowMetered", false));
+        ConnectivityManager cm = localOnly ? null : connectivity();
+        Network route = cm == null ? null : cm.getActiveNetwork();
+        String netType = networkType(cm, route);
+        if (!localOnly) {
+            String refusal = ModelTransfer.refusal(netType, allowCellular, allowMetered);
+            if (!refusal.isEmpty()) { call.reject(refusal); return; }
         }
         long free = availableBytes();
         if (!localOnly && free < ModelTransfer.remaining(new File(modelsDir(),spec.fileName + ".part"),spec.expectedBytes) + 150_000_000L) {
@@ -321,7 +322,11 @@ public class LocalAiPlugin extends Plugin {
                 }
                 boolean installed = localOnly
                     ? ModelTransfer.finish(part, target, downloaded, spec.digest, cancelFlag)
-                    : new ModelTransfer().install(new URL(spec.url), part, target,
+                    : new ModelTransfer(url -> (java.net.HttpURLConnection) route.openConnection(url), () -> {
+                        // Keep redirects on the accepted Android network. Stop on a route or cost change.
+                        if (!route.equals(cm.getActiveNetwork()) || !netType.equals(networkType(cm, route)))
+                            throw new java.io.IOException("Le réseau a changé. Vérifiez la connexion et reprenez le téléchargement.");
+                    }).install(new URL(spec.url), part, target,
                     downloaded, spec.digest, cancelFlag, (bytes,speed) ->
                         notifyListeners("downloadProgress", transfer.progress(bytes, downloaded, speed)));
                 if (!installed) throw new java.io.IOException("Téléchargement annulé");

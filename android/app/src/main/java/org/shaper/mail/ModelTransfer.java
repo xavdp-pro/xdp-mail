@@ -15,10 +15,30 @@ import java.util.concurrent.atomic.AtomicBoolean;
 final class ModelTransfer {
     interface Progress { void report(long bytes, long speed); }
     interface Connection { HttpURLConnection open(URL url) throws IOException; }
+    interface RouteCheck { void check() throws IOException; }
     private final Connection connection;
+    private final RouteCheck route;
+
+    static String networkType(boolean cellular, boolean unmetered, boolean wifi, boolean ethernet) {
+        if (cellular) return "cellular";
+        if (!unmetered) return "metered";
+        if (wifi) return "wifi";
+        return ethernet ? "ethernet" : "other";
+    }
+
+    static String refusal(String type, boolean allowCellular, boolean allowMetered) {
+        if ("cellular".equals(type)) return allowCellular ? "" : "CELLULAR_BLOCKED";
+        if ("metered".equals(type)) return allowMetered ? "" : "Réseau limité. Confirmez à nouveau le téléchargement.";
+        if ("wifi".equals(type) || "ethernet".equals(type) || "other".equals(type)) return "";
+        return "Connexion nécessaire au téléchargement";
+    }
 
     ModelTransfer() { this(url -> (HttpURLConnection) url.openConnection()); }
-    ModelTransfer(Connection connection) { this.connection = connection; }
+    ModelTransfer(Connection connection) { this(connection, () -> {}); }
+    ModelTransfer(Connection connection, RouteCheck route) {
+        this.connection = connection;
+        this.route = route;
+    }
 
     static long remaining(File part, long size) {
         long offset = part.length();
@@ -116,6 +136,7 @@ final class ModelTransfer {
         long offset = part.length();
         for (int redirects = 0; redirects <= 6 && !cancel.get(); redirects++) {
             if (!"https".equals(url.getProtocol())) throw new IOException("Redirection invalide");
+            route.check();
             HttpURLConnection conn = connection.open(url);
             try {
                 conn.setInstanceFollowRedirects(false);
@@ -156,6 +177,7 @@ final class ModelTransfer {
                         bytes += n;
                         long now = System.nanoTime();
                         if (now - last >= 150_000_000L) {
+                            route.check();
                             last = now;
                             progress.report(bytes, (long)((bytes-offset) * 1e9 / Math.max(100_000_000L, now-start)));
                         }

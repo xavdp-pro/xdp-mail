@@ -12,8 +12,9 @@ node --test tests/*.mjs
 classes=$(mktemp -d)
 javac -d "$classes" android/app/src/main/java/org/shaper/mail/ModelPolicy.java tests/ModelPolicyTest.java
 java -cp "$classes" org.shaper.mail.ModelPolicyTest
-javac -d "$classes" android/app/src/main/java/org/shaper/mail/ModelTransfer.java tests/ModelTransferTest.java
+javac -d "$classes" android/app/src/main/java/org/shaper/mail/ModelTransfer.java tests/ModelTransferTest.java tests/ModelRouteTest.java
 java -cp "$classes" org.shaper.mail.ModelTransferTest
+java -cp "$classes" org.shaper.mail.ModelRouteTest
 javac -d "$classes" android/app/src/main/java/org/shaper/mail/VoiceLanguage.java tests/VoiceLanguageTest.java
 java -cp "$classes" org.shaper.mail.VoiceLanguageTest
 npm run android:sync
@@ -29,7 +30,8 @@ The debug package is `pro.xavdp.mail.debug`. It has its own data directory. Reco
 2. Connect to Wi-Fi. Leave cellular downloads disabled. Start a download, cancel it and check that a partial file is never offered as an installed model.
 3. Download Proofbird and LFM2.5 separately. Expect progress to reach 100% only after the native plugin verifies the length and SHA-256 digest and moves the file into place. Run each model's built-in test. Installing Proofbird must preserve the selected writing model.
 4. In a disposable debug installation, compare the files against the catalogue in `LocalAiPlugin.java`. After a cold restart, check that a corrupted test copy is rejected before inference. Restore by downloading the model again.
-5. Check the memory limits using the policy tests. On the phone, recheck status before each task. Android can reclaim memory while other apps are running.
+5. With a controlled test network, open the download confirmation on unmetered Wi-Fi. Change the connection to metered before confirming. Verify the prompt closes or the transfer is refused. Reopen it and check the size and warning in each language. Do not incur data charges. Repeat during transfer and verify that the partial file survives and no new request is made over the replacement network. Resume over Wi-Fi and check the final digest. An intact complete partial file should still install offline.
+6. Check the memory limits using the policy tests. On the phone, recheck status before each task. Android can reclaim memory while other apps are running.
 
 ```sh
 adb shell run-as pro.xavdp.mail.debug ls -l files/models

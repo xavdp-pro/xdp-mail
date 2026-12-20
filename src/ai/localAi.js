@@ -65,23 +65,26 @@ export async function getLocalModelStatus() {
 }
 
 // The last screen refresh may predate a memory drop or another transfer.
-async function checkedModel(modelId) {
+async function checkedModel(modelId, confirmedNetwork) {
   const status=await getLocalModelStatus();
   const info=status.models?.[modelId];
   if (!compatible(status,modelId)) throw new Error(tr(info?.blockedReason || "Compatibilité non vérifiée"));
   if (status.activeModelId) throw new Error(tr("Modèle indisponible ou occupé"));
+  if (confirmedNetwork && !info.downloaded && status.networkType!==confirmedNetwork)
+    throw new Error(tr("Le réseau a changé. Vérifiez la connexion et reprenez le téléchargement."));
   return info;
 }
 
-export async function startModelDownload(modelId, { allowCellular = false, localOnly = false } = {}) {
+export async function startModelDownload(modelId, { allowCellular = false, localOnly = false, confirmedNetwork } = {}) {
   if (!LocalAiPlugin) throw new Error(tr("Téléchargement disponible uniquement dans l’application Android."));
-  const info=await checkedModel(modelId);
+  const info=await checkedModel(modelId, localOnly ? undefined : confirmedNetwork);
   if (info.downloaded) return;
   if (localOnly) {
     if (!info.readyToInstall) throw new Error(tr("Téléchargement interrompu"));
     return LocalAiPlugin.downloadModel({modelId,localOnly:true,allowCellular:false});
   }
-  return LocalAiPlugin.downloadModel({ modelId, allowCellular });
+  return LocalAiPlugin.downloadModel({ modelId, allowCellular,
+    ...(confirmedNetwork==='metered' ? {allowMetered:true} : {}) });
 }
 
 export async function cancelModelDownload(modelId, transferId) {

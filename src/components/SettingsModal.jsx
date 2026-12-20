@@ -165,6 +165,11 @@ export default function SettingsModal({
   useEffect(()=>{
     if (!pendingDownloadModel) return;
     const id=pendingDownloadModel.id;
+    if (!pendingDownloadModel.localOnly && pendingDownloadModel.networkType!==modelStatus.networkType) {
+      setPendingDownloadModel(null);
+      notify?.(tr("Le réseau a changé. Vérifiez la connexion et reprenez le téléchargement."));
+      return;
+    }
     if (!compatible(modelStatus,id) || modelStatus.models[id].downloaded || modelStatus.activeModelId) {
       setPendingDownloadModel(null);
       notify?.(tr(modelStatus.models?.[id]?.blockedReason || "La disponibilité du modèle a changé. Vérifiez la liste."));
@@ -172,14 +177,14 @@ export default function SettingsModal({
   },[pendingDownloadModel,modelStatus,notify]);
 
   function requestInstall(model) {
-    setPendingDownloadModel({...model,localOnly:Boolean(modelStatus.models[model.id]?.readyToInstall)});
+    setPendingDownloadModel({...model,networkType:modelStatus.networkType,localOnly:Boolean(modelStatus.models[model.id]?.readyToInstall)});
   }
 
-  async function handleConfirmDownload(forceAllowCellular = false) {
+  async function handleConfirmDownload() {
     const model = pendingDownloadModel;
     if (!model || !compatible(modelStatus,model.id)) return;
     setPendingDownloadModel(null);
-    const allowCellular = forceAllowCellular || Boolean(ai.allowCellularDownload) || modelStatus.networkType === 'cellular';
+    const allowCellular = Boolean(ai.allowCellularDownload) || model.networkType === 'cellular';
     const {partialBytes = 0, expectedBytes} = modelStatus.models[model.id];
     transferRevision.current++;
     setProgress({
@@ -193,7 +198,7 @@ export default function SettingsModal({
       speedBps: 0,
     });
     try {
-      await startModelDownload(model.id, { allowCellular, localOnly:model.localOnly });
+      await startModelDownload(model.id, { allowCellular, localOnly:model.localOnly, confirmedNetwork:model.networkType });
       setProgress(null);
       if(!isProofreader(model.id)) updateAi({modelId:model.id});
       await refreshModels();
@@ -371,6 +376,9 @@ export default function SettingsModal({
                       <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-amber-800 font-medium">
                         <Signal size={11} /> {tr("Données mobiles")}
                       </span>
+                    )}
+                    {modelStatus.networkType === 'metered' && (
+                      <span className="text-amber-800">{tr("Réseau limité · Ce téléchargement peut consommer votre forfait.")}</span>
                     )}
                     {modelStatus.freeBytes > 0 && (
                       <span>{tr("Espace libre : {}.", formatBytes(modelStatus.freeBytes))}</span>
@@ -799,16 +807,20 @@ export default function SettingsModal({
                 ? tr('Wi-Fi (idéal)')
                 : modelStatus.networkType === 'cellular'
                   ? tr('Données mobiles (4G/5G) — autorisez seulement si votre forfait data (ex. Orange, Free…) est adapté.')
-                  : tr('Inconnu'), modelStatus.freeBytes > 0 ? '\n' + tr('Espace libre : {}.', formatBytes(modelStatus.freeBytes)) : '')
+                  : modelStatus.networkType === 'metered'
+                    ? tr("Réseau limité · Ce téléchargement peut consommer votre forfait.")
+                    : modelStatus.networkType === 'ethernet' ? 'Ethernet' : tr('Inconnu'), modelStatus.freeBytes > 0 ? '\n' + tr('Espace libre : {}.', formatBytes(modelStatus.freeBytes)) : '')
             : ''
         }
         confirmLabel={
           pendingDownloadModel?.localOnly ? tr("Vérifier et installer") : modelStatus.networkType === 'cellular'
             ? tr("Télécharger en 4G/5G ({})", pendingDownloadModel?.sizeLabel || '')
-            : tr("Télécharger ({})", pendingDownloadModel?.sizeLabel || '')
+            : modelStatus.networkType === 'metered'
+              ? tr("Télécharger sur ce réseau limité ({})", pendingDownloadModel?.sizeLabel || '')
+              : tr("Télécharger ({})", pendingDownloadModel?.sizeLabel || '')
         }
         cancelLabel={tr("Plus tard")}
-        onConfirm={() => handleConfirmDownload(modelStatus.networkType === 'cellular')}
+        onConfirm={handleConfirmDownload}
         onCancel={() => setPendingDownloadModel(null)}
       />
 

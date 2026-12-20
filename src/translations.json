@@ -1,4 +1,20 @@
 {
+  "Le réseau a changé. Vérifiez la connexion et reprenez le téléchargement.": [
+    "The network changed. Check your connection and resume the download.",
+    "La red ha cambiado. Comprueba tu conexión y reanuda la descarga."
+  ],
+  "Réseau limité. Confirmez à nouveau le téléchargement.": [
+    "Metered network. Confirm the download again.",
+    "Red de uso medido. Confirma la descarga de nuevo."
+  ],
+  "Réseau limité · Ce téléchargement peut consommer votre forfait.": [
+    "Metered network · This download may use your data allowance.",
+    "Red de uso medido · Esta descarga puede consumir datos de tu tarifa."
+  ],
+  "Télécharger sur ce réseau limité ({})": [
+    "Download on this metered network ({})",
+    "Descargar con esta red de uso medido ({})"
+  ],
   "Réponds au destinataire en français en une seule phrase au présent. Conserve les détails et les réserves. Commence par « J’accepte ».": [
     "Write one sentence to the recipient in English in the present tense. Keep all details and reservations. Start with “I accept”.",
     "Responde al destinatario en español en una sola frase en presente. Conserva los detalles y reservas. Empieza por «Acepto»."
