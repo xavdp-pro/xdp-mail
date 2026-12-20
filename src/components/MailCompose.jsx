@@ -83,6 +83,7 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
     return /^re\s*:/i.test(base) ? base : `Re: ${base}`;
   });
   const [attachments, setAttachments] = useState([]);
+  const [pendingFiles, setPendingFiles] = useState(0);
   const [templates, setTemplates] = useState([]);
   const [showTemplates, setShowTemplates] = useState(false);
   const [proposal,setProposal] = useState(null);
@@ -93,6 +94,11 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
   const [contacts, setContacts] = useState([]);
   const [maximized, setMaximized] = useState(false);
   const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
+  const [review, setReview] = useState(null);
+  const [assisted, setAssisted] = useState(Boolean(context?.aiDraftHtml));
+  const [readyKey, setReadyKey] = useState(null);
+  const loading = readyKey !== draftKey;
   const [showTplModal, setShowTplModal] = useState(false);
 
   const editorRef = useRef(null);
@@ -100,7 +106,7 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
 
   function focusEditorStart() {
     const el = editorRef.current;
-    if (!el) return;
+    if (!el || el.closest("[inert]")) return;
     el.focus();
     try {
       const sel = window.getSelection();
@@ -120,16 +126,24 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
     const sig = sigHtml ? `<br/><div data-gbs-sig="1">${sigHtml}</div>` : '';
     const quote = orig ? buildQuoteHtml(orig) : '';
 
+    let disposed = false;
+    let focusTimer;
+    const cleanup = () => { disposed = true; clearTimeout(focusTimer); };
+    setReview(null);
     if (context?.aiDraftHtml && editorRef.current) {
+      setReadyKey(draftKey);
+      if (readyKey !== null) return cleanup;
       editorRef.current.innerHTML = `${sanitizeRichHtml(context.aiDraftHtml, { allowStyle: false })}${sig}${quote}`;
       apiFetch('/mail/templates').then((r) => setTemplates(r.templates || [])).catch(() => {});
-      if (mode === 'reply' || mode === 'replyAll') setTimeout(focusEditorStart, 120);
-      return;
+      if (mode === 'reply' || mode === 'replyAll') focusTimer = setTimeout(focusEditorStart, 120);
+      return cleanup;
     }
 
     // Check saved local draft first
     apiFetch(`/mail/drafts/${encodeURIComponent(draftKey)}`)
       .then((res) => {
+        if (disposed) return;
+        setAssisted(Boolean(res.draft?.assisted));
         if (res.draft && (res.draft.body_html || res.draft.to_addr || res.draft.subject)) {
           if (res.draft.to_addr) setTo(res.draft.to_addr);
           if (res.draft.cc_addr) {
@@ -145,20 +159,23 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
         } else if (editorRef.current) {
           editorRef.current.innerHTML = `<p><br/></p>${sig}${quote}`;
         }
-        if (mode === 'reply' || mode === 'replyAll') setTimeout(focusEditorStart, 120);
+        if (mode === 'reply' || mode === 'replyAll') focusTimer = setTimeout(focusEditorStart, 120);
       })
       .catch(() => {
+        if (disposed) return;
         if (editorRef.current) editorRef.current.innerHTML = `<p><br/></p>${sig}${quote}`;
-        if (mode === 'reply' || mode === 'replyAll') setTimeout(focusEditorStart, 120);
-      });
+        if (mode === 'reply' || mode === 'replyAll') focusTimer = setTimeout(focusEditorStart, 120);
+      }).finally(() => { if (!disposed) setReadyKey(draftKey); });
 
     apiFetch('/mail/templates')
       .then((r) => setTemplates(r.templates || []))
       .catch(() => {});
+    return cleanup;
   }, [draftKey]);
 
   // Switch signature cleanly when changing sender mailbox
   function handleMailboxChange(nextEmail) {
+    if (loading || review || rewriting || sendingRef.current) return;
     setFromMailbox(nextEmail);
     const box = mailboxes.find((m) => m.email === nextEmail);
     if (editorRef.current && box) {
@@ -169,12 +186,13 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
     }
   }
 
-  // Save draft debounced
-  function scheduleDraftSave() {
+  function scheduleDraftSave(markAssisted = false) {
+    if (loading || sendingRef.current || review) return;
     const html = editorRef.current?.innerHTML || '';
     apiFetch(`/mail/drafts/${encodeURIComponent(draftKey)}`, {
       method: 'PUT',
       body: JSON.stringify({
+        assisted: assisted || markAssisted === true,
         mailbox: fromMailbox,
         to,
         cc,
@@ -204,6 +222,7 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
   }
 
   function applyTemplate(tpl) {
+    if (tpl.assisted) setAssisted(true);
     if (tpl.subject && !subject) setSubject(tpl.subject);
     if (editorRef.current) {
       const safeTpl = sanitizeRichHtml(tpl.body_html || '', { allowStyle: true });
@@ -219,6 +238,7 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
       body: JSON.stringify({
         name,
         subject,
+        assisted,
         body_html: editorRef.current?.innerHTML || '',
       }),
     });
@@ -229,35 +249,63 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
   }
 
   async function handleFilesSelected(files) {
-    const list = Array.from(files || []);
-    const converted = await Promise.all(list.map(fileToBase64Attachment));
-    setAttachments((prev) => [...prev, ...converted]);
+    if (sendingRef.current || review) return;
+    setPendingFiles(n => n + 1);
+    try {
+      const converted = await Promise.all(Array.from(files || [], fileToBase64Attachment));
+      setAttachments(prev => [...prev, ...converted]);
+    } catch {
+      notify?.(tr("Impossible de joindre le fichier."), 'error');
+    } finally {
+      setPendingFiles(n => n - 1);
+    }
   }
 
-  async function handleSend(e) {
+  function currentMessage() {
+    const reply = mode === 'reply' || mode === 'replyAll';
+    return {
+      fromMailbox, to, cc, bcc, subject, attachments,
+      html: editorRef.current?.innerHTML || '',
+      inReplyTo: reply ? (orig?.messageId || '') : '',
+      references: reply ? [orig?.references, orig?.messageId].filter(Boolean).join(' ').trim() : '',
+    };
+  }
+
+  function handleSend(e) {
     e.preventDefault();
+    if (loading || pendingFiles || sendingRef.current || review || rewriting || proposal || showTplModal) return;
     if (!to.trim()) {
       notify?.(tr("Veuillez renseigner au moins un destinataire"), 'error');
       return;
     }
+    const message = currentMessage();
+    if (assisted) {
+      const editor = editorRef.current;
+      const links = [...new Set(Array.from(editor.querySelectorAll('a[href]'), a=>a.getAttribute('href'))
+        .filter(href=>/^(https?:|mailto:|tel:)/i.test(href)))];
+      setReview({message, links, text: editor.innerText ?? editor.textContent});
+      return;
+    }
+    sendMessage(message);
+  }
+
+  function confirmReview() {
+    if (!review || sendingRef.current) return;
+    setReview(null);
+    const current = currentMessage();
+    if (Object.keys(current).some(key => current[key] !== review.message[key])) {
+      notify?.(tr("Le brouillon a changé. Votre texte a été conservé."));
+      return;
+    }
+    sendMessage(review.message);
+  }
+
+  async function sendMessage(message) {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
     setSending(true);
     try {
-      await apiFetch('/mail/send', {
-        method: 'POST',
-        body: JSON.stringify({
-          fromMailbox,
-          to,
-          cc,
-          bcc,
-          subject,
-          html: editorRef.current?.innerHTML || '',
-          inReplyTo: mode === 'reply' || mode === 'replyAll' ? (orig?.messageId || '') : '',
-          references: mode === 'reply' || mode === 'replyAll'
-            ? `${orig?.references || ''} ${orig?.messageId || ''}`.trim()
-            : '',
-          attachments,
-        }),
-      });
+      await apiFetch('/mail/send', {method:'POST', body:JSON.stringify(message)});
       await apiFetch(`/mail/drafts/${encodeURIComponent(draftKey)}`, { method: 'DELETE' }).catch(() => {});
       notify?.(tr("Message envoyé avec succès"));
       onSent?.();
@@ -265,6 +313,7 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
     } catch (err) {
       notify?.(err.message || tr("Échec de l’envoi SMTP"), 'error');
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   }
@@ -305,7 +354,8 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
       body.textContent=proposal.text;
       el.replaceChildren(body,...extras);
     }
-    scheduleDraftSave();
+    setAssisted(true);
+    scheduleDraftSave(true);
     notify?.(tr("Proposition appliquée au brouillon"));
   }
 
@@ -313,7 +363,8 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
     <div className="fixed inset-0 z-50 flex flex-col bg-white sm:items-center sm:justify-center sm:bg-slate-900/45 sm:p-4">
       <form
         onSubmit={handleSend}
-        onBlur={scheduleDraftSave}
+        onBlur={() => scheduleDraftSave()}
+        inert={Boolean(review || proposal || sending || loading)}
         className={`flex flex-col bg-white overflow-hidden transition-all w-full h-full sm:rounded-2xl sm:shadow-2xl sm:border sm:border-slate-200 ${
           maximized ? 'sm:h-[94vh]' : 'sm:max-w-3xl sm:h-[82vh]'
         }`}
@@ -365,12 +416,12 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
             </button>
             <button
               type="submit"
-              disabled={sending}
+              disabled={Boolean(sending || loading || pendingFiles || rewriting || proposal || review || showTplModal)}
               data-testid="compose-send-btn"
               className="inline-flex items-center gap-1.5 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3.5 text-sm font-semibold text-white shadow-sm disabled:opacity-50 cursor-pointer"
             >
               {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-              <span>{sending ? tr("Envoi…") : tr("Envoyer")}</span>
+              <span>{sending ? tr("Envoi…") : assisted ? tr("Relire") : tr("Envoyer")}</span>
             </button>
           </div>
         </div>
@@ -671,6 +722,32 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
           </span>
         </div>
       </form>
+      {review && (
+        <div className="fixed inset-0 z-[80] bg-slate-950/50 flex items-center justify-center p-3"
+          role="dialog" aria-modal="true" aria-labelledby="review-title"
+          onKeyDown={e=>{if(e.key==='Escape')setReview(null);}}>
+          <section className="w-full max-w-xl rounded-2xl bg-white text-slate-900 flex flex-col max-h-[90dvh]">
+            <h2 id="review-title" className="px-4 pt-4 font-bold">{tr("Relire avant l’envoi")}</h2>
+            <div className="overflow-auto p-4 text-sm space-y-3 break-words">
+              <dl className="space-y-1">
+                {[[tr("De :"),fromMailbox],[tr("À :"),to],['Cc',cc],['Bcc',bcc],[tr("Objet :"),subject]].map(([label,value])=>
+                  value && <div key={label}><dt className="inline font-semibold">{label} </dt><dd className="inline">{value}</dd></div>)}
+              </dl>
+              {attachments.length>0 && <ul>{attachments.map((file,i)=><li key={i}><Paperclip className="inline" size={14}/> {file.filename}</li>)}</ul>}
+              <p className="rounded-xl bg-slate-50 p-3 whitespace-pre-wrap">{review.text}</p>
+              {review.links.length>0 && <div>
+                <strong>{tr("Liens du message")}</strong>
+                <ul>{review.links.map(link=><li className="break-all" key={link}><bdi>{link}</bdi></li>)}</ul>
+              </div>}
+              <p className="text-xs text-amber-900">{tr("Vérifiez les noms, dates, montants et engagements. Aucun envoi automatique.")}</p>
+            </div>
+            <div className="flex flex-wrap gap-2 p-3 justify-end border-t text-sm font-semibold">
+              <button type="button" className="min-h-11 px-3 rounded-xl border" autoFocus onClick={()=>setReview(null)}>{tr("Modifier")}</button>
+              <button type="button" className="min-h-11 px-4 rounded-xl bg-indigo-600 text-white" data-testid="confirm-reviewed-send" onClick={confirmReview}>{tr("Envoyer maintenant")}</button>
+            </div>
+          </section>
+        </div>
+      )}
       {proposal && (
         <div className="fixed inset-0 z-[80] bg-slate-950/50 flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-labelledby="suggestion-title" onKeyDown={e=>{if(e.key==='Escape')setProposal(null)}}>
           <section className="w-full max-w-xl bg-white rounded-2xl shadow-xl flex flex-col max-h-[88dvh]">

@@ -2130,5 +2130,29 @@
   "Redirection invalide": [
     "Invalid redirect",
     "Redirección no válida"
+  ],
+  "Relire": [
+    "Review",
+    "Revisar"
+  ],
+  "Relire avant l’envoi": [
+    "Review before sending",
+    "Revisar antes de enviar"
+  ],
+  "Modifier": [
+    "Edit",
+    "Editar"
+  ],
+  "Envoyer maintenant": [
+    "Send now",
+    "Enviar ahora"
+  ],
+  "Impossible de joindre le fichier.": [
+    "Unable to attach the file.",
+    "No se pudo adjuntar el archivo."
+  ],
+  "Liens du message": [
+    "Message links",
+    "Enlaces del mensaje"
   ]
 }
