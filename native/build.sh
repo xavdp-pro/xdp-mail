@@ -39,11 +39,11 @@ else
  build="$cache/arm"
  if [[ ${1:-} == fdroid ]]; then
   build="$cache/arm-fdroid"
-  # The extracted library belongs to the pinned upstream tag, not the parent Git repository.
-  map="-ffile-prefix-map=$src=llama.cpp-b13540"
-  options+=(-DLLAMA_BUILD_APP=OFF -DGIT_EXE=OFF -DLLAMA_BUILD_COMMIT=b13540 -DLLAMA_BUILD_NUMBER=13540
-    -DCMAKE_DISABLE_FIND_PACKAGE_Git=ON -DGIT_EXECUTABLE=OFF "-DCMAKE_C_FLAGS=$map" "-DCMAKE_CXX_FLAGS=$map")
  fi
+ # The extracted library belongs to the pinned upstream tag, not the parent Git repository.
+ map="-ffile-prefix-map=$src=llama.cpp-b13540"
+ options+=(-DLLAMA_BUILD_APP=OFF -DGIT_EXE=OFF -DLLAMA_BUILD_COMMIT=b13540 -DLLAMA_BUILD_NUMBER=13540
+   -DCMAKE_DISABLE_FIND_PACKAGE_Git=ON -DGIT_EXECUTABLE=OFF "-DCMAKE_C_FLAGS=$map" "-DCMAKE_CXX_FLAGS=$map")
  ndk="${ANDROID_NDK_HOME:-${ANDROID_HOME:-$HOME/Android/Sdk}/ndk/27.2.12479018}"
  if ! grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*27\.2\.12479018[[:space:]]*$' "$ndk/source.properties"; then
   echo 'XDP Mail requires Android NDK 27.2.12479018' >&2
