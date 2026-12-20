@@ -19,12 +19,14 @@ import {
   Plus,
   Trash2,
   Sparkles,
+  Mic,
 } from 'lucide-react';
 import { apiFetch } from '../api';
 import { compareWording } from '../ai/writing.js';
 import { compatible, usableModel } from '../ai/models';
 import { getLocalModelStatus, rewriteDraft } from '../ai/localAi';
 import { escapeHtmlText, sanitizeRichHtml } from '../sanitize';
+import ReplyIntent, {hasAndroidDictation} from './ReplyIntent';
 import NiceSelect from './NiceSelect';
 import UiDialogModal from './UiDialogModal';
 
@@ -95,6 +97,7 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
   const [pendingFiles, setPendingFiles] = useState(0);
   const [templates, setTemplates] = useState([]);
   const [showTemplates, setShowTemplates] = useState(false);
+  const [dictation,setDictation] = useState(null);
   const [proposal,setProposal] = useState(null);
   const [proofLanguage,setProofLanguage] = useState(language);
   const [rewriting,setRewriting] = useState(false);
@@ -155,6 +158,7 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
     let focusTimer;
     const cleanup = () => { disposed = true; clearTimeout(focusTimer); };
     setReview(null);
+    setDictation(null);
     if (context?.aiDraftHtml && editorRef.current) {
       setReadyKey(draftKey);
       if (readyKey !== null) return cleanup;
@@ -298,7 +302,7 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
 
   function handleSend(e) {
     e.preventDefault();
-    if (loading || pendingFiles || sendingRef.current || review || rewriting || proposal || showTplModal) return;
+    if (loading || pendingFiles || sendingRef.current || review || rewriting || proposal || dictation || showTplModal) return;
     if (!to.trim()) {
       notify?.(tr("Veuillez renseigner au moins un destinataire"), 'error');
       return;
@@ -367,6 +371,29 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
     finally { setRewriting(false); }
   }
 
+  function insertDictation(text) {
+    const el=editorRef.current;
+    setDictation(null);
+    if (!el || !text || loading || dictation.key!==draftKey || el.innerHTML!==dictation.html) {
+      return notify?.(tr("Le brouillon a changé. Texte conservé."));
+    }
+    const paragraph=document.createElement('p');
+    text.split(/\r?\n/).forEach((line,i)=>{
+      if(i) paragraph.append(document.createElement('br'));
+      paragraph.append(document.createTextNode(line));
+    });
+    const tail=el.querySelector('[data-gbs-sig],blockquote');
+    // Keep the blank separator before the signature or quoted conversation.
+    const boundary=tail?.previousSibling?.nodeName==='BR' ? tail.previousSibling : tail;
+    const first=el.firstChild;
+    if(first?.nodeName==='P' && first.innerHTML==='<br>' && first.nextSibling===boundary)
+      first.replaceWith(paragraph);
+    else if(boundary) boundary.before(paragraph);
+    else el.append(paragraph);
+    setAssisted(true);
+    scheduleDraftSave(true);
+  }
+
   function acceptProposal() {
     const el = editorRef.current;
     setProposal(null);
@@ -390,7 +417,7 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
       <form
         onSubmit={handleSend}
         onBlur={() => scheduleDraftSave()}
-        inert={Boolean(review || proposal || sending || loading)}
+        inert={Boolean(review || proposal || dictation || sending || loading)}
         className={`flex flex-col bg-white overflow-hidden transition-all w-full h-full sm:rounded-2xl sm:shadow-2xl sm:border sm:border-slate-200 ${
           maximized ? 'sm:h-[94vh]' : 'sm:max-w-3xl sm:h-[82vh]'
         }`}
@@ -442,7 +469,7 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
             </button>
             <button
               type="submit"
-              disabled={Boolean(sending || loading || pendingFiles || rewriting || proposal || review || showTplModal)}
+              disabled={Boolean(sending || loading || pendingFiles || rewriting || proposal || dictation || review || showTplModal)}
               data-testid="compose-send-btn"
               className="inline-flex items-center gap-1.5 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3.5 text-sm font-semibold text-white shadow-sm disabled:opacity-50 cursor-pointer"
             >
@@ -723,6 +750,18 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
             <ListOrdered size={18} />
           </button>
           <div className="h-5 w-px bg-slate-300 mx-1 shrink-0" />
+          {hasAndroidDictation && (
+            <button type="button" aria-label={tr("Dicter un paragraphe")} title={tr("Dicter un paragraphe")}
+              data-testid="compose-dictate" disabled={rewriting || loading}
+              className="shrink-0 h-11 w-11 inline-flex items-center justify-center rounded-lg text-indigo-700 hover:bg-indigo-50"
+              onClick={()=>{
+                setShowAiMenu(false);
+                setShowTemplates(false);
+                setDictation({key:draftKey,html:editorRef.current.innerHTML});
+              }}>
+              <Mic size={18}/>
+            </button>
+          )}
           {aiSettings?.enabled !== false && (
             <button
               type="button"
@@ -785,6 +824,7 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
           </section>
         </div>
       )}
+      {dictation && <ReplyIntent dictation onClose={()=>setDictation(null)} onApply={insertDictation}/>}
       {proposal && (
         <div className="fixed inset-0 z-[80] bg-slate-950/50 flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-labelledby="suggestion-title" onKeyDown={e=>{if(e.key==='Escape')setProposal(null)}}>
           <section className="w-full max-w-xl bg-white rounded-2xl shadow-xl flex flex-col max-h-[88dvh]">

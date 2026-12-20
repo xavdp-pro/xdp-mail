@@ -2266,5 +2266,25 @@
   "La reformulation risque de modifier une action. Texte conservé.": [
     "The rewrite may change an action. Your text was kept.",
     "La reformulación podría cambiar una acción. Se ha conservado tu texto."
+  ],
+  "Dicter un paragraphe": [
+    "Dictate a paragraph",
+    "Dictar un párrafo"
+  ],
+  "Relisez le texte avant de l’ajouter à la fin de votre message. La dictée ne reformule rien.": [
+    "Review the text before adding it to the end of your message. Dictation keeps your wording.",
+    "Revisa el texto antes de añadirlo al final del mensaje. El dictado conserva tus palabras."
+  ],
+  "Texte à insérer": [
+    "Text to insert",
+    "Texto para insertar"
+  ],
+  "Dictez ou saisissez un paragraphe.": [
+    "Dictate or type a paragraph.",
+    "Dicta o escribe un párrafo."
+  ],
+  "Ajouter au brouillon": [
+    "Add to draft",
+    "Añadir al borrador"
   ]
 }
