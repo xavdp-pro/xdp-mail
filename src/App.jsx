@@ -196,7 +196,8 @@ export default function App() {
 
   const [composeCtx, setComposeCtx] = useState(null);
   const [replyRequest,setReplyRequest]=useState(null);
-  useEffect(()=>setReplyRequest(null),[activeMsg,activeMailbox,composeCtx]);
+  // Read flags and tags change without changing the message being answered.
+  useEffect(()=>setReplyRequest(null),[activeMsg?.uid,activeMsg?.folder,activeMailbox,composeCtx]);
   const [showAccountsModal, setShowAccountsModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [briefing, setBriefing] = useState(null);
@@ -239,16 +240,42 @@ export default function App() {
     if (trRes?.senders) setTrustedSenders(trRes.senders);
   }, []);
 
+  const currentMailbox = useRef(activeMailbox);
+  const messageSequence = useRef(0);
+  const loadSeqRef = useRef(0);
+  const closeMessage = useCallback(() => {
+    messageSequence.current++;
+    setMsgLoading(false);
+    setActiveMsg(null);
+    setThreadMessages([]);
+    localStorage.removeItem('gbs-active-msg');
+  }, []);
+  const selectMailbox = useCallback((email) => {
+    if (email !== currentMailbox.current) {
+      if (currentMailbox.current) closeMessage();
+      loadSeqRef.current++;
+      setMessages([]);
+      setTotal(0);
+      setListLoading(false);
+      setFolders([]);
+      currentMailbox.current = email;
+      setActiveMailbox(email);
+    }
+    if (email) localStorage.setItem('gbs-active-mailbox', email);
+    else localStorage.removeItem('gbs-active-mailbox');
+  }, [closeMessage]);
+
   const loadMailboxes = useCallback(async (preferredEmail = '') => {
+    const requestedFor = currentMailbox.current;
     const res = await apiFetch('/mail/accounts');
+    if (requestedFor !== currentMailbox.current) return;
     const boxes = res.mailboxes || [];
     setMailboxes(boxes);
-    const stored = preferredEmail || localStorage.getItem('gbs-active-mailbox') || '';
+    const stored = preferredEmail || currentMailbox.current;
     const chosen = boxes.find((b) => b.email === stored)?.email || boxes[0]?.email || '';
-    setActiveMailbox(chosen);
-    if (chosen) localStorage.setItem('gbs-active-mailbox', chosen);
+    selectMailbox(chosen);
     return boxes;
-  }, []);
+  }, [selectMailbox]);
 
   useEffect(() => {
     if (!user) return;
@@ -259,13 +286,12 @@ export default function App() {
   const loadFolders = useCallback(async (boxEmail) => {
     if (!boxEmail) return;
     const res = await apiFetch(`/mail/folders?mailbox=${encodeURIComponent(boxEmail)}`);
-    setFolders(res.folders || []);
+    if (boxEmail === currentMailbox.current) setFolders(res.folders || []);
   }, []);
 
   const folderCacheRef = useRef(new Map());
-  const loadSeqRef = useRef(0);
   const loadMessages = useCallback(async ({ silent = false } = {}) => {
-    if (!activeMailbox) return;
+    if (!activeMailbox || activeMailbox !== currentMailbox.current) return;
     const seq = ++loadSeqRef.current;
     const isDefaultView = !searchQ && filterRead === 'all' && filterAtt === 'all' && filterPeriod === 'all' && filterTag === 'all' && page === 1;
     const cacheKey = `${activeMailbox}::${activeFolder}`;
@@ -324,7 +350,7 @@ export default function App() {
       const now = Date.now();
       if (now - lastPollAtRef.current < 4000) return;
       lastPollAtRef.current = now;
-      loadMailboxes(activeMailbox).catch(() => {});
+      loadMailboxes().catch(() => {});
       loadFolders(activeMailbox).catch(() => {});
       loadMessages({ silent: true }).catch(() => {});
     };
@@ -349,7 +375,7 @@ export default function App() {
         method: 'POST',
         body: JSON.stringify({ mailbox: activeMailbox }),
       });
-      await Promise.all([loadMailboxes(activeMailbox), loadFolders(activeMailbox), loadMessages({ silent: true })]);
+      await Promise.all([loadMailboxes(), loadFolders(activeMailbox), loadMessages({ silent: true })]);
       notify(tr("Boîte synchronisée avec le serveur IMAP"));
     } catch (err) {
       notify(err.message || tr("Échec de synchronisation IMAP"), 'error');
@@ -361,14 +387,17 @@ export default function App() {
   const restoredMsgRef = useRef(false);
 
   async function handleSelectMessage(item, { silent = false } = {}) {
+    const request = ++messageSequence.current;
     setMsgLoading(true);
     try {
       const folder = item.folder || activeFolder;
       const targetMailbox = item.mailbox || activeMailbox;
+      if (targetMailbox !== currentMailbox.current) return;
       const [msgRes, threadRes] = await Promise.all([
         apiFetch(`/mail/messages/${item.uid}?mailbox=${encodeURIComponent(targetMailbox)}&folder=${encodeURIComponent(folder)}`),
         apiFetch(`/mail/messages/${item.uid}/thread?mailbox=${encodeURIComponent(targetMailbox)}&folder=${encodeURIComponent(folder)}`),
       ]);
+      if (request !== messageSequence.current || targetMailbox !== currentMailbox.current) return;
       const full = msgRes.message;
       setActiveMsg(full);
       setThreadMessages(threadRes.messages || []);
@@ -385,20 +414,22 @@ export default function App() {
           method: 'PATCH',
           body: JSON.stringify({ mailbox: targetMailbox, folder: full.folder, read: true }),
         }).then(() => {
+          if (targetMailbox !== currentMailbox.current) return;
           setMessages((prev) => prev.map((m) => (m.uid === full.uid && m.folder === full.folder ? { ...m, read: true } : m)));
-          setActiveMsg((cur) => (cur && cur.uid === full.uid ? { ...cur, read: true } : cur));
+          setActiveMsg((cur) => (cur && cur.uid === full.uid && cur.folder === full.folder ? { ...cur, read: true } : cur));
           loadFolders(targetMailbox);
-          loadMailboxes(targetMailbox);
+          loadMailboxes();
         }).catch(() => {});
       }
     } catch (err) {
+      if (request !== messageSequence.current) return;
       if (silent) {
         localStorage.removeItem('gbs-active-msg');
       } else {
         notify(err.message || tr("Impossible d’ouvrir ce message"), 'error');
       }
     } finally {
-      setMsgLoading(false);
+      if (request === messageSequence.current) setMsgLoading(false);
     }
   }
 
@@ -437,32 +468,35 @@ export default function App() {
   }
 
   async function handleToggleRead(msg) {
+    const selection = messageSequence.current;
     try {
       const nextRead = !msg.read;
       await apiFetch(`/mail/messages/${msg.uid}/read`, {
         method: 'PATCH',
         body: JSON.stringify({ mailbox: activeMailbox, folder: msg.folder, read: nextRead }),
       });
+      if (activeMailbox !== currentMailbox.current) return;
       setMessages((prev) => prev.map((m) => (m.uid === msg.uid && m.folder === msg.folder ? { ...m, read: nextRead } : m)));
-      if (activeMsg?.uid === msg.uid && activeMsg?.folder === msg.folder) setActiveMsg((c) => ({ ...c, read: nextRead }));
+      if (selection === messageSequence.current && activeMsg?.uid === msg.uid && activeMsg?.folder === msg.folder) setActiveMsg((c) => ({ ...c, read: nextRead }));
       loadFolders(activeMailbox);
-      loadMailboxes(activeMailbox);
+      loadMailboxes();
     } catch (err) {
       notify(err.message || tr("Impossible de modifier le statut de lecture"), 'error');
     }
   }
 
   async function handleMoveMessage(msg, destination) {
+    const selection = messageSequence.current;
     try {
       await apiFetch(`/mail/messages/${msg.uid}/move`, {
         method: 'PATCH',
         body: JSON.stringify({ mailbox: activeMailbox, folder: msg.folder, destination }),
       });
+      if (activeMailbox !== currentMailbox.current) return;
       setMessages((prev) => prev.filter((m) => !(m.uid === msg.uid && m.folder === msg.folder)));
       setTotal((t) => Math.max(0, t - 1));
-      if (activeMsg?.uid === msg.uid && activeMsg?.folder === msg.folder) {
-        setActiveMsg(null);
-        localStorage.removeItem('gbs-active-msg');
+      if (selection === messageSequence.current && activeMsg?.uid === msg.uid && activeMsg?.folder === msg.folder) {
+        closeMessage();
       }
       loadFolders(activeMailbox);
       notify(destination === '__TRASH__' ? tr("Message déplacé dans la corbeille") : tr("Message déplacé"));
@@ -474,6 +508,7 @@ export default function App() {
   async function handleBulkRead(read) {
     const byFolder = groupSelectionByFolder(selectedUids);
     if (!byFolder.size) return;
+    const selection = messageSequence.current;
     try {
       for (const [folder, uids] of byFolder.entries()) {
         await apiFetch('/mail/messages/bulk-read', {
@@ -481,14 +516,15 @@ export default function App() {
           body: JSON.stringify({ mailbox: activeMailbox, folder, uids, read: Boolean(read) }),
         });
       }
+      if (activeMailbox !== currentMailbox.current) return;
       setMessages((prev) => prev.map((m) => (selectedUids.has(`${m.folder}::${m.uid}`) ? { ...m, read: Boolean(read) } : m)));
-      if (activeMsg && selectedUids.has(`${activeMsg.folder}::${activeMsg.uid}`)) {
+      if (selection === messageSequence.current && activeMsg && selectedUids.has(`${activeMsg.folder}::${activeMsg.uid}`)) {
         setActiveMsg((c) => ({ ...c, read: Boolean(read) }));
       }
       const totalCount = selectedUids.size;
       setSelectedUids(new Set());
       loadFolders(activeMailbox);
-      loadMailboxes(activeMailbox);
+      loadMailboxes();
       notify(tr("{} message(s) marqué(s) comme {}", totalCount, read ? tr('lu(s)') : tr('non lu(s)')));
     } catch (err) {
       notify(err.message || tr("Impossible de modifier le statut du lot"), 'error');
@@ -499,6 +535,7 @@ export default function App() {
     const targetSet = customKeys || selectedUids;
     const byFolder = groupSelectionByFolder(targetSet);
     if (!byFolder.size) return;
+    const selection = messageSequence.current;
     try {
       for (const [folder, uids] of byFolder.entries()) {
         if (folder === destination) continue;
@@ -507,9 +544,9 @@ export default function App() {
           body: JSON.stringify({ mailbox: activeMailbox, folder, uids, destination }),
         });
       }
-      if (activeMsg && targetSet.has(`${activeMsg.folder}::${activeMsg.uid}`)) {
-        setActiveMsg(null);
-        localStorage.removeItem('gbs-active-msg');
+      if (activeMailbox !== currentMailbox.current) return;
+      if (selection === messageSequence.current && activeMsg && targetSet.has(`${activeMsg.folder}::${activeMsg.uid}`)) {
+        closeMessage();
       }
       const totalCount = targetSet.size;
       setSelectedUids(new Set());
@@ -521,13 +558,15 @@ export default function App() {
   }
 
   async function handleUpdateTags(msg, tagIds) {
+    const selection = messageSequence.current;
     try {
       const res = await apiFetch(`/mail/messages/${msg.uid}/tags`, {
         method: 'PATCH',
         body: JSON.stringify({ mailbox: activeMailbox, folder: msg.folder, tagIds }),
       });
+      if (activeMailbox !== currentMailbox.current) return;
       setMessages((prev) => prev.map((m) => (m.uid === msg.uid && m.folder === msg.folder ? { ...m, tags: res.tags } : m)));
-      if (activeMsg?.uid === msg.uid && activeMsg?.folder === msg.folder) setActiveMsg((c) => ({ ...c, tags: res.tags }));
+      if (selection === messageSequence.current && activeMsg?.uid === msg.uid && activeMsg?.folder === msg.folder) setActiveMsg((c) => ({ ...c, tags: res.tags }));
     } catch (err) {
       notify(err.message || tr("Impossible de mettre à jour les tags"), 'error');
     }
@@ -631,8 +670,7 @@ export default function App() {
       } else if (s.mobileDrawerOpen) {
         setMobileDrawerOpen(false);
       } else if (s.activeMsg) {
-        localStorage.removeItem('gbs-active-msg');
-        setActiveMsg(null);
+        closeMessage();
       } else {
         CapApp.minimizeApp().catch(() => {});
       }
@@ -704,13 +742,11 @@ export default function App() {
                   key={box.email}
                   type="button"
                   onClick={() => {
-                    setActiveMailbox(box.email);
-                    localStorage.setItem('gbs-active-mailbox', box.email);
+                    selectMailbox(box.email);
                     localStorage.setItem('gbs-active-folder', 'INBOX');
-                    localStorage.removeItem('gbs-active-msg');
                     setActiveFolder('INBOX');
                     setPage(1);
-                    setActiveMsg(null);
+                    if (box.email === activeMailbox) closeMessage();
                   }}
                   className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
                     active
@@ -928,9 +964,8 @@ export default function App() {
               onSelectFolder={(path) => {
                 setActiveFolder(path);
                 localStorage.setItem('gbs-active-folder', path);
-                localStorage.removeItem('gbs-active-msg');
                 setPage(1);
-                setActiveMsg(null);
+                closeMessage();
                 setMobileDrawerOpen(false);
               }}
               onCompose={() => {
@@ -1010,8 +1045,7 @@ export default function App() {
                 aiSettings={aiSettings}
                 onAiReply={handleAiReply}
                 onBack={() => {
-                  setActiveMsg(null);
-                  localStorage.removeItem('gbs-active-msg');
+                  closeMessage();
                 }}
               />
             </div>
