@@ -58,7 +58,7 @@ import javax.mail.util.ByteArrayDataSource;
 /**
  * On-device mail engine: IMAP sync, SQLite cache, SMTP send.
  * Credentials live only in Android Keystore-backed EncryptedSharedPreferences.
- * No server is involved: every network call goes directly from the phone to the user's mail provider.
+ * IMAP and SMTP connect to the mail provider. Discovery can also query DNS and autoconfiguration services.
  */
 @CapacitorPlugin(name = "MailEngine")
 public class MailEnginePlugin extends Plugin {

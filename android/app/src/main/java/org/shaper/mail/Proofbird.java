@@ -45,6 +45,7 @@ final class Proofbird {
                 float[][] logits=((float[][][])output.get("logits_labels").get().getValue())[0];
                 float[][] errors=((float[][][])output.get("logits_d").get().getValue())[0];
                 JSArray tags = new JSArray();
+                // Require a word with an error probability of at least 0.8 before applying any tags.
                 boolean edit=false;
                 for (int i=0;i<starts.length();i++) {
                     int pos=starts.getInt(i);
@@ -55,6 +56,7 @@ final class Proofbird {
                     for (int k=1;k<row.length;k++) if (row[k]>row[best]) best=k;
                     double sum=0;
                     if (best!=0) for(float x:row) sum+=Math.exp(x-row[best]);
+                    // The best logit has unit weight after rescaling, so its probability is 1 / sum.
                     tags.put(sum<=1.25 ? best : 0);
                 }
                 return edit ? tags : new JSArray();

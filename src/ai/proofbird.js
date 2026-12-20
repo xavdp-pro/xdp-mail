@@ -16,6 +16,7 @@ function pieces(word) {
   return result;
 }
 
+// Each label belongs to the first WordPiece of a word. Keep original character offsets for edits.
 export function* chunks(text) {
   let ids=[vocab['[CLS]']], starts=[], words=[];
   const finish=()=>({ids:[...ids,vocab['[SEP]']],starts,words});
@@ -46,6 +47,7 @@ function transform(word,label) {
 
 export async function proofread(source,predict) {
   let text=source;
+  // Stop repeated predictions before a pair of competing corrections can oscillate.
   const seen=new Set([source]);
   for(let pass=0;pass<3;pass++){
     const edits=[];

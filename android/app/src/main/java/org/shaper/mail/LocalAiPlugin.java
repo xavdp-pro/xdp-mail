@@ -30,8 +30,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * On-device local AI model manager (GGUF downloader with live progress, network awareness,
- * disk space check, cancel & delete). Models are stored strictly inside app-private storage.
+ * On-device GGUF and ONNX model manager with download progress, network checks,
+ * cancellation and SHA-256 verification. Models live in app-private storage.
  */
 @CapacitorPlugin(name = "LocalAi")
 public class LocalAiPlugin extends Plugin {
@@ -143,6 +143,7 @@ public class LocalAiPlugin extends Plugin {
         return spec.digest.equals(actual.toString());
     }
 
+    // Reserve the Android low-memory threshold before comparing available RAM with model limits.
     private long[] memory() {
         try {
             ActivityManager am = (ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE);

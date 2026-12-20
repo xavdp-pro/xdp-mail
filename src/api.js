@@ -1,7 +1,7 @@
 import {tr} from './locale.js';
 // On-device API adapter: same contract as the webmail `apiFetch`, but every route is served
 // locally (native MailEngine plugin for IMAP/SMTP + SQLite, localStorage for UI preferences).
-// No HTTP request ever leaves the phone except direct IMAP/SMTP to the user's own provider.
+// Mail sync and delivery contact the provider. Account discovery may also query DNS and configuration services.
 import { registerPlugin } from '@capacitor/core';
 
 const MailEngine = registerPlugin('MailEngine');

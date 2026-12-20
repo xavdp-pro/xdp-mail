@@ -2,10 +2,10 @@ import {tr} from '../locale.js';
 import { correction, basicCorrection } from './proofread.js';
 import { usableModel } from './models.js';
 /**
- * Local-only AI orchestration layer for SHAPER Mail Mobile.
- * - Zero external AI calls: invokes optional Capacitor `LocalAi` (llama.cpp GGUF) plugin when installed,
- *   otherwise falls back transparently to deterministic on-device rules (`mode: 'rules-only'`).
- * - Always wraps email text through `promptShield.js` before any analysis or drafting.
+ * Run analysis and composition on Android through the LocalAi plugin.
+ * Analysis isolates untrusted message content. Replies use only the user instruction.
+ * Basic rules cover analysis and French corrections when models are unavailable.
+ * Rewriting and reply generation require a compatible installed writing model.
  */
 import { registerPlugin, Capacitor } from '@capacitor/core';
 import { auditAiOutput, buildIsolatedPrompt, detectPromptInjection, sanitizeEmailForAi } from './promptShield.js';

@@ -1,10 +1,41 @@
 # XDP Mail for Android
 
-Copyright 2026 XDP Advanced Dynamic AI Systems LLC
+XDP Mail is a multi-account IMAP and SMTP client for Android 8 and later. The interface supports English, French and Spanish. Email works without AI models. Optional models run on the device.
 
-SPDX-License-Identifier: GPL-3.0-or-later
+[Download the signed APK](https://mail.xavdp.pro/XDP-Mail-1.1.0.apk) · [Check the release digest](https://mail.xavdp.pro/SHA256SUMS) · [Read the Android test guide](docs/ANDROID-VALIDATION.md)
 
-XDP Mail is free software. You can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. This program is distributed without any warranty, including the implied warranties of merchantability and fitness for a particular purpose. See LICENSE for details.
+## Get started
+
+1. Install the APK and add a mailbox. Use the IMAP and SMTP settings supplied by your email provider. Some providers require an app password.
+2. Choose a language in Settings. Open **AI assistant** to see available models and the recommended writing model.
+3. Download only the models you need. Use Wi-Fi for large files. The app verifies each file before installation.
+4. Choose **French spelling and grammar** for conservative corrections. Use **Rewrite** for alternative wording. To draft a reply, type or dictate your instructions, review the proposal and open the composer. Check the recipient, commitments, dates and amounts before sending.
+
+## Model compatibility
+
+Neural models require ARM64. The thresholds below use decimal units. Usable memory is available RAM minus the Android low-memory threshold. When Android reports low memory the app treats usable RAM as zero. Each download also needs 150 MB of spare storage beyond the file size.
+
+| Model | Purpose | Download | Minimum total RAM | Minimum usable RAM |
+| --- | --- | ---: | ---: | ---: |
+| Proofbird GECToR | French proofreading | 420 MB | 2.6 GB | 1.2 GB |
+| Liquid AI LFM2.5 1.2B | Replies, rewriting and summaries | 696 MB | 3.5 GB | 1.1 GB |
+| Qwen 2.5 0.5B | Lightweight writing | 491 MB | 2.6 GB | 850 MB |
+| Qwen 2.5 1.5B | Writing | 1.12 GB | 5.2 GB | 1.5 GB |
+
+Proofbird is independent of the writing model. Grammar checking currently covers French only. Basic French rules remain available without a model. Rewriting and generated replies require a compatible installed writing model. Offline dictation requires Android 12 or later and a compatible on-device recognizer for the selected language.
+
+## Data flow
+
+The Android client caches messages in SQLite. Android Keystore protects the keys used to encrypt saved credentials. Synchronization and sending contact your mail provider. Automatic setup may query DNS and configuration services using the mailbox domain. Loading remote images can contact the image host. Model downloads use Hugging Face and its delivery network.
+
+Email analysis processes the selected message on the phone. The reply generator receives the instructions you enter. Review the result before opening the composer, which can add your signature and quote the original message.
+
+## Source and contributions
+
+    git clone https://mail.xavdp.pro/xdp-mail.git
+    cd xdp-mail
+
+The main branch contains the latest documentation. Use the v1.1.0 tag to retrieve the published source snapshot. Keep code comments, documentation, tests and commit messages in English. Preserve localized user-facing text and language-specific test samples. Include regression tests with changes to model selection or draft handling.
 
 ## Build 1.1.0 (version code 7)
 
@@ -18,7 +49,13 @@ Use Linux x86_64, Node 22, npm, JDK 21, Android SDK 36, NDK 27.2.12479018, CMake
 
 Install app/build/outputs/apk/debug/app-debug.apk with adb install -r. The debug application ID ends in .debug. For a release, run ./gradlew assembleRelease without a keystore and sign the unsigned APK with your own Android signing key using apksigner. A different signing certificate cannot update the official installation. Back up your data before switching distributions.
 
-## Scope and dependencies
+## License and dependencies
+
+Copyright 2026 XDP Advanced Dynamic AI Systems LLC
+
+SPDX-License-Identifier: GPL-3.0-or-later
+
+XDP Mail is free software. You can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. This program is distributed without any warranty, including the implied warranties of merchantability and fitness for a particular purpose. See LICENSE for details.
 
 The GPL grant covers original XDP Mail Android code. Third-party components retain their licenses. The distribution site, hosted services and private signing keys are separate. No model weights are bundled. Email works without model downloads. IMAP and SMTP communicate with your provider. Automatic discovery can query DNS and mail configuration services. The optional model downloads come from Hugging Face. The app uses the Android on-device speech recognizer only when available.
 
