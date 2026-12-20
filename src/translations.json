@@ -1,4 +1,12 @@
 {
+  "Mode mémoire réduite · La rédaction peut prendre plus de temps.": [
+    "Low-memory mode · Writing may take longer.",
+    "Modo de memoria reducida · La redacción puede tardar más."
+  ],
+  "Limite du modèle atteinte. Raccourcissez le texte ou la consigne. Brouillon conservé.": [
+    "Model limit reached. Shorten the text or instruction. Your draft is unchanged.",
+    "Se alcanzó el límite del modelo. Acorta el texto o la instrucción. El borrador se conserva."
+  ],
   "Revoir la réponse précédente": [
     "Review previous reply",
     "Revisar la respuesta anterior"

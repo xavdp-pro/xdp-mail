@@ -20,6 +20,12 @@ final class ModelPolicy {
         if (LARGE.equals(id)) return 2;
         return SMALL.equals(id) ? 1 : 0;
     }
+    // Skip weight repacking near the usable RAM floor. Android's reserve
+    // has already been deducted. Never enable a model through this hint.
+    static boolean lowMemory(String id, long usable) {
+        return (LIQUID.equals(id) && usable < 1_600_000_000L)
+            || (LARGE.equals(id) && usable < 2_100_000_000L);
+    }
     static String blocked(String id, long total, long usable, boolean engine) {
         if (!engine) return "Moteur indisponible sur ce processeur";
         if (total <= 0 || usable < 0) return "Mémoire non détectée";
@@ -29,8 +35,8 @@ final class ModelPolicy {
         if (liquid && total < 3_500_000_000L) return "RAM insuffisante · 3,5 Go requis";
         if (total < (large ? 5_200_000_000L : 2_600_000_000L))
             return large ? "RAM insuffisante · 5,2 Go requis" : "RAM insuffisante · 2,6 Go requis";
-        // The isolated LFM2.5 arm64 runner peaked at 1,340,208 KiB on the Redmi.
-        long minimum = (large || liquid) ? 1_500_000_000L : proof ? 1_200_000_000L : 850_000_000L;
+        // LFM2.5 without weight repacking uses about 800 MB on the Redmi.
+        long minimum = large ? 1_500_000_000L : (proof || liquid) ? 1_200_000_000L : 850_000_000L;
         if (usable < minimum)
             return "Mémoire disponible insuffisante. Fermez des applications puis réessayez.";
         return "";

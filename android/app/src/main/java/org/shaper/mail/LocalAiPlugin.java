@@ -145,7 +145,7 @@ public class LocalAiPlugin extends Plugin {
         ENGINE = loaded;
     }
     private static native boolean engineAvailable();
-    private static native byte[] infer(byte[] path, byte[] system, byte[] user, int limit);
+    private static native byte[] infer(byte[] path, byte[] system, byte[] user, int limit, boolean lowMemory);
     private final AtomicBoolean generating = new AtomicBoolean();
     private final ModelTransfer.Checks checks = new ModelTransfer.Checks();
 
@@ -189,6 +189,7 @@ public class LocalAiPlugin extends Plugin {
             if (!installed && !ready && reason.isEmpty() && "offline".equals(network)) reason="Connexion nécessaire au téléchargement";
             info.put("downloaded",installed);
             info.put("blockedReason",reason);
+            info.put("lowMemory",reason.isEmpty() && ModelPolicy.lowMemory(e.getKey(),mem[1]));
             int rank=ModelPolicy.writingRank(e.getKey(),reason);
             if (rank>best) { best=rank; recommended=e.getKey(); }
             info.put("bytes", f.exists() ? f.length() : 0L);
@@ -376,7 +377,8 @@ public class LocalAiPlugin extends Plugin {
                     if ("damaged".equals(integrity) || !checks.check(f,spec.expectedBytes,spec.digest))
                         throw new Exception("Modèle endommagé, téléchargez-le à nouveau");
                 }
-                reason=blocked(id);
+                long[] mem=memory();
+                reason=ModelPolicy.blocked(id,mem[0],mem[1],ENGINE);
                 if (!reason.isEmpty()) throw new Exception(reason);
                 if (ModelPolicy.isProofreader(id)) {
                     if (idle != null) idle.cancel(false);
@@ -395,8 +397,13 @@ public class LocalAiPlugin extends Plugin {
                 }
                 byte[] result=infer(f.getAbsolutePath().getBytes(StandardCharsets.UTF_8),
                     call.getString("system","").getBytes(StandardCharsets.UTF_8),
-                    call.getString("user","").getBytes(StandardCharsets.UTF_8),call.getInt("maxTokens",192));
-                if (result==null || result.length==0) throw new Exception("Génération impossible");
+                    call.getString("user","").getBytes(StandardCharsets.UTF_8),call.getInt("maxTokens",192),
+                    ModelPolicy.lowMemory(id,mem[1]));
+                if (result==null) throw new Exception("Génération impossible");
+                if (result.length==0) {
+                    call.reject("Generation limit reached", "MAIL_GENERATION_LIMIT");
+                    return;
+                }
                 JSObject out=new JSObject();
                 out.put("text",new String(result,StandardCharsets.UTF_8));
                 call.resolve(out);

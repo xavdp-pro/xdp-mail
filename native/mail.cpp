@@ -8,17 +8,19 @@
 #include <thread>
 
 static std::string generate(const std::string &path, const std::string &system,
-                            const std::string &user, int limit) {
+                            const std::string &user, int limit, bool lowMemory=false) {
     static std::once_flag init;
     std::call_once(init, [] { llama_backend_init(); });
     using Model = std::unique_ptr<llama_model, decltype(&llama_model_free)>;
     using Context = std::unique_ptr<llama_context, decltype(&llama_free)>;
     using Sampler = std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)>;
+    auto options=llama_model_default_params();
+    if (lowMemory) options.use_extra_bufts=false;
 #ifdef MAIL_WORKER
     // One immutable model path per CPU worker. Only weights span requests.
     static
 #endif
-    Model model(llama_model_load_from_file(path.c_str(), llama_model_default_params()), llama_model_free);
+    Model model(llama_model_load_from_file(path.c_str(), options), llama_model_free);
     if (!model) throw std::runtime_error("model");
     const auto *vocab = llama_model_get_vocab(model.get());
     auto params = llama_context_default_params();
@@ -32,10 +34,9 @@ static std::string generate(const std::string &path, const std::string &system,
         std::vector<llama_token> ids(text.size()+8);
         int n = llama_tokenize(vocab,text.data(),text.size(),ids.data(),ids.size(),false,special);
         if(n<0) throw std::runtime_error("tokenize");
-        if(n>budget && budget>80) {
-            prompt.insert(prompt.end(),ids.begin(),ids.begin()+budget-64);
-            prompt.insert(prompt.end(),ids.begin()+n-64,ids.begin()+n);
-        } else prompt.insert(prompt.end(),ids.begin(),ids.begin()+std::min(n,budget));
+        // Dropping the middle can remove a condition or reverse a decision.
+        if(n>budget) throw std::length_error("prompt limit");
+        prompt.insert(prompt.end(),ids.begin(),ids.begin()+n);
     };
     // Only the template can introduce ChatML control tokens.
     const bool liquid = path.find("LFM2.5") != std::string::npos;
@@ -60,16 +61,19 @@ static std::string generate(const std::string &path, const std::string &system,
         llama_sampler_chain_add(sampler.get(),llama_sampler_init_dist(42));
     } else llama_sampler_chain_add(sampler.get(),llama_sampler_init_greedy());
     std::string output;
-    for(int i=0;i<std::clamp(limit,1,256);++i){
+    const int maximum=std::clamp(limit,1,256);
+    for(int i=0;i<=maximum;++i){
         auto token=llama_sampler_sample(sampler.get(),ctx.get(),-1);
-        if(llama_vocab_is_eog(vocab,token)) break;
+        if(llama_vocab_is_eog(vocab,token)) return output;
+        // Allow an end token just after the last permitted output token.
+        if(i==maximum) break;
         char buf[1024];
         int n=llama_token_to_piece(vocab,token,buf,sizeof(buf),0,false);
         if(n<0) throw std::runtime_error("piece");
         output.append(buf,n);
         decode(&token,1);
     }
-    return output;
+    throw std::length_error("output limit");
 }
 #ifdef MAIL_WORKER
 #include <iostream>
@@ -95,24 +99,30 @@ int main(int argc,char **argv){
     std::string system,user;
     std::getline(std::cin,system,'\0');
     std::getline(std::cin,user,'\0');
-    auto text=generate(argv[1],system,user,110);
+    std::string text;
+    try { text=generate(argv[1],system,user,110); }
+    catch(const std::length_error &) { return 6; }
     std::cout << text << std::endl;
     return text.empty();
 }
 #else
 #include <jni.h>
 extern "C" JNIEXPORT jbyteArray JNICALL
-Java_org_shaper_mail_LocalAiPlugin_infer(JNIEnv *env,jclass,jbyteArray path,jbyteArray system,jbyteArray user,jint limit){
+Java_org_shaper_mail_LocalAiPlugin_infer(JNIEnv *env,jclass,jbyteArray path,jbyteArray system,jbyteArray user,jint limit,jboolean lowMemory){
     auto read=[env](jbyteArray data){
         std::string s(env->GetArrayLength(data),'\0');
         env->GetByteArrayRegion(data,0,s.size(),reinterpret_cast<jbyte*>(s.data()));
         return s;
     };
     try {
-        auto result=generate(read(path),read(system),read(user),limit);
+        auto result=generate(read(path),read(system),read(user),limit,lowMemory==JNI_TRUE);
+        if(result.empty()) return nullptr;
         auto bytes=env->NewByteArray(result.size());
         if(bytes) env->SetByteArrayRegion(bytes,0,result.size(),reinterpret_cast<const jbyte*>(result.data()));
         return bytes;
+    } catch(const std::length_error &) {
+        // Empty byte array signals overflow. Null remains a general failure.
+        return env->NewByteArray(0);
     } catch(...) {return nullptr;}
 }
 #endif

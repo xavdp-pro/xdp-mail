@@ -420,6 +420,7 @@ export default function SettingsModal({
                               ? (tr("Détecté : {} · {} Go RAM{}.", modelStatus.deviceModel || 'Android', ramGb, modelStatus.cpuCores ? ' '+tr('· {} cœurs',modelStatus.cpuCores) : '') + " ")
                               : ''}
                             {recModel.ramAdvice}
+                            {recInfo.lowMemory && <span className="block font-semibold">{tr("Mode mémoire réduite · La rédaction peut prendre plus de temps.")}</span>}
                           </p>
                         </div>
                       </div>
@@ -506,6 +507,7 @@ export default function SettingsModal({
                             </span>
                           )}
                           <p className="text-[11px] text-slate-500 mt-1">{m.ramAdvice}</p>
+                          {info.lowMemory && !reason && <p className="text-xs font-medium text-slate-700">{tr("Mode mémoire réduite · La rédaction peut prendre plus de temps.")}</p>}
                           {reason && <p className="text-xs font-semibold text-slate-700 mt-1">{tr(reason)}</p>}
                           {selected && <p className="text-xs font-bold text-indigo-700">{tr("Modèle actif")}</p>}
                           {!isProofreader(m.id) && isInstalled && !selected && !reason && <p className="text-xs text-indigo-700">{tr("Sélectionner ce modèle")}</p>}

@@ -206,21 +206,31 @@ function uniqueMatches(re, str, limit = 5) {
   return out;
 }
 
-async function tryNativeGenerate(prompt, settings) {
+async function generateComplete(request) {
+  try {
+    return await LocalAiPlugin.generate(request);
+  } catch (error) {
+    if (error?.code!=='MAIL_GENERATION_LIMIT') throw error;
+    throw new RangeError(tr("Limite du modèle atteinte. Raccourcissez le texte ou la consigne. Brouillon conservé."));
+  }
+}
+
+async function tryNativeGenerate(prompt, settings, writing=false) {
   if (!LocalAiPlugin || !settings.enabled) return null;
   try {
     const status=await getLocalModelStatus();
     if (status.activeModelId) return null;
     const modelId = usableModel(status, settings.modelId);
     if (!modelId) return null;
-    const res = await LocalAiPlugin.generate({
+    const res = await generateComplete({
       modelId,
       system: prompt.system,
       user: prompt.user,
       maxTokens: 256,
     });
     return res?.text ? String(res.text).trim() : null;
-  } catch {
+  } catch (error) {
+    if (writing && error instanceof RangeError) throw error;
     return null;
   }
 }
@@ -285,7 +295,7 @@ export async function draftReply(intent,settings=DEFAULT_AI_SETTINGS) {
   const result=await tryNativeGenerate({
     system:'',
     user:(tr("Écris un e-mail court en français. Donne seulement la réponse prête à envoyer.") + " ")+request+(" " + tr("Sans signature.")),
-  },settings);
+  },settings,true);
   if (!result) throw new Error(tr("Génération indisponible. Vérifiez le modèle de rédaction dans Réglages → Assistant IA."));
   return reviewedSuggestion(request,result,{reply:true});
 }
@@ -329,7 +339,7 @@ export async function rewriteDraft(rawText, action = 'fix', settings = DEFAULT_A
   const proposal = await tryNativeGenerate({
     system: tr("Tu rédiges en français. Conserve les faits, dates, noms, montants et engagements. N’ajoute ni lien ni signature. Réponds uniquement par la proposition."),
     user:task+' :\n'+clean,
-  },settings);
+  },settings,true);
   if (!proposal) throw new Error(tr("Reformulation indisponible. Vérifiez le modèle actif dans Réglages → Assistant IA."));
   return {text:reviewedSuggestion(clean,proposal),mode:'local-llm'};
 }
@@ -374,7 +384,7 @@ export async function testModel(modelId) {
     const {text}=await runProofbird(samples[lang],lang);
     return 'Proofbird · '+text+' ('+((performance.now()-start)/1000).toFixed(1)+' s)';
   }
-  const result = await LocalAiPlugin.generate({
+  const result = await generateComplete({
     modelId, system: tr("Réponds en français."),
     user: tr("Corrige uniquement les fautes : Bonjour, je vous envoi les document demander. Merci."),
     maxTokens: 48,

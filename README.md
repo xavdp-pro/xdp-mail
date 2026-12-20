@@ -22,9 +22,13 @@ Neural models require ARM64. The thresholds below use decimal units. Usable memo
 | Proofbird GECToR | French proofreading | 420 MB | 2.6 GB | 1.2 GB |
 | Proofbird GECToR | English proofreading | 433 MB | 2.6 GB | 1.2 GB |
 | Proofbird GECToR | Spanish proofreading | 438 MB | 2.6 GB | 1.2 GB |
-| Liquid AI LFM2.5 1.2B | Replies, rewriting and summaries | 696 MB | 3.5 GB | 1.5 GB |
+| Liquid AI LFM2.5 1.2B | Replies, rewriting and summaries | 696 MB | 3.5 GB | 1.2 GB |
 | Qwen 2.5 0.5B | Lightweight writing | 491 MB | 2.6 GB | 850 MB |
 | Qwen 2.5 1.5B | Writing | 1.12 GB | 5.2 GB | 1.5 GB |
+
+On compatible phones, Android skips weight repacking when usable memory is below 1.6 GB for Liquid or 2.1 GB for Qwen 1.5B. This reduces peak memory and can make generation slower. The app checks available memory again immediately before generation. Limits are estimates, and the total RAM and processor requirements still apply.
+
+The local engine rejects instructions beyond its token budget and unfinished output at the generation limit. Shorten the request and retry. Small writing models can miss conditions or change decisions. The review filter can reject most proposals for complex instructions. Review every suggestion before using it.
 
 Proofbird is independent of the writing model. Choose FR, EN or ES in the draft toolbar. The proofreading language is independent of the interface. English and Spanish require the corresponding Proofbird download. Basic French rules remain available without a model. Rewriting and generated replies require a compatible installed writing model. Offline dictation requires Android 12 or later and a compatible on-device recognizer for the selected language.
 
