@@ -2154,5 +2154,41 @@
   "Liens du message": [
     "Message links",
     "Enlaces del mensaje"
+  ],
+  "Vérification de la dictée hors ligne…": [
+    "Checking offline dictation…",
+    "Comprobando el dictado sin conexión…"
+  ],
+  "Installation du pack vocal en attente dans Android.": [
+    "Android is waiting to install the speech pack.",
+    "Android tiene pendiente instalar el paquete de voz."
+  ],
+  "Installez le pack vocal {} dans Android ou saisissez votre consigne.": [
+    "Install the {} speech pack in Android or type your instructions.",
+    "Instala el paquete de voz {} en Android o escribe tus instrucciones."
+  ],
+  "Android ne confirme pas la langue hors ligne. Vous pouvez essayer ou écrire.": [
+    "Android could not confirm offline language support. Try dictating or type instead.",
+    "Android no ha confirmado el idioma sin conexión. Puedes intentar dictar o escribir."
+  ],
+  "Arrêter la dictée": [
+    "Stop dictation",
+    "Detener el dictado"
+  ],
+  "Dictée arrêtée": [
+    "Dictation stopped",
+    "Dictado detenido"
+  ],
+  "Dictée non reconnue": [
+    "Speech not recognized",
+    "No se ha reconocido la voz"
+  ],
+  "Pack vocal hors ligne manquant.": [
+    "Offline speech pack missing.",
+    "Falta el paquete de voz sin conexión."
+  ],
+  "Consigne trop longue. Texte conservé. Dictez une phrase plus courte.": [
+    "Instructions too long. Your text is unchanged. Dictate a shorter sentence.",
+    "Instrucciones demasiado largas. Se conserva tu texto. Dicta una frase más corta."
   ]
 }

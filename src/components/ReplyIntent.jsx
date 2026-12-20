@@ -1,4 +1,4 @@
-import {tr} from '../locale.js';
+import {tr,language} from '../locale.js';
 import React,{useEffect,useState} from 'react';
 import {Capacitor,registerPlugin} from '@capacitor/core';
 import {draftReply} from '../ai/localAi';
@@ -8,20 +8,36 @@ const voice=Capacitor.getPlatform()==='android'?registerPlugin('OfflineVoice'):n
 export default function ReplyIntent({settings,onClose,onApply}) {
   const [intent,setIntent]=useState('');
   const [draft,setDraft]=useState(null);
-  const [canSpeak,setCanSpeak]=useState(false);
+  const [speech,setSpeech]=useState(null);
+  const [retry,setRetry]=useState(0);
   const [busy,setBusy]=useState('');
   const [error,setError]=useState('');
   useEffect(()=>{
-    voice?.status().then(s=>setCanSpeak(s.available)).catch(()=>{});
-    return ()=>{voice?.cancel().catch(()=>{});};
-  },[]);
+    if(!voice)return;
+    let active=true;
+    setSpeech(null);
+    voice.status({language}).then(result=>{
+      if(active)setSpeech(result);
+    }).catch(()=>{if(active)setSpeech({available:false,state:'unavailable'});});
+    return ()=>{active=false;voice.cancel().catch(()=>{});};
+  },[retry]);
+  const voiceHint=()=>{
+    if(!speech)return tr("Vérification de la dictée hors ligne…");
+    if(speech.state==='pending')return tr("Installation du pack vocal en attente dans Android.");
+    if(speech.state==='missing')return tr("Installez le pack vocal {} dans Android ou saisissez votre consigne.",language.toUpperCase());
+    if(!speech.available)return tr("Dictée locale indisponible");
+    if(speech.state==='unknown')return tr("Android ne confirme pas la langue hors ligne. Vous pouvez essayer ou écrire.");
+    return speech.language || '';
+  };
   async function run(kind) {
     setError('');
     setBusy(kind);
     try {
       if(kind==='dictate'){
-        const {text}=await voice.listen({language:document.documentElement.lang});
-        setIntent(v=>(v+' '+text).trim().slice(0,600));
+        const {text}=await voice.listen({language});
+        const combined=(intent+' '+text).trim();
+        if(combined.length>600)throw new Error("Consigne trop longue. Texte conservé. Dictez une phrase plus courte.");
+        setIntent(combined);
       }else setDraft(await draftReply(intent,settings));
     } catch(e){setError(tr(e.message));}
     finally{setBusy('');}
@@ -36,7 +52,14 @@ export default function ReplyIntent({settings,onClose,onApply}) {
       <h2 id="reply-title" className="text-lg font-bold">{draft===null?tr("Que voulez-vous répondre ?"):tr("Relisez votre réponse")}</h2>
       <p className="text-sm text-slate-600">{tr("Seule votre consigne est transmise au modèle local. Précisez le nom et les détails utiles.")}</p>
       <textarea autoFocus maxLength={600} aria-label={tr("Votre consigne")} className="border rounded-xl w-full p-3" rows={3} value={intent} placeholder={tr("Demander à Camille si jeudi à 14h30 lui convient.")} disabled={!!busy || draft!==null} onChange={e=>setIntent(e.target.value)}/>
-      {canSpeak && draft===null && <button className="text-indigo-700 font-semibold" type="button" disabled={!!busy} onClick={()=>run('dictate')}>{busy==='dictate'?tr("Parlez maintenant…"):tr("Dicter hors ligne")}</button>}
+      {voice && draft===null && <div className="flex items-center flex-wrap gap-2 text-sm">
+        {speech?.available && <button className="text-indigo-700 font-semibold min-h-11" type="button" disabled={!!busy || intent.length>=600} onClick={()=>run('dictate')}>
+          {busy==='dictate'?tr("Parlez maintenant…"):tr("Dicter hors ligne")}
+        </button>}
+        <span role="status" className="text-slate-600">{voiceHint()}</span>
+        {speech && !speech.available && <button type="button" disabled={!!busy} className="text-indigo-700 font-semibold min-h-11" onClick={()=>{setError('');setRetry(n=>n+1);}}>{tr("Vérifier à nouveau")}</button>}
+        {busy==='dictate' && <button type="button" className="min-h-11 font-semibold text-red-700" onClick={()=>voice.cancel().catch(()=>{})}>{tr("Arrêter la dictée")}</button>}
+      </div>}
       {draft!==null && <>
         <textarea aria-label={tr("Réponse à relire")} className="border rounded-xl w-full p-3" rows={7} value={draft} onChange={e=>setDraft(e.target.value)}/>
         <p className="text-sm text-amber-900">{tr("Vérifiez les noms, dates, montants et engagements. Aucun envoi automatique.")}</p>

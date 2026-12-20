@@ -12,6 +12,10 @@ node --test tests/*.mjs
 classes=$(mktemp -d)
 javac -d "$classes" android/app/src/main/java/org/shaper/mail/ModelPolicy.java tests/ModelPolicyTest.java
 java -cp "$classes" org.shaper.mail.ModelPolicyTest
+javac -d "$classes" android/app/src/main/java/org/shaper/mail/ModelTransfer.java tests/ModelTransferTest.java
+java -cp "$classes" org.shaper.mail.ModelTransferTest
+javac -d "$classes" android/app/src/main/java/org/shaper/mail/VoiceLanguage.java tests/VoiceLanguageTest.java
+java -cp "$classes" org.shaper.mail.VoiceLanguageTest
 npm run android:sync
 (cd android && ./gradlew assembleDebug)
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
@@ -49,3 +53,12 @@ Enable airplane mode on the test device. Confirm that Wi-Fi and mobile data are 
 | Remove models | Delete only the newly installed test models. Restart offline. | Removed models disappear from installed choices. Basic rules remain available. No remote generation occurs. |
 
 For each model, record the cold start, five warm runs, median latency and peak observed process PSS. Sample `adb shell dumpsys meminfo pro.xavdp.mail.debug` during inference and again after the 20-second Proofbird idle timeout. Distinguish an unavailable feature from a failed test and an untested feature. Restore the original connectivity settings when done.
+
+## Development branch checks after 1.1.0
+
+- Interrupt a model transfer and reopen settings. Check the retained byte count. Resume over Wi-Fi and verify the full digest. Explicit cancellation or deletion must remove the partial file.
+- Open an assisted draft and review the sender, recipients, attachments, links and body. Dismiss the review, reopen the saved draft and confirm that review is still required. Stop before sending.
+- Set each interface language in turn. Dictation uses the interface language. The separate proofreading selector does not change it. Opening the reply dialog must not start recording or ask for microphone permission.
+- On Android 13 and later, inspect the offline pack status. Prefer an installed regional variant of the requested language over a missing default pack. If Android reports a pending or missing pack, keep typing available and check again after installation. Android 12 and providers without a language inventory may report unknown support. Only the on-device recognizer may be attempted.
+- With a suitable offline pack installed, tap the dictation button. Deny microphone access once, then test with permission on a dedicated device. Stop mid-sentence and verify the existing instructions are unchanged. Test a long utterance that exceeds the 600-character limit. Confirm that no truncated instruction is submitted to the writing model.
+- Record the Android version, recognition provider, reported locale, presence of the offline pack and observed transcription for synthetic speech only. Treat pack discovery and successful transcription as separate results.
