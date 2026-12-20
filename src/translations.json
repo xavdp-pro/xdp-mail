@@ -1,4 +1,32 @@
 {
+  "Protection contre les instructions cachées": [
+    "Protection against hidden instructions",
+    "Protección contra instrucciones ocultas"
+  ],
+  "La disponibilité du modèle a changé. Vérifiez la liste.": [
+    "Model availability has changed. Check the list.",
+    "La disponibilidad del modelo ha cambiado. Revisa la lista."
+  ],
+  "Correction recommandée": [
+    "Recommended proofreader",
+    "Corrector recomendado"
+  ],
+  "Corrigez les fautes sans reformuler. La langue peut être changée dans le brouillon.": [
+    "Fix mistakes without rephrasing. You can change the language in the draft.",
+    "Corrige errores sin reformular. Puedes cambiar el idioma en el borrador."
+  ],
+  "Correcteur installé": [
+    "Proofreader installed",
+    "Corrector instalado"
+  ],
+  "Modèle non installé": [
+    "Model not installed",
+    "Modelo no instalado"
+  ],
+  "Modèle indisponible ou occupé": [
+    "Model unavailable or busy",
+    "Modelo no disponible u ocupado"
+  ],
   "Date :": [
     "Date:",
     "Fecha:"
@@ -2214,5 +2242,9 @@
   "La proposition supprime une question. Texte conservé.": [
     "The suggestion removed a question. Your text is unchanged.",
     "La propuesta elimina una pregunta. Se conserva tu texto."
+  ],
+  "Correction française limitée aux règles locales.": [
+    "French proofreading is limited to local rules.",
+    "La corrección en francés se limita a las reglas locales."
   ]
 }

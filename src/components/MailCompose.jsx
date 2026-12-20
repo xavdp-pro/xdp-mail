@@ -22,7 +22,8 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../api';
 import { compareWording } from '../ai/writing.js';
-import { rewriteDraft } from '../ai/localAi';
+import { compatible, usableModel } from '../ai/models';
+import { getLocalModelStatus, rewriteDraft } from '../ai/localAi';
 import { escapeHtmlText, sanitizeRichHtml } from '../sanitize';
 import NiceSelect from './NiceSelect';
 import UiDialogModal from './UiDialogModal';
@@ -98,6 +99,22 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
   const [proofLanguage,setProofLanguage] = useState(language);
   const [rewriting,setRewriting] = useState(false);
   const [showAiMenu, setShowAiMenu] = useState(false);
+  const [modelStatus,setModelStatus]=useState(null);
+  useEffect(()=>{
+    if(!showAiMenu){setModelStatus(null);return;}
+    let closed=false;
+    const refresh=async()=>{
+      const status=await getLocalModelStatus().catch(()=>({available:false,models:{}}));
+      if(!closed)setModelStatus(status);
+    };
+    refresh();
+    const timer=setInterval(refresh,8000);
+    return ()=>{closed=true;clearInterval(timer);};
+  },[showAiMenu]);
+  const proofId='proofbird-'+proofLanguage;
+  const proofInfo=modelStatus?.models?.[proofId];
+  const canProofread=proofInfo?.downloaded && compatible(modelStatus,proofId);
+  const canRewrite=usableModel(modelStatus,aiSettings?.modelId);
   const [headersExpanded, setHeadersExpanded] = useState(() => mode !== 'reply' && mode !== 'replyAll');
   const [contacts, setContacts] = useState([]);
   const [maximized, setMaximized] = useState(false);
@@ -617,8 +634,10 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
               <button
                 key={action}
                 type="button"
+                data-testid={'compose-ai-'+action}
+                disabled={action==='fix' ? proofLanguage!=='fr' && !canProofread : !canRewrite}
                 onClick={() => handleAiRewrite(action)}
-                className="h-9 px-3 rounded-lg border border-indigo-200 bg-white hover:bg-indigo-100 text-xs font-semibold text-indigo-700 whitespace-nowrap shrink-0 cursor-pointer"
+                className="disabled:cursor-not-allowed disabled:grayscale disabled:opacity-60 h-9 px-3 rounded-lg border border-indigo-200 bg-white hover:bg-indigo-100 text-xs font-semibold text-indigo-700 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {label}
               </button>
@@ -630,6 +649,15 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
             >
               <X size={16} />
             </button>
+            {modelStatus && (!canProofread || !canRewrite) && (
+              <div role="status" className="w-full text-xs text-slate-700 space-y-1">
+                {!canProofread && <p>{proofLanguage==='fr'
+                  ? tr("Correction française limitée aux règles locales.")
+                  : tr("Vérifiez le correcteur {} dans Réglages → Assistant IA.",proofLanguage.toUpperCase())}
+                  {proofInfo?.blockedReason && ' '+tr(proofInfo.blockedReason)}</p>}
+                {!canRewrite && <p>{tr("Reformulation indisponible. Vérifiez le modèle actif dans Réglages → Assistant IA.")}</p>}
+              </div>
+            )}
           </div>
         )}
 

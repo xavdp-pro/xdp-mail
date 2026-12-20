@@ -1,6 +1,6 @@
 import {tr, language} from '../locale.js';
 import { correction, basicCorrection } from './proofread.js';
-import { usableModel, isProofreader } from './models.js';
+import { compatible, usableModel, isProofreader } from './models.js';
 /**
  * Run analysis and composition on Android through the LocalAi plugin.
  * Analysis isolates untrusted message content. Replies use only the user instruction.
@@ -62,8 +62,18 @@ export async function getLocalModelStatus() {
   return { available: true, ...res };
 }
 
+// The last screen refresh may predate a memory drop or another transfer.
+async function checkedModel(modelId) {
+  const status=await getLocalModelStatus();
+  const info=status.models?.[modelId];
+  if (!compatible(status,modelId)) throw new Error(tr(info?.blockedReason || "Compatibilité non vérifiée"));
+  if (status.activeModelId) throw new Error(tr("Modèle indisponible ou occupé"));
+  return info;
+}
+
 export async function startModelDownload(modelId, { allowCellular = false } = {}) {
   if (!LocalAiPlugin) throw new Error(tr("Téléchargement disponible uniquement dans l’application Android."));
+  if ((await checkedModel(modelId)).downloaded) return;
   return LocalAiPlugin.downloadModel({ modelId, allowCellular });
 }
 
@@ -284,9 +294,10 @@ export async function rewriteDraft(rawText, action = 'fix', settings = DEFAULT_A
     if(!settings.enabled || !LocalAiPlugin)return french ? fallback() : unavailable();
     const id='proofbird-'+proofLanguage;
     try {
-      const info=(await getLocalModelStatus()).models?.[id];
+      const status=await getLocalModelStatus();
+      const info=status.models?.[id];
       if(!info?.downloaded)return french ? fallback() : unavailable();
-      if(info.blockedReason)return fallback(tr(info.blockedReason));
+      if(!compatible(status,id))return fallback(tr(info.blockedReason || "Compatibilité non vérifiée"));
       if(source.length>6000)return fallback(tr("Utilisez un brouillon de 6 000 caractères maximum pour Proofbird."));
       const result=await runProofbird(basic.text,proofLanguage);
       const safe=french && result ? correction(source,result.text) : result;
@@ -338,6 +349,7 @@ export function buildMorningBriefing(messages = [], settings = DEFAULT_AI_SETTIN
 
 export async function testModel(modelId) {
   if (!LocalAiPlugin) throw new Error(tr("Moteur Android indisponible"));
+  if (!(await checkedModel(modelId)).downloaded) throw new Error(tr("Modèle non installé"));
   const start = performance.now();
   if (isProofreader(modelId)) {
     const lang=modelId.slice(-2);

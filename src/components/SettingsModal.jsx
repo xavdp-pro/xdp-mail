@@ -1,5 +1,5 @@
 import {tr, language, changeLanguage} from '../locale.js';
-import { usableModel, isProofreader } from '../ai/models';
+import { compatible, recommendations, usableModel, isProofreader } from '../ai/models';
 import XdpPayment from './XdpPayment';
 import React, { useEffect, useState } from 'react';
 import llamaLicense from '../../native/LICENSE-llama.cpp?raw';
@@ -94,6 +94,8 @@ export default function SettingsModal({
   const [modelStatus, setModelStatus] = useState({ available: hasNativeModelDownloader(), networkType: 'unknown', freeBytes: -1, models: {} });
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState(null);
+  const recommended = recommendations(modelStatus,language);
+  const proofModel = AI_MODELS.find(m=>m.id===recommended.proof);
   const usable = usableModel(modelStatus, ai.modelId);
   const [progress, setProgress] = useState(null); // { modelId, status, bytesDownloaded, totalBytes, percent, speedBps, error }
   const [pendingDownloadModel, setPendingDownloadModel] = useState(null);
@@ -133,9 +135,18 @@ export default function SettingsModal({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(()=>{
+    if (!pendingDownloadModel) return;
+    const id=pendingDownloadModel.id;
+    if (!compatible(modelStatus,id) || modelStatus.models[id].downloaded || modelStatus.activeModelId) {
+      setPendingDownloadModel(null);
+      notify?.(tr(modelStatus.models?.[id]?.blockedReason || "La disponibilité du modèle a changé. Vérifiez la liste."));
+    }
+  },[pendingDownloadModel,modelStatus,notify]);
+
   async function handleConfirmDownload(forceAllowCellular = false) {
     const model = pendingDownloadModel;
-    if (!model) return;
+    if (!model || !compatible(modelStatus,model.id)) return;
     setPendingDownloadModel(null);
     const allowCellular = forceAllowCellular || Boolean(ai.allowCellularDownload) || modelStatus.networkType === 'cellular';
     const {partialBytes = 0, expectedBytes} = modelStatus.models[model.id];
@@ -149,10 +160,12 @@ export default function SettingsModal({
     });
     try {
       await startModelDownload(model.id, { allowCellular });
+      setProgress(null);
       if(!isProofreader(model.id)) updateAi({modelId:model.id});
       await refreshModels();
     } catch (err) {
       setProgress(null);
+      refreshModels();
       if (String(err?.message || '').includes('CELLULAR_BLOCKED')) {
         notify?.(tr("Téléchargement bloqué en données mobiles — activez l’option 4G/5G ci-dessous."), 'error');
       } else {
@@ -268,7 +281,7 @@ export default function SettingsModal({
                 <Switch
                   checked={ai.promptShieldEnabled}
                   onChange={(v) => updateAi({ promptShieldEnabled: v })}
-                  label="Bouclier anti-prompt-injection (5 couches)"
+                  label={tr("Protection contre les instructions cachées")}
                   hint={tr("Supprime texte caché, commentaires HTML et caractères Unicode invisibles avant toute lecture IA.")}
                   testId="ai-shield-toggle"
                 />
@@ -315,8 +328,21 @@ export default function SettingsModal({
 
                 {/* Hardware-adapted model recommendation card */}
                 {modelStatus.totalRamBytes > 0 && <div className="text-xs text-slate-600">{tr("RAM détectée ·")} {(modelStatus.totalRamBytes/1e9).toFixed(1)} {tr("Go au total ·")} {(modelStatus.usableRamBytes/1e9).toFixed(1)} {tr("Go utilisables")}</div>}
+                {proofModel && (
+                  <div data-testid="recommended-proof-card" className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-950 space-y-2">
+                    <div className="font-bold">{tr("Correction recommandée")} · {proofModel.label}</div>
+                    <p>{tr("Corrigez les fautes sans reformuler. La langue peut être changée dans le brouillon.")}</p>
+                    {modelStatus.models[proofModel.id].downloaded
+                      ? <p className="font-semibold">{tr("Correcteur installé")}</p>
+                      : <button type="button" disabled={Boolean(progress || modelStatus.activeModelId || testing)}
+                          data-testid="download-recommended-proof" onClick={()=>setPendingDownloadModel(proofModel)}
+                          className="w-full rounded-xl bg-indigo-700 text-white font-semibold h-11 disabled:bg-slate-400">
+                          {modelStatus.models[proofModel.id].partialBytes ? tr("Reprendre le téléchargement") : tr("Télécharger ({})",proofModel.sizeLabel)}
+                        </button>}
+                  </div>
+                )}
                 {(() => {
-                  const recModel = AI_MODELS.find(x => x.id === modelStatus.recommendedModelId);
+                  const recModel = AI_MODELS.find(x => x.id === recommended.writer);
                   if (!recModel) return (
                     <div className="rounded-xl bg-slate-100 p-3 text-xs text-slate-700" role="status">
                       <strong>{tr("Aucun modèle de rédaction disponible pour le moment.")}</strong>
@@ -339,13 +365,13 @@ export default function SettingsModal({
                           </div>
                           <p className="text-[11px] text-emerald-800 mt-0.5">
                             {ramGb
-                              ? (tr("Détecté : {} · {} Go RAM{}.", modelStatus.deviceModel || 'Android', ramGb, modelStatus.cpuCores ? ` · ${modelStatus.cpuCores} cœurs` : '') + " ")
+                              ? (tr("Détecté : {} · {} Go RAM{}.", modelStatus.deviceModel || 'Android', ramGb, modelStatus.cpuCores ? ' '+tr('· {} cœurs',modelStatus.cpuCores) : '') + " ")
                               : ''}
                             {recModel.ramAdvice}
                           </p>
                         </div>
                       </div>
-                      {!recInstalled && !progress && !modelStatus.activeModelId && (
+                      {!recInstalled && !progress && !testing && !modelStatus.activeModelId && (
                         <button
                           type="button"
                           data-testid="download-recommended-btn"
@@ -390,14 +416,15 @@ export default function SettingsModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {AI_MODELS.map((m) => {
                     const selected = usable === m.id && ai.enabled;
-                    const isRecommended = modelStatus.recommendedModelId === m.id;
+                    const isRecommended = recommended.writer === m.id || recommended.proof === m.id;
                     const info = modelStatus.models?.[m.id] || {};
                     const isDownloading = progress?.modelId === m.id && progress?.status === 'downloading';
                     const isInstalled = Boolean(info.downloaded);
-                    const reason = info.blockedReason ?? tr("Compatibilité non vérifiée");
+                    const reason = compatible(modelStatus,m.id) ? "" : info.blockedReason || tr("Compatibilité non vérifiée");
                     return (
                       <div
                         key={m.id}
+                        data-testid={`model-card-${m.id}`}
                         className={`rounded-xl border p-3 space-y-2 transition-all ${
                           reason ? 'bg-slate-100 grayscale border-slate-200' : selected
                             ? 'border-indigo-500 bg-indigo-50/70 ring-1 ring-indigo-500/30'
@@ -486,7 +513,7 @@ export default function SettingsModal({
                             <button
                               type="button"
                               data-testid={`download-model-${m.id}`}
-                              disabled={Boolean(reason || progress || modelStatus.activeModelId)}
+                              disabled={Boolean(reason || progress || testing || modelStatus.activeModelId)}
                               onClick={() => {
                                 if (!modelStatus.available) {
                                   notify?.(tr("Téléchargement disponible uniquement dans l’application Android."), 'error');
