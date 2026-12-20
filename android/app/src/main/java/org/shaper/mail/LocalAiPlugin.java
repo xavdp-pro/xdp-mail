@@ -353,6 +353,16 @@ public class LocalAiPlugin extends Plugin {
         });
     }
 
+    // A warm ONNX session can itself keep usable RAM below the admission floor.
+    // Called on the inference worker both before and after integrity verification.
+    private void requireMemory(String id, long[] mem) throws Exception {
+        String reason = ModelPolicy.blocked(id, mem[0], mem[1], ENGINE);
+        if (!reason.isEmpty()) {
+            releaseProofreader();
+            throw new Exception(reason);
+        }
+    }
+
     @PluginMethod
     public void generate(PluginCall call) {
         String id = call.getString("modelId","");
@@ -363,8 +373,7 @@ public class LocalAiPlugin extends Plugin {
         executor.execute(() -> {
             try {
                 if (!proof.matches(id)) releaseProofreader();
-                String reason=blocked(id);
-                if (!reason.isEmpty()) throw new Exception(reason);
+                requireMemory(id, memory());
                 File f=new File(modelsDir(),spec.fileName);
                 if (!f.isFile()) {
                     releaseProofreader();
@@ -378,8 +387,7 @@ public class LocalAiPlugin extends Plugin {
                         throw new Exception("Modèle endommagé, téléchargez-le à nouveau");
                 }
                 long[] mem=memory();
-                reason=ModelPolicy.blocked(id,mem[0],mem[1],ENGINE);
-                if (!reason.isEmpty()) throw new Exception(reason);
+                requireMemory(id, mem);
                 if (ModelPolicy.isProofreader(id)) {
                     if (idle != null) idle.cancel(false);
                     JSObject response = new JSObject();
