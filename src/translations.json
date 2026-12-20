@@ -2103,6 +2103,10 @@
     "Write in English. Preserve facts, dates, names, amounts and commitments. Add no link or signature. Return only the rewritten text.",
     "Escribe en español. Conserva hechos, fechas, nombres, importes y compromisos. No añadas enlaces ni firma. Devuelve solo la propuesta."
   ],
+  "Modèle de rédaction disponible · {}": [
+    "Available writing model · {}",
+    "Modelo de redacción disponible · {}"
+  ],
   "Reformulation indisponible. Vérifiez le modèle actif dans Réglages → Assistant IA.": [
     "Rewriting unavailable. Check the model in Settings → AI assistant.",
     "No se puede reformular. Comprueba el modelo en Ajustes → Asistente de IA."

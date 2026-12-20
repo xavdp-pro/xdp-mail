@@ -24,7 +24,7 @@ import {
 import { apiFetch } from '../api';
 import { compareWording } from '../ai/writing.js';
 import { compatible, usableModel } from '../ai/models';
-import { getLocalModelStatus, rewriteDraft } from '../ai/localAi';
+import { AI_MODELS, getLocalModelStatus, rewriteDraft } from '../ai/localAi';
 import { escapeHtmlText, sanitizeRichHtml } from '../sanitize';
 import ReplyIntent, {hasAndroidDictation} from './ReplyIntent';
 import NiceSelect from './NiceSelect';
@@ -129,20 +129,24 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
   const [modelStatus,setModelStatus]=useState(null);
   useEffect(()=>{
     if(!showAiMenu){setModelStatus(null);return;}
-    let closed=false;
+    let latestRead=0;
     const refresh=async()=>{
+      const request=++latestRead;
       const status=await getLocalModelStatus().catch(()=>({available:false,models:{}}));
-      if(!closed)setModelStatus(status);
+      if(request===latestRead)setModelStatus(status);
     };
     refresh();
     const timer=setInterval(refresh,8000);
-    return ()=>{closed=true;clearInterval(timer);};
+    return ()=>{latestRead++;clearInterval(timer);};
   },[showAiMenu]);
   const proofId='proofbird-'+proofLanguage;
   const proofInfo=modelStatus?.models?.[proofId];
   const transferring=Boolean(modelStatus?.activeModelId);
   const canProofread=!transferring && proofInfo?.downloaded && compatible(modelStatus,proofId);
-  const canRewrite=!transferring && usableModel(modelStatus,aiSettings?.modelId);
+  const writerId=transferring ? null : usableModel(modelStatus,aiSettings?.modelId);
+  const writer=AI_MODELS.find(model=>model.id===writerId);
+  const canRewrite=Boolean(writerId);
+  const writerReason=modelStatus?.models?.[aiSettings?.modelId]?.blockedReason;
   const [headersExpanded, setHeadersExpanded] = useState(() => mode !== 'reply' && mode !== 'replyAll');
   const [contacts, setContacts] = useState([]);
   const [maximized, setMaximized] = useState(false);
@@ -761,14 +765,18 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
             >
               <X size={16} />
             </button>
-            {modelStatus && (!canProofread || !canRewrite) && (
+            {modelStatus && (
               <div role="status" className="w-full text-xs text-slate-700 space-y-1">
+                {writer && <p data-testid="compose-writer">{tr("Modèle de rédaction disponible · {}",writer.label)}</p>}
                 {transferring && <p>{tr("Modèle indisponible ou occupé")}</p>}
                 {!canProofread && (!transferring || proofLanguage==='fr') && <p>{proofLanguage==='fr'
                   ? tr("Correction française limitée aux règles locales.")
                   : tr("Vérifiez le correcteur {} dans Réglages → Assistant IA.",proofLanguage.toUpperCase())}
                   {proofInfo?.blockedReason && ' '+tr(proofInfo.blockedReason)}</p>}
-                {!transferring && !canRewrite && <p>{tr("Reformulation indisponible. Vérifiez le modèle actif dans Réglages → Assistant IA.")}</p>}
+                {!transferring && !canRewrite && <p>
+                  {writerReason && writerReason!==proofInfo?.blockedReason && tr(writerReason)+" "}
+                  {tr("Reformulation indisponible. Vérifiez le modèle actif dans Réglages → Assistant IA.")}
+                </p>}
               </div>
             )}
           </div>
