@@ -7,6 +7,15 @@ import {draftReply} from '../ai/localAi';
 let sequence=0;
 const voice=Capacitor.getPlatform()==='android'?registerPlugin('OfflineVoice'):null;
 
+function languageLabel(tag) {
+  try {
+    const name=new Intl.DisplayNames([language],{type:'language',languageDisplay:'standard'}).of(tag);
+    return name.charAt(0).toLocaleUpperCase(language)+name.slice(1);
+  } catch {
+    return {fr:'Français',en:'English',es:'Español'}[language];
+  }
+}
+
 export const hasAndroidDictation=Boolean(voice);
 export const offlineVoiceStatus=async()=>voice ? voice.status({language}) : {available:false,state:'unavailable'};
 
@@ -18,6 +27,7 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
   const [nextIntent,setNextIntent]=useState(null);
   const [edited,setEdited]=useState(false);
   const [confirm,setConfirm]=useState('');
+  const [take,setTake]=useState('');
   const [speech,setSpeech]=useState(null);
   const [retry,setRetry]=useState(0);
   const [live,setLive]=useState(null);
@@ -36,13 +46,15 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
     return ()=>{active=false;recording.current=null;voice.cancel().catch(()=>{});};
   },[retry]);
   const listening=busy==='dictate';
+  const hasText=!!intent.trim();
+  const localeName=React.useMemo(()=>languageLabel(speech?.language || speech?.downloadTag || language),[speech]);
   const combined=text=>[intent,text].filter(Boolean).join(' ').trim();
   const shown=live?combined([live.text,live.partial].filter(Boolean).join(' ')):intent;
   const tooLong=!dictation && intent.length>600;
   useEffect(()=>{
     if(!listening)return;
-    const start=Date.now();
-    const timer=setInterval(()=>setElapsed(Math.floor((Date.now()-start)/1000)),1000);
+    const start=performance.now();
+    const timer=setInterval(()=>setElapsed(Math.floor((performance.now()-start)/1000)),250);
     return ()=>clearInterval(timer);
   },[listening]);
   useEffect(()=>{
@@ -56,7 +68,7 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
     if(speech.state==='missing')return tr("Installez le pack vocal {} dans Android ou saisissez votre consigne.",language.toUpperCase());
     if(!speech.available)return tr("Dictée locale indisponible");
     if(speech.state==='unknown')return tr("Android ne confirme pas la langue hors ligne. Vous pouvez essayer ou écrire.");
-    return speech.language || '';
+    return '';
   };
   async function run(kind) {
     if(busy || recording.current)return;
@@ -83,6 +95,7 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
           listener=await voice.addListener('dictation',event=>{
             if(recording.current!==session || event.session!==session.id || session.ending)return;
             session.text=event.text;
+            session.partial=event.partial;
             setLive(event);
           });
         }
@@ -90,7 +103,8 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
         if(session.ending)return;
         const {text}=await voice.listen({language,continuous:true,session:session.id});
         if(recording.current!==session)return;
-        setIntent(combined(text));
+        if(session.cancel)reviewTake(text);
+        else setIntent(combined(text));
       }else {
         const response=await draftReply(intent,settings);
         setDraft(response);
@@ -99,6 +113,10 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
       }
     } catch(e){
       if(session && recording.current!==session)return;
+      if(session?.cancel){
+        reviewTake([session.text,session.partial].filter(Boolean).join(' '));
+        return;
+      }
       if(session?.text)setIntent(combined(session.text));
       setError(tr(e.message));
     }
@@ -108,21 +126,31 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
       setBusy('');
     }
   }
-  async function finishDictation(){
+  // Stop capture before asking what to do with the new words. The previous
+  // text stays untouched until the user explicitly keeps this take.
+  function reviewTake(text){
+    if(!text?.trim())return;
+    setTake(text);
+    setConfirm('take');
+  }
+  function keepTake(){
+    setIntent(combined(take));
+    setTake('');
+    setConfirm('');
+  }
+  async function finishDictation(cancel=false){
     const session=recording.current;
     if(!session || session.ending)return;
     session.ending=true;
+    session.cancel=cancel;
     setLive(state=>({...state,phase:'ending'}));
     try{await voice.endDictation({session:session.id});}
     catch{if(recording.current===session)await voice.cancel();}
   }
-  function stopDictation(){
-    recording.current=null;
-    return voice.cancel().catch(()=>{});
-  }
   function back(){
+    if(confirm==='take')return keepTake();
     if(confirm)return setConfirm('');
-    if(busy==='dictate')return stopDictation();
+    if(busy==='dictate')return finishDictation(true);
     if(intent.trim() || draft!==null || previous)return setConfirm('discard');
     onClose();
   }
@@ -160,7 +188,15 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
   }[live?.phase];
   return <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/50" role="dialog" aria-modal="true" aria-labelledby="reply-title" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();back();}}}>
     <div className={full?'flex h-full w-full flex-col gap-3 bg-white px-5 py-4 text-slate-900 overflow-y-auto':'mx-3 w-full max-w-lg max-h-[88dvh] overflow-auto rounded-2xl bg-white p-5 space-y-4 text-slate-900'}>
-      {confirm ? <div data-testid="intent-discard" className="space-y-4">
+      {confirm==='take' ? <div data-testid="take-review" className="space-y-4">
+        <h2 id="reply-title" className="text-lg font-bold">{tr("Supprimer cette dictée ?")}</h2>
+        <p className="text-sm text-slate-600">{tr("Micro coupé. Le texte précédent reste intact.")}</p>
+        <p className="max-h-[35dvh] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-3">{take}</p>
+        <div className="flex flex-wrap justify-end gap-2 text-sm font-semibold">
+          <button type="button" className="min-h-11 px-3 text-red-700" onClick={()=>{setTake('');setConfirm('');}}>{tr("Supprimer la dictée")}</button>
+          <button autoFocus type="button" className="min-h-11 rounded-xl bg-indigo-700 px-3 text-white" onClick={keepTake}>{tr("Garder le texte")}</button>
+        </div>
+      </div> : confirm ? <div data-testid="intent-discard" className="space-y-4">
         <h2 id="reply-title" className="text-lg font-bold">{confirm==='replace'?tr("Remplacer la réponse modifiée ?"):tr("Abandonner ce texte ?")}</h2>
         <p className="text-sm text-slate-700">{confirm==='replace'
           ? tr("La nouvelle réponse remplacera vos modifications si la génération réussit.")
@@ -174,12 +210,15 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
           }}>{confirm==='replace'?tr("Remplacer la réponse"):tr("Abandonner le texte")}</button>
         </div>
       </div> : <>
-      {full && <div className="flex items-center justify-between text-sm font-medium">
+      {full && <div className="flex min-h-11 items-center justify-between gap-2 text-sm font-medium">
         <span className="flex items-center gap-1.5 text-indigo-700"><ShieldCheck size={17}/>{tr("Dictée hors ligne")}</span>
-        {listening?<span className="text-slate-600">{speech?.language}</span>:<button type="button" className="min-h-11 px-2" onClick={back}>{tr("Annuler")}</button>}
+        <span className="text-right text-slate-600">{localeName}</span>
       </div>}
+      <div className="flex items-center justify-between gap-2">
       <h2 id="reply-title" className="text-xl font-bold">{dictation?tr("Dicter un paragraphe"):draft===null?tr("Que voulez-vous répondre ?"):tr("Relisez votre réponse")}</h2>
-      {!listening && <p className="text-sm text-slate-600 kb-hide">{dictation?tr("Relisez le texte avant de l’ajouter à la fin de votre message. La dictée ne reformule rien."):tr("Seule votre consigne est transmise au modèle local. Précisez le nom et les détails utiles.")}</p>}
+      {full && !listening && <button type="button" className="min-h-11 text-sm font-semibold text-slate-700" onClick={back}>{tr("Annuler")}</button>}
+      </div>
+      {!listening && !(full && hasText && dictation) && <p className="text-sm text-slate-600 kb-hide">{dictation?tr("Relisez le texte avant de l’ajouter à la fin de votre message. La dictée ne reformule rien."):tr("Seule votre consigne est transmise au modèle local. Précisez le nom et les détails utiles.")}</p>}
       <textarea ref={field} autoFocus={!full && !dictation} maxLength={dictation || tooLong?undefined:600} aria-label={dictation?tr("Texte à insérer"):tr("Votre consigne")} className={full?'w-full min-h-24 flex-1 resize-none rounded-2xl bg-slate-50 p-4 text-lg leading-relaxed focus:outline-indigo-600 disabled:opacity-100':'border rounded-xl w-full p-3'} rows={3} value={shown} placeholder={dictation?tr("Dictez ou saisissez un paragraphe."):tr("Demander à Camille si jeudi à 14h30 lui convient.")} disabled={!!busy} readOnly={draft!==null} onChange={e=>setIntent(e.target.value)}/>
       {full && <div className="flex flex-col gap-2 text-sm text-center">
         {listening ? <>
@@ -189,14 +228,14 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
             <span className="font-mono">{String(Math.floor(elapsed/60)).padStart(2,'0')}:{String(elapsed%60).padStart(2,'0')}</span>
           </div>
           <div className="flex gap-3">
-            <button type="button" aria-label={tr("Annuler la dictée")} className="rounded-full bg-slate-100 p-4" onClick={stopDictation}><X size={22}/></button>
-            <button type="button" disabled={live?.phase==='ending'} className="flex-1 rounded-full bg-red-700 text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60" onClick={finishDictation}><Square size={16} fill="currentColor"/>{tr("Arrêter la dictée")}</button>
+            <button type="button" aria-label={tr("Annuler la dictée")} disabled={live?.phase==='ending'} className="flex items-center justify-center gap-1 rounded-full bg-slate-100 px-3 font-semibold" onClick={()=>finishDictation(true)}><X size={17}/>{tr("Annuler")}</button>
+            <button type="button" disabled={live?.phase==='ending'} className="min-h-14 flex-1 rounded-full bg-red-700 text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60" onClick={()=>finishDictation()}><Square size={16} fill="currentColor"/>{tr("Arrêter la dictée")}</button>
           </div>
         </> : <>
-          <span role="status" className="text-slate-600">{voiceHint()}</span>
+          {voiceHint() && <span role="status" className="text-slate-600">{voiceHint()}</span>}
           {speech?.available && <>
-            <button className="bg-indigo-700 text-white rounded-full font-semibold min-h-14 text-base flex gap-2 items-center justify-center" type="button" disabled={!!busy} onClick={()=>run('dictate')}><Mic size={22}/>{tr("Dicter hors ligne")}</button>
-            <span className="text-xs text-slate-600 kb-hide">{tr("Touchez le micro pour commencer, puis arrêtez pour relire.")}</span>
+            <button className={(hasText?'border border-indigo-300 text-indigo-700 min-h-12':'bg-indigo-700 text-white min-h-14')+' rounded-full font-semibold text-base flex gap-2 items-center justify-center'} type="button" disabled={!!busy} onClick={()=>run('dictate')}><Mic size={22}/>{hasText?tr("Continuer la dictée"):tr("Dicter hors ligne")}</button>
+            <span className="text-xs text-slate-600 kb-hide">{hasText?tr("Relisez et corrigez le texte avant de continuer."):tr("Touchez le micro pour commencer, puis arrêtez pour relire.")}</span>
           </>}
         </>}
         {speech?.state==='missing' && speech.downloadTag && <button type="button" className="min-h-11 rounded-xl bg-indigo-700 text-white px-3 font-semibold" disabled={!!busy} onClick={()=>run('pack')}>{tr("Télécharger le pack vocal")}</button>}
@@ -213,7 +252,7 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
         {!full && <button type="button" className="min-h-11" onClick={back}>{tr("Annuler")}</button>}
         {previous && <button type="button" className="min-h-11 text-indigo-700" disabled={!!busy} onClick={restore}>{previous.intent===intent?tr("Revoir ma réponse"):tr("Revoir la réponse précédente")}</button>}
         {draft!==null && <button type="button" onClick={editInstruction}>{nextIntent===null?tr("Modifier la consigne"):tr("Retrouver ma nouvelle consigne")}</button>}
-        <button type="button" className="p-3 rounded-xl text-white bg-indigo-700 disabled:opacity-50 grow" disabled={!!busy || tooLong || !(draft??intent).trim()} onClick={()=>dictation || draft!==null ? apply() : prepare()}>
+        <button type="button" className="p-3 rounded-xl text-white bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-600 grow" disabled={!!busy || tooLong || !(draft??intent).trim()} onClick={()=>dictation || draft!==null ? apply() : prepare()}>
           {dictation?tr("Ajouter au brouillon"):draft!==null?tr("Ouvrir le brouillon"):busy==='generate'?tr("Rédaction locale…"):tr("Préparer la réponse")}
         </button>
       </div>}

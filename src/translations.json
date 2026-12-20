@@ -2638,5 +2638,29 @@
   "Raccourcissez la consigne à 600 caractères avant de continuer.": [
     "Shorten the instruction to 600 characters before continuing.",
     "Acorta la instrucción a 600 caracteres antes de continuar."
+  ],
+  "Continuer la dictée": [
+    "Continue dictation",
+    "Continuar el dictado"
+  ],
+  "Relisez et corrigez le texte avant de continuer.": [
+    "Review and edit the text before continuing.",
+    "Revisa y corrige el texto antes de continuar."
+  ],
+  "Supprimer cette dictée ?": [
+    "Discard this dictation?",
+    "¿Descartar este dictado?"
+  ],
+  "Micro coupé. Le texte précédent reste intact.": [
+    "Microphone off. Your earlier text is unchanged.",
+    "Micrófono apagado. El texto anterior se conserva."
+  ],
+  "Supprimer la dictée": [
+    "Discard dictation",
+    "Descartar dictado"
+  ],
+  "Garder le texte": [
+    "Keep text",
+    "Conservar texto"
   ]
 }
