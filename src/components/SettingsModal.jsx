@@ -797,6 +797,14 @@ export default function SettingsModal({
 
       <UiDialogModal
         open={Boolean(pendingDownloadModel)}
+        details={pendingDownloadModel && (
+          <div className="space-y-1 text-xs text-slate-700" data-testid="model-license">
+            <b>{tr("Licence :")} {pendingDownloadModel.license}</b>
+            {pendingDownloadModel.commercialNotice && (
+              <p className="rounded-lg bg-amber-50 p-2 text-amber-950">{pendingDownloadModel.commercialNotice}</p>
+            )}
+          </div>
+        )}
         mode="confirm"
         title={pendingDownloadModel?.localOnly ? tr("Installer {} hors ligne ?",pendingDownloadModel.label) : tr("Télécharger {} ?", pendingDownloadModel?.label || '')}
         message={

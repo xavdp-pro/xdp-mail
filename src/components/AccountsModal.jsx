@@ -90,7 +90,7 @@ function formatSync(iso) {
   return d.toLocaleString(tr("fr-FR"), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
-export default function AccountsModal({ branding, mailboxes = [], onClose, onSaved, notify }) {
+export default function AccountsModal({ branding, mailboxes = [], activeMailbox, onOpenInbox, onClose, onSaved, notify }) {
   const [editing, setEditing] = useState(null);
   const [tab, setTab] = useState('server');
   const [setupMode, setSetupMode] = useState('simple'); // 'simple' | 'advanced'
@@ -470,6 +470,19 @@ export default function AccountsModal({ branding, mailboxes = [], onClose, onSav
                 </div>
                 <Toggle checked={Boolean(box.enabled)} onChange={() => toggleEnabled(box)} testId="account-enabled-toggle" />
               </div>
+              {onOpenInbox && (
+                <button
+                  type="button"
+                  data-testid="account-open-inbox"
+                  aria-current={box.email === activeMailbox ? 'true' : undefined}
+                  aria-label={tr("Ouvrir la boîte") + ' · ' + box.email}
+                  disabled={Boolean(busyEmail)}
+                  onClick={() => onOpenInbox(box.email)}
+                  className="w-full min-h-11 rounded-xl bg-indigo-50 text-indigo-800 text-sm font-semibold disabled:opacity-50"
+                >
+                  {box.email === activeMailbox ? tr("Boîte active · Ouvrir") : tr("Ouvrir la boîte")}
+                </button>
+              )}
               {box.last_sync_error && (
                 <p className="rounded-md bg-red-50 px-2 py-1 text-[11px] text-red-700 break-words">{box.last_sync_error}</p>
               )}

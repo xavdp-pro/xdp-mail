@@ -26,7 +26,8 @@ export const AI_MODELS = [
   { id:'proofbird-es', label:tr("Proofbird · Correction espagnole"), sizeLabel:tr("438 Mo"),
     ramAdvice:tr("Correction uniquement · 2,6 Go de RAM minimum. Choisissez la langue dans le brouillon."), license:'CC BY 4.0' },
   ...(freeCatalogue ? [] : [{ id:'lfm2.5-1.2b', label:tr("Liquid AI · LFM2.5 1,2B"), sizeLabel:tr("696 Mo"),
-    ramAdvice:tr("Réponses et reformulations · 3,5 Go de RAM minimum."), license:'LFM Open License v1.0' }]),
+    ramAdvice:tr("Réponses et reformulations · 3,5 Go de RAM minimum."), license:'LFM Open License v1.0',
+    commercialNotice:tr("Pour un usage commercial, la licence Liquid AI fixe un seuil de 10 millions USD de chiffre d’affaires annuel. À partir de ce seuil, vérifiez vos droits auprès de Liquid AI ou choisissez un modèle Qwen compatible.") }]),
   {
     id: 'qwen2.5-0.5b',
     label: 'Qwen 2.5 0.5B (Q4_K_M)',

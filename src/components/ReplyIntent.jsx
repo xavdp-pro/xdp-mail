@@ -6,6 +6,7 @@ import {draftReply} from '../ai/localAi';
 const voice=Capacitor.getPlatform()==='android'?registerPlugin('OfflineVoice'):null;
 
 export const hasAndroidDictation=Boolean(voice);
+export const offlineVoiceStatus=async()=>voice ? voice.status({language}) : {available:false,state:'unavailable'};
 
 export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=false}) {
   const [intent,setIntent]=useState('');
@@ -24,7 +25,7 @@ export default function ReplyIntent({backRef,settings,onClose,onApply,dictation=
     if(!voice)return;
     let active=true;
     setSpeech(null);
-    voice.status({language}).then(result=>{
+    offlineVoiceStatus().then(result=>{
       if(active)setSpeech(result);
     }).catch(()=>{if(active)setSpeech({available:false,state:'unavailable'});});
     return ()=>{active=false;recording.current=null;voice.cancel().catch(()=>{});};
