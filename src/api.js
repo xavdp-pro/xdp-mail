@@ -226,8 +226,13 @@ async function route(method, path, body) {
       store.set('drafts', drafts);
       return {};
     }
+    // Persist only draft fields. File names and payloads stay in memory.
     drafts[key] = {
-      ...body,
+      mailbox: body.mailbox,
+      subject: body.subject,
+      inReplyTo: body.inReplyTo,
+      references: body.references,
+      attachmentCount: body.attachmentCount,
       assisted: body.assisted !== false,
       to_addr: body.to_addr ?? body.to ?? '',
       cc_addr: body.cc_addr ?? body.cc ?? '',

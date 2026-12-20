@@ -112,6 +112,11 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
   const filesByDraft=useRef(new Map());
   const contactSearch=useRef(0);
   const [attachments, setAttachments] = useState([]);
+  const [expectedFiles,setExpectedFiles]=useState(0);
+  const missingFiles=Math.max(0,expectedFiles-attachments.length);
+  const filesChanged=useRef(false);
+  const incoming=useRef(context?.aiDraftHtml || '');
+  const [pendingReply,setPendingReply]=useState(null);
   const [pendingFiles, setPendingFiles] = useState(0);
   const [templates, setTemplates] = useState([]);
   const [showTemplates, setShowTemplates] = useState(false);
@@ -146,7 +151,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
   const [readyKey, setReadyKey] = useState(null);
   const [loadError,setLoadError]=useState(false);
   const [retryRead,setRetryRead]=useState(0);
-  const loading = readyKey !== draftKey || loadError;
+  const loading = readyKey !== draftKey || loadError || !!pendingReply;
   const [saveError,setSaveError]=useState(false);
   const [discardOpen,setDiscardOpen]=useState(false);
   const [showTplModal, setShowTplModal] = useState(false);
@@ -184,24 +189,20 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
     setSaveError(false);
     setLoadError(false);
     setDiscardOpen(false);
+    setPendingReply(null);
+    setExpectedFiles(0);
     setAttachments(filesByDraft.current.get(draftKey) || []);
     setContacts([]);
     contactSearch.current++;
-    if (context?.aiDraftHtml && editorRef.current && readyKey===null && !retryRead) {
-      setReadyKey(draftKey);
-      setAssisted(true);
-      editorRef.current.innerHTML = `${sanitizeRichHtml(context.aiDraftHtml, { allowStyle: false })}${sig}${quote}`;
-      apiFetch('/mail/templates').then((r) => setTemplates(r.templates || [])).catch(() => {});
-      if (mode === 'reply' || mode === 'replyAll') focusTimer = setTimeout(focusEditorStart, 120);
-      return cleanup;
-    }
-
     // Check saved local draft first
     apiFetch(`/mail/drafts/${encodeURIComponent(draftKey)}`)
       .then((res) => {
         if (disposed) return;
-        setAssisted(Boolean(res.draft && res.draft.assisted!==false));
         const saved=res.draft;
+        const suggestion=sanitizeRichHtml(incoming.current, {allowStyle:false});
+        if (Number.isSafeInteger(saved?.attachmentCount) && saved.attachmentCount>0)
+          setExpectedFiles(saved.attachmentCount);
+        setAssisted(saved ? saved.assisted!==false : Boolean(suggestion));
         const nextCc=saved?.cc_addr ?? initialCc();
         setTo(saved?.to_addr ?? initialTo());
         setCc(nextCc);
@@ -211,8 +212,12 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
         if (saved?.body_html!=null) {
           if (editorRef.current) editorRef.current.innerHTML = sanitizeRichHtml(res.draft.body_html, { allowStyle: true });
         } else if (editorRef.current) {
-          editorRef.current.innerHTML = `<p><br/></p>${sig}${quote}`;
+          editorRef.current.innerHTML = (suggestion && !saved ? suggestion : '<p><br/></p>') + sig + quote;
         }
+        if (saved && suggestion && editorRef.current) {
+          setPendingReply({key:draftKey,html:suggestion,previous:editorRef.current.innerHTML});
+        }
+        incoming.current='';
         if (mode === 'reply' || mode === 'replyAll') focusTimer = setTimeout(focusEditorStart, 120);
       })
       .catch(() => {
@@ -235,12 +240,29 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
     setFromMailbox(nextEmail);
   }
 
-  function scheduleDraftSave(markAssisted = false) {
-    if (loading || sendingRef.current || review) return;
+  function insertReply() {
+    const el=editorRef.current;
+    setPendingReply(null);
+    if (!el || pendingReply?.key!==draftKey || readyKey!==draftKey || loadError ||
+        el.innerHTML!==pendingReply.previous) return;
+    el.insertAdjacentHTML('afterbegin',pendingReply.html);
+    setAssisted(true);
+    scheduleDraftSave(true,true);
+  }
+
+  useEffect(()=>{
+    if (!filesChanged.current) return;
+    filesChanged.current=false;
+    scheduleDraftSave();
+  },[attachments]);
+
+  function scheduleDraftSave(markAssisted = false, insertingReply = false) {
+    if ((loading && !insertingReply) || sendingRef.current || review) return;
     const html = editorRef.current?.innerHTML || '';
     return apiFetch(`/mail/drafts/${encodeURIComponent(draftKey)}`, {
       method: 'PUT',
       body: JSON.stringify({
+        attachmentCount: Math.max(expectedFiles,attachments.length),
         assisted: assisted || markAssisted === true,
         mailbox: fromMailbox,
         to,
@@ -267,6 +289,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
 
   React.useImperativeHandle(backRef,()=>({
     back(){
+      if (pendingReply) return setPendingReply(null);
       if (loadError) return onClose();
       if (discardOpen) return setDiscardOpen(false);
       if (showTplModal) return setShowTplModal(false);
@@ -328,6 +351,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
     setPendingFiles(n => n + 1);
     try {
       const converted = await Promise.all(Array.from(files || [], fileToBase64Attachment));
+      filesChanged.current=true;
       setAttachments(prev => [...prev, ...converted]);
     } catch {
       notify?.(tr("Impossible de joindre le fichier."), 'error');
@@ -354,7 +378,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
       return;
     }
     const message = currentMessage();
-    if (assisted) {
+    if (assisted || missingFiles) {
       const editor = editorRef.current;
       const links = [...new Set(Array.from(editor.querySelectorAll('a[href]'), a=>a.getAttribute('href'))
         .filter(href=>/^(https?:|mailto:|tel:)/i.test(href)))];
@@ -518,7 +542,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
               className="inline-flex items-center gap-1.5 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3.5 text-sm font-semibold text-white shadow-sm disabled:opacity-50 cursor-pointer"
             >
               {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-              <span>{sending ? tr("Envoi…") : assisted ? tr("Relire") : tr("Envoyer")}</span>
+              <span>{sending ? tr("Envoi…") : (assisted || missingFiles) ? tr("Relire") : tr("Envoyer")}</span>
             </button>
           </div>
         </div>
@@ -679,6 +703,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
         />
 
         {/* Attachments list */}
+        {missingFiles>0 && <p role="alert" data-testid="missing-files" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{tr("Les pièces jointes ne sont pas enregistrées dans le brouillon. Vérifiez les fichiers à joindre. Nombre manquant :")} {missingFiles}</p>}
         {attachments.length > 0 && (
           <div className="px-3 py-2 border-t border-slate-200 bg-slate-50 flex flex-wrap gap-1.5 shrink-0">
             {attachments.map((a, idx) => (
@@ -687,7 +712,11 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
                 <span className="max-w-44 truncate">{a.filename}</span>
                 <button
                   type="button"
-                  onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
+                  onClick={() => {
+                    filesChanged.current=true;
+                    setExpectedFiles(n=>Math.max(0,n-1));
+                    setAttachments(prev=>prev.filter((_,i)=>i!==idx));
+                  }}
                   className="text-slate-400 hover:text-red-600 cursor-pointer"
                 >
                   <Trash2 size={12} />
@@ -863,6 +892,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
                 {[[tr("De :"),fromMailbox],[tr("À :"),to],['Cc',cc],['Bcc',bcc],[tr("Objet :"),subject]].map(([label,value])=>
                   value && <div key={label}><dt className="inline font-semibold">{label} </dt><dd className="inline">{value}</dd></div>)}
               </dl>
+              {missingFiles>0 && <p role="alert" data-testid="review-missing-files" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{tr("Les pièces jointes ne sont pas enregistrées dans le brouillon. Vérifiez les fichiers à joindre. Nombre manquant :")} {missingFiles}</p>}
               {attachments.length>0 && <ul>{attachments.map((file,i)=><li key={i}><Paperclip className="inline" size={14}/> {file.filename}</li>)}</ul>}
               <p className="rounded-xl bg-slate-50 p-3 whitespace-pre-wrap">{review.text}</p>
               {review.links.length>0 && <div>
@@ -900,6 +930,15 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
         </div>
       )}
 
+      <UiDialogModal
+        open={Boolean(pendingReply)}
+        title={tr("Une réponse est déjà enregistrée")}
+        message={tr("Vous pouvez ajouter la proposition au début du brouillon. Le texte et les destinataires seront conservés.")}
+        cancelLabel={tr("Garder le brouillon")}
+        confirmLabel={tr("Ajouter la proposition")}
+        onConfirm={insertReply}
+        onCancel={()=>setPendingReply(null)}
+      />
       <UiDialogModal
         open={loadError}
         title={tr("Stockage local illisible.")}

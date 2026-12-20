@@ -1,4 +1,24 @@
 {
+  "Une réponse est déjà enregistrée": [
+    "A reply is already saved",
+    "Ya hay una respuesta guardada"
+  ],
+  "Vous pouvez ajouter la proposition au début du brouillon. Le texte et les destinataires seront conservés.": [
+    "You can add the suggestion at the start of the draft. Your text and recipients will be kept.",
+    "Puedes añadir la sugerencia al principio del borrador. Se conservarán el texto y los destinatarios."
+  ],
+  "Ajouter la proposition": [
+    "Add suggestion",
+    "Añadir la sugerencia"
+  ],
+  "Garder le brouillon": [
+    "Keep draft",
+    "Conservar el borrador"
+  ],
+  "Les pièces jointes ne sont pas enregistrées dans le brouillon. Vérifiez les fichiers à joindre. Nombre manquant :": [
+    "Drafts do not store attachments. Check which files to attach again. Missing count:",
+    "Los borradores no guardan los adjuntos. Comprueba qué archivos debes volver a adjuntar. Faltan:"
+  ],
   "Vérifier et installer": [
     "Verify and install",
     "Verificar e instalar"

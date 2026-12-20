@@ -111,3 +111,14 @@ Proofreading skips common quoted excerpts, Markdown inline and fenced code, and 
 ### Spanish verb accents
 
 In proofreading mode, preserve ambiguous forms such as “pago” and “pagó”. Both can be valid but refer to different speakers and times. The filter rejects a change between accent variants when both forms appear in the bundled Spanish verb table. It also checks final accented é, í and ó when either form is a known verb. This can leave genuine typos for manual review. Other accent corrections such as “reunion” to “reunión” remain available. This filter cannot identify every change of meaning.
+
+## Resume an interrupted reply
+
+Save a synthetic reply with a distinct subject, To, Cc, Bcc, signature, quotation and one attachment. Close the composer and open a generated reply for the same message and sender.
+
+1. Press Back at the insertion prompt. Check the original draft is unchanged and the suggestion is absent.
+2. Repeat and add the suggestion. Verify the original text, headers, one signature and one quotation remain. Close, reopen and check that final review is still required.
+3. Check both the editor and final review warn about missing attachments. Reattach a file and verify its name in review. Stop before sending.
+4. Simulate a failed draft read. Verify editing stays blocked until a successful retry, then decline insertion.
+
+Files live only in composer memory. New drafts store an attachment count without file names or contents. This reminder cannot identify a replacement file or detect missing attachments from older drafts without a count.
