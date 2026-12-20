@@ -265,6 +265,16 @@ export default function App() {
     else localStorage.removeItem('gbs-active-mailbox');
   }, [closeMessage]);
 
+  function openInbox(email) {
+    if (email === activeMailbox) closeMessage();
+    else selectMailbox(email);
+    localStorage.setItem('gbs-active-folder', 'INBOX');
+    setActiveFolder('INBOX');
+    setPage(1);
+    setShowAccountsModal(false);
+    setMobileDrawerOpen(false);
+  }
+
   const loadMailboxes = useCallback(async (preferredEmail = '') => {
     const requestedFor = currentMailbox.current;
     const res = await apiFetch('/mail/accounts');
@@ -741,13 +751,7 @@ export default function App() {
                 <button
                   key={box.email}
                   type="button"
-                  onClick={() => {
-                    selectMailbox(box.email);
-                    localStorage.setItem('gbs-active-folder', 'INBOX');
-                    setActiveFolder('INBOX');
-                    setPage(1);
-                    if (box.email === activeMailbox) closeMessage();
-                  }}
+                  onClick={() => openInbox(box.email)}
                   className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
                     active
                       ? 'bg-indigo-600 text-white shadow-sm'
@@ -1101,6 +1105,8 @@ export default function App() {
 
       {showAccountsModal && (
         <AccountsModal
+          activeMailbox={activeMailbox}
+          onOpenInbox={openInbox}
           branding={branding}
           mailboxes={mailboxes}
           onClose={() => setShowAccountsModal(false)}

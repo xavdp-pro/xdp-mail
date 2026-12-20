@@ -1,4 +1,12 @@
 {
+  "Ouvrir la boîte": [
+    "Open inbox",
+    "Abrir bandeja de entrada"
+  ],
+  "Boîte active · Ouvrir": [
+    "Current inbox · Open",
+    "Bandeja actual · Abrir"
+  ],
   "Transforme la consigne en une phrase en français commençant par « J’accepte ». Recopie l’objet de la décision mot pour mot. N’ajoute rien.": [
     "Write the sender's decision as one short sentence in English starting with “I accept”. Copy the object of the decision verbatim. Add nothing.",
     "Convierte la instrucción en una sola frase en español que empiece por «Acepto». Copia el objeto de la decisión palabra por palabra. No añadas nada."
