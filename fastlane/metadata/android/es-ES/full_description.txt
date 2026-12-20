@@ -1,0 +1,5 @@
+Lee y envía correos desde varias cuentas con IMAP y SMTP. Prepara borradores, adjunta archivos y gestiona firmas. La interfaz está disponible en francés, inglés y español.
+
+El correo funciona sin modelos de IA. En dispositivos compatibles, puedes descargar modelos para corregir ortografía y gramática en francés, reformular textos o redactar una respuesta a partir de tus indicaciones. Revisa el resultado antes de enviarlo. La generación se realiza en el dispositivo.
+
+El correo se conecta a tu proveedor. La configuración automática puede consultar servicios de configuración. Los modelos opcionales se descargan de Hugging Face y requieren espacio adicional.

@@ -1,0 +1,5 @@
+Consultez et envoyez vos e-mails depuis plusieurs comptes IMAP et SMTP. Préparez des brouillons, ajoutez des pièces jointes et gérez vos signatures. L’interface existe en français, anglais et espagnol.
+
+La messagerie fonctionne sans modèle d’IA. Sur les appareils compatibles, vous pouvez télécharger des modèles pour corriger l’orthographe et la grammaire en français, reformuler un texte ou préparer une réponse à partir de vos consignes. Relisez le résultat avant l’envoi. La génération se fait sur l’appareil.
+
+La messagerie communique avec votre fournisseur. La configuration automatique peut interroger des services de configuration. Les modèles facultatifs sont téléchargés depuis Hugging Face et nécessitent de l’espace de stockage.

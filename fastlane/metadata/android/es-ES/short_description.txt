@@ -1,0 +1,1 @@
+Gestiona cuentas IMAP y redacta respuestas con IA local opcional
