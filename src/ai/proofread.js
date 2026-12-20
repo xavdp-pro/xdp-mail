@@ -103,13 +103,13 @@ export function basicCorrection(original) {
   // Keep UTF-16 offsets aligned with the editor while hiding identifiers from the rules.
   const candidate=original.replace(/\S+/gu,(word,index)=>mask[index]?' '.repeat(word.length):word);
   const corrected=candidate
-    .replace(/\b(je (?:vous |te |lui |leur )?)envoi\b/gi,'$1envoie')
-    .replace(/\b(les|des|mes|ces|vos|nos) (document|fichier|message|rapport|dossier|contrat|facture|pièce|information)\b/gi,
+    .replace(/(?<![\p{L}\p{M}\p{N}_])(je (?:vous |te |lui |leur )?)envoi(?![\p{L}\p{M}\p{N}_])/giu,'$1envoie')
+    .replace(/(?<![\p{L}\p{M}\p{N}_])(les|des|mes|ces|vos|nos) (document|fichier|message|rapport|dossier|contrat|facture|pièce|information)(?![\p{L}\p{M}\p{N}_])/giu,
       (all,det,noun)=>noun.endsWith('s')?all:det+' '+noun+'s')
-    .replace(/\b(documents|fichiers|dossiers|contrats|rapports) demander\b/gi,'$1 demandés')
-    .replace(/\b(factures|pièces|informations) demander\b/gi,'$1 demandées')
-    .replace(/\b(vous) avez envoyer\b/gi,'$1 avez envoyé')
-    .replace(/\b(ils|elles) sont arriver\b/gi,(_,p)=>p+' sont arrivé'+(p.toLowerCase()==='elles'?'es':'s'));
+    .replace(/(?<![\p{L}\p{M}\p{N}_])(documents|fichiers|dossiers|contrats|rapports) demander(?![\p{L}\p{M}\p{N}_])/giu,'$1 demandés')
+    .replace(/(?<![\p{L}\p{M}\p{N}_])(factures|pièces|informations) demander(?![\p{L}\p{M}\p{N}_])/giu,'$1 demandées')
+    .replace(/(?<![\p{L}\p{M}\p{N}_])(vous) avez envoyer(?![\p{L}\p{M}\p{N}_])/giu,'$1 avez envoyé')
+    .replace(/(?<![\p{L}\p{M}\p{N}_])(ils|elles) sont arriver(?![\p{L}\p{M}\p{N}_])/giu,(_,p)=>p+' sont arrivé'+(p.toLowerCase()==='elles'?'es':'s'));
   const edits=correction(candidate,corrected)?.edits || [];
   return applyTextEdits(original,edits);
 }

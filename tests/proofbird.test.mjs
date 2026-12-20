@@ -131,3 +131,29 @@ test('all accent-ambiguous forms in the Spanish verb table stay distinct',async(
   }
   assert.ok(pairs>=1200);
 });
+
+test('skip immutable fragments and reuse only identical predictions in a single draft',async()=>{
+  for (const language of ['fr','en','es']) {
+    const frozen='> Texte cité sans modification.\n« livre »...\n`console.log()`\n'+'!'.repeat(1200);
+    assert.equal(await proofread(frozen,()=>assert.fail('Unexpected inference'),language),frozen);
+    let count=0;
+    const predict=async()=>{ count++;return {tags:[]}; };
+    const repeated='texte. texte. texte.';
+    assert.equal(await proofread(repeated,predict,language),repeated);
+    assert.equal(count,1);
+    await proofread(repeated,predict,language);
+    assert.equal(count,2,'a subsequent draft must run its own prediction');
+  }
+});
+
+test('apply repeated agreement edits at each original offset and leave quoted copies intact',async()=>{
+  const text='Les enfants joue. Les enfants joue.\n> Les enfants joue.\n📎 42...';
+  const tag=data.labels.indexOf('$TRANSFORM_SUF__nt');
+  let calls=0;
+  const output=await proofread(text,async({ids,starts})=>{
+    calls++;
+    return {tags:starts.map(i=>ids[i]===data.vocab.joue?tag:0)};
+  });
+  assert.equal(output,'Les enfants jouent. Les enfants jouent.\n> Les enfants joue.\n📎 42...');
+  assert.equal(calls,2,'one inference per distinct editable sentence, including its second pass');
+});

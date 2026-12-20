@@ -60,3 +60,9 @@ test('verbatim excerpts and pasted replies survive adjacent French corrections',
   assert.equal(basicCorrection("L'envoi : je vous envoi les fichier d'avril.").text,
     "L'envoi : je vous envoie les fichiers d'avril.");
 });
+
+test('French rules respect accented letters and combining marks at word boundaries',()=>{
+  const original='Les documentés. Les rapports demanderés. Les document\u0301. Étéje envoi. Je vous envoi les fichier.';
+  assert.equal(basicCorrection(original).text,
+    'Les documentés. Les rapports demanderés. Les document\u0301. Étéje envoi. Je vous envoie les fichiers.');
+});

@@ -68,11 +68,21 @@ export async function proofread(source,predict,lang='fr') {
   let text=source;
   // Stop repeated predictions before a pair of competing corrections can oscillate.
   const seen=new Set([source]);
+  // One invocation, one language. Keep only the model's tags, never applied
+  // edits, so offsets and protection are checked anew for each occurrence.
+  const predictions=new Map();
   for(let pass=0;pass<3;pass++){
     const edits=[];
     const mask=protectedOffsets(text);
     for(const {ids,starts,words} of chunks(text,model)){
-      const {tags}=await predict({ids,starts});
+      // transform() cannot change protected words, numbers or punctuation.
+      if (!words.some(({word,at})=>!mask[at] && /^\p{Ll}+$/u.test(word))) continue;
+      const key=ids.join(',')+':'+starts.join(',');
+      if (!predictions.has(key)) {
+        const {tags}=await predict({ids,starts});
+        predictions.set(key,tags);
+      }
+      const tags=predictions.get(key);
       words.forEach(({word,at},i)=>{
         if(mask[at]) return;
         const to=transform(word,tags[i],model);

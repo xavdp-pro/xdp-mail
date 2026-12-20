@@ -45,6 +45,7 @@ Enable airplane mode on the test device. Confirm that Wi-Fi and mobile data are 
 | Proofread French | Les enfants joue dans le jardin. | Suggest the plural verb “jouent”. Keep the other words and punctuation. |
 | Proofread English | She work in London. | Suggest “works” and keep the location. |
 | Proofread Spanish | La reunion es el jueves. | Restore “reunión” and preserve the day. |
+| Repeated text | Type “Les enfants joue.” twice and paste a third copy on a separate line starting with >. | Suggest “jouent” in both editable sentences. Preserve the quoted copy. |
 | Preserve text | Include a line break, a quoted reply, a signature, 14h30 and 45 €. | Preserve these elements. Rejecting a suggestion leaves the draft unchanged. |
 | Rewrite | Request a shorter version of a two-sentence draft. | Show an editable or rejectable proposal. Never silently replace the original. |
 | Reply | Ask Camille whether Thursday at 14:30 works. Availability is unconfirmed. | Keep the time and uncertainty. Require review before opening the composer. Never send automatically. |

@@ -26,25 +26,36 @@ export async function proofWorker({binary,models,timeoutMs=60000}) {
     files.set(language,path);
   }
   let active;
-  function close(){active?.kill('SIGKILL');}
+  function close(){active?.();}
   async function generate({action,language,text}){
     if(active)throw Error('busy');
     if(action!=='fix' || !files.has(language) || typeof text!=='string' || !text.trim() ||
         text.length>1200 || text.includes('\0'))throw Error('invalid');
-    const proc=spawn(binary,[files.get(language)],{env:{LANG:'C.UTF-8'},stdio:['pipe','pipe','ignore']});
-    active=proc;
-    const closed=new Promise(resolve=>proc.once('close',resolve));
-    const timer=setTimeout(close,timeoutMs);
-    const lines=createInterface({input:proc.stdout});
-    const reader=lines[Symbol.asyncIterator]();
-    const stop=()=>{lines.close();proc.kill('SIGKILL');};
-    proc.on('error',stop);
-    proc.stdin.on('error',stop);
-    proc.stdout.on('error',stop);
+    // Reserve the worker while loading language data. Only an editable
+    // sentence needs a native process, even on a draft containing many quotes.
+    let proc,lines,reader,closed,cancelled=false;
+    const stop=()=>{
+      cancelled=true;
+      lines?.close();
+      proc?.kill('SIGKILL');
+    };
+    active=stop;
+    const timer=setTimeout(stop,timeoutMs);
+    function launch(){
+      proc=spawn(binary,[files.get(language)],{env:{LANG:'C.UTF-8'},stdio:['pipe','pipe','ignore']});
+      closed=new Promise(resolve=>proc.once('close',resolve));
+      lines=createInterface({input:proc.stdout});
+      reader=lines[Symbol.asyncIterator]();
+      proc.on('error',stop);
+      proc.stdin.on('error',stop);
+      proc.stdout.on('error',stop);
+    }
     try {
       const model=await languageData(language);
       const source=language==='fr' ? basicCorrection(text).text : text;
       const proposal=await proofread(source,async ({ids,starts})=>{
+        if(cancelled)throw Error('unavailable');
+        if(!proc)launch();
         proc.stdin.write([...ids,-1,...starts].join(' ')+'\n');
         const {done,value}=await reader.next();
         if(done || !/^\d+( \d+)*$/.test(value))throw Error('unavailable');
@@ -52,13 +63,14 @@ export async function proofWorker({binary,models,timeoutMs=60000}) {
         if(tags.length!==starts.length || tags.some(tag=>!Object.hasOwn(model.labels,tag)))throw Error('invalid tags');
         return {tags};
       },language);
+      if(cancelled)throw Error('unavailable');
       const result=correction(text,proposal,language,model.verbs);
       if(!result)throw Error('invalid changes');
       return result.text;
     }finally{
       clearTimeout(timer);
       stop();
-      await closed;
+      if(closed)await closed;
       active=null;
     }
   }
