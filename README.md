@@ -28,7 +28,11 @@ Neural models require ARM64. The thresholds below use decimal units. Usable memo
 
 Proofbird is independent of the writing model. Choose FR, EN or ES in the draft toolbar. The proofreading language is independent of the interface. English and Spanish require the corresponding Proofbird download. Basic French rules remain available without a model. Rewriting and generated replies require a compatible installed writing model. Offline dictation requires Android 12 or later and a compatible on-device recognizer for the selected language.
 
+To dictate a paragraph in an Android draft, tap the microphone in the formatting toolbar, then choose **Dictate offline**. Dictation uses the interface language. Review or edit the transcript, then choose **Add to draft**. It inserts plain text before the signature and quoted conversation. The paragraph limit is 600 characters. You can repeat this for additional paragraphs. This path does not use a writing model. Cancel to leave the message untouched. Review the final draft before sending.
+
 On Android 13 and later, if the on-device recognizer offers a missing speech pack, choose **Download speech pack** to ask Android to fetch that locale. This action needs a connection. It passes the locale and recognition settings without message text or microphone input. Choose **Check again** after installation. You can always type instead.
+
+Proofreading skips tokens that look like file paths, addresses, domains or hyphenated identifiers. This can leave ordinary hyphenated words uncorrected. Capitalized words are also protected, so spelling mistakes at the start of sentences may remain. Always check the proposed changes.
 
 Rewrites are screened for changes to selected actions, dates, amounts and conditions. The check uses a limited French, English and Spanish vocabulary. It can reject valid synonyms or miss changes to the person responsible. Review both versions before applying. Proofreading and reply instructions follow separate paths.
 

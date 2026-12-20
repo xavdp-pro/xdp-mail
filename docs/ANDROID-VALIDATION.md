@@ -63,3 +63,11 @@ For each model, record the cold start, five warm runs, median latency and peak o
 - On Android 13 and later, inspect the offline pack status. Prefer an installed regional variant of the requested language over a missing default pack. If Android reports a pending or missing pack, keep typing available and check again after installation. Android 12 and providers without a language inventory may report unknown support. Only the on-device recognizer may be attempted.
 - With a suitable offline pack installed, tap the dictation button. Deny microphone access once, then test with permission on a dedicated device. Stop mid-sentence and verify the existing instructions are unchanged. Test a long utterance that exceeds the 600-character limit. Confirm that no truncated instruction is submitted to the writing model.
 - Record the Android version, recognition provider, reported locale, presence of the offline pack and observed transcription for synthetic speech only. Treat pack discovery and successful transcription as separate results.
+
+## Direct paragraph dictation
+
+1. Open a synthetic reply with a signature and quoted conversation. Disable the writing model. Open the microphone dialog. Verify there is no automatic microphone request. Repeat with all three interface languages.
+2. Dictate a sample and cancel. Check that the draft did not change. Repeat with microphone permission denied. Confirm manual entry remains available.
+3. Insert two lines including literal characters such as `<b>Camille</b>`. Verify they appear as plain text between the original message and its signature. Verify the quote and signature remain intact. Do not send.
+4. Change the draft while the dialog is open in the harness. A stale transcript must not overwrite it. Reopen, insert a paragraph, then choose Send. Check that review is required. Choose Edit.
+5. Check references such as `REF-document-123`, `work/example` and `reunion.pdf` alongside valid grammar corrections. The references must stay unchanged.
