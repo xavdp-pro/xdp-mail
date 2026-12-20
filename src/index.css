@@ -63,3 +63,42 @@ textarea {
 .flex-1 {
   min-width: 0;
 }
+
+/* Scale typography without changing touch targets or the viewport grid. */
+html[data-text-size="medium"] {
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+  --text-base: 1.125rem;
+  --text-lg: 1.25rem;
+  --mail-caption: 0.8125rem;
+  --mail-label: 0.75rem;
+}
+html[data-text-size="large"] {
+  --text-xs: 1rem;
+  --text-sm: 1.125rem;
+  --text-base: 1.3125rem;
+  --text-lg: 1.5rem;
+  --mail-caption: 0.9375rem;
+  --mail-label: 0.875rem;
+}
+html[data-text-size] .text-\[11px\] { font-size: var(--mail-caption, 11px); }
+html[data-text-size] .text-\[10px\] { font-size: var(--mail-label, 10px); }
+html[data-text-size="large"] :is(input, textarea) { font-size: 18px; }
+
+@media (max-width: 430px) {
+  html:not([data-text-size="small"]) .mail-actions {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  html:not([data-text-size="small"]) .mail-actions button {
+    grid-column: span 2;
+    height: auto;
+    min-height: 46px;
+    font-size: var(--text-xs);
+  }
+  html:not([data-text-size="small"]) .mail-actions button:nth-child(n+4) {
+    grid-column: span 3;
+    flex-direction: row;
+    gap: 6px;
+  }
+  .mail-actions button span { white-space: normal; overflow-wrap: anywhere; }
+}

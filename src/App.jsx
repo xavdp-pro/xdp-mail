@@ -1,3 +1,4 @@
+import {normalizeSize, readSize, saveSize} from './textSize.js';
 import {tr} from './locale.js';
 import ReplyIntent from "./components/ReplyIntent";
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -162,6 +163,16 @@ function LoginScreen({ branding, onLoggedIn }) {
 }
 
 export default function App() {
+  const [textSize, setTextSize] = useState(readSize);
+  React.useLayoutEffect(() => {
+    document.documentElement.dataset.textSize = textSize;
+  }, [textSize]);
+  function changeTextSize(value) {
+    const next = normalizeSize(value);
+    saveSize(next);
+    setTextSize(next);
+  }
+
   const [branding, setBranding] = useState(DEFAULT_BRANDING);
   const [user, setUser] = useState(null);
   const [booting, setBooting] = useState(true);
@@ -1034,6 +1045,7 @@ export default function App() {
 
             <div className={(activeMsg || msgLoading) ? 'flex flex-1 min-w-0 h-full min-h-0' : 'hidden lg:flex lg:flex-1 min-w-0 h-full min-h-0'}>
               <MailView
+                textSize={textSize}
                 message={activeMsg}
                 loading={msgLoading}
                 mailbox={activeMailbox}
@@ -1080,6 +1092,8 @@ export default function App() {
       }}/>}
       {showSettingsModal && (
         <SettingsModal
+          textSize={textSize}
+          onTextSizeChange={changeTextSize}
           branding={branding}
           mailboxes={mailboxes}
           aiSettings={aiSettings}

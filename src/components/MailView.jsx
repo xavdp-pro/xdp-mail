@@ -1,3 +1,4 @@
+import {readingSize} from '../textSize.js';
 import {tr} from '../locale.js';
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import {
@@ -77,10 +78,10 @@ function sanitizeEmailHtml(html, blockImages) {
   return { html: doc.body.innerHTML, blockedCount };
 }
 
-function buildIframeSrcDoc(bodyHtml, blockImages) {
+function buildIframeSrcDoc(bodyHtml, blockImages, textSize) {
   const imgSrc = blockImages ? 'data: cid:' : 'https: http: data: cid:';
   return `<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${imgSrc}; style-src 'unsafe-inline'"/><base target="_blank"/><style>
-    html,body{margin:0;padding:12px 14px;background:#ffffff;color:#0f172a;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;word-wrap:break-word;overflow-wrap:break-word;overflow-x:auto;}
+    html{margin:0;padding:0;}body{margin:0;padding:14px 16px;zoom:${readingSize(textSize) / 15};background:#ffffff;color:#0f172a;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;word-wrap:break-word;overflow-wrap:break-word;overflow-x:auto;}
     img{max-width:100%;height:auto;}
     a{color:#4f46e5;}
     blockquote{border-left:3px solid #cbd5e1;margin:8px 0;padding-left:12px;color:#475569;}
@@ -173,6 +174,7 @@ function AttachmentPreviewModal({ attachment, message, mailbox, onClose }) {
 }
 
 export default function MailView({
+  textSize,
   message,
   loading,
   mailbox,
@@ -489,17 +491,17 @@ export default function MailView({
       </div>
 
       {/* Header & Thread Panel */}
-      <div className="px-4 py-3 border-b border-slate-200 space-y-2 shrink-0">
+      <div className="px-4 py-3 border-b border-slate-200 space-y-2 shrink-0 max-h-[42%] overflow-y-auto [overflow-wrap:anywhere]">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <h1 className="text-base font-bold text-slate-900 leading-snug min-w-0 [overflow-wrap:anywhere]">{message.subject || tr("(Sans objet)")}</h1>
-          <span className="text-xs text-slate-400 shrink-0">{formatFullDate(message.date)}</span>
+          <span className="text-xs text-slate-600 shrink-0">{formatFullDate(message.date)}</span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-semibold text-slate-800">{message.from_name || message.from_address}</span>
             {message.from_name && (
-              <span className="text-slate-400">&lt;{message.from_address}&gt;</span>
+              <span className="text-slate-600">&lt;{message.from_address}&gt;</span>
             )}
           </div>
           {Array.isArray(message.tags) && message.tags.length > 0 && (
@@ -696,13 +698,13 @@ export default function MailView({
         <iframe
           title={tr("Contenu du message")}
           sandbox="allow-popups allow-popups-to-escape-sandbox"
-          srcDoc={buildIframeSrcDoc(rendered.html, blockImages)}
+          srcDoc={buildIframeSrcDoc(rendered.html, blockImages, textSize)}
           className="w-full h-full border-0"
         />
       </div>
 
-      {/* Mobile Bottom Action Bar — fixed 5-column grid, always fits 360px */}
-      <div className="lg:hidden px-1.5 py-1.5 border-t border-slate-200 bg-slate-50 grid grid-cols-5 gap-1 shrink-0">
+      {/* Mobile actions wrap on narrow screens with larger text */}
+      <div className="mail-actions lg:hidden px-1.5 py-1.5 border-t border-slate-200 bg-slate-50 grid grid-cols-5 gap-1 shrink-0">
         <button type="button" onClick={() => onComposeAction('reply', message)} className="h-14 min-w-0 flex flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs">
           <Reply size={18} /> <span className="truncate max-w-full">{tr("Répondre")}</span>
         </button>
