@@ -69,6 +69,28 @@ class ModelTransferTest {
             check(!new ModelTransfer(url->new Response(206,"def","bytes 3-5/6"))
                 .install(SRC,part,target,6,HASH,cancel,(n,s)->cancel.set(true)));
             check(!part.exists() && Files.readString(target.toPath()).equals("abcdef"));
+            cancel.set(false);
+            ModelTransfer.Checks checks = new ModelTransfer.Checks();
+            check(checks.status(part,6).equals("missing"));
+            check(checks.status(target,6).equals("unchecked"));
+            check(checks.check(target,6,HASH));
+            check(checks.status(target,6).equals("verified"));
+            long stamp=target.lastModified();
+            Files.writeString(target.toPath(),"abcdeX");
+            check(target.setLastModified(stamp));
+            check(!checks.check(target,6,HASH));
+            check(checks.status(target,6).equals("damaged"));
+            check(Files.readString(target.toPath()).equals("abcdeX"));
+            check(install(url->new Response(200,"abcdef",null)));
+            checks.installed(target);
+            check(checks.status(target,6).equals("verified"));
+            check(target.setLastModified(stamp+10000));
+            check(checks.status(target,6).equals("unchecked"));
+            Files.writeString(target.toPath(),"abc");
+            check(checks.status(target,6).equals("damaged"));
+            checks.forget(target);
+            check(target.delete());
+            check(checks.status(target,6).equals("missing"));
             System.out.println("Model transfer scenarios passed");
         } finally {
             Files.deleteIfExists(target.toPath()); Files.deleteIfExists(part.toPath()); Files.delete(dir);

@@ -2322,5 +2322,41 @@
   "La proposition change une décision ou le statut d’un paiement. Texte conservé.": [
     "The suggestion changes a decision or payment status. Your text was kept.",
     "La propuesta cambia una decisión o el estado de un pago. Se conservó tu texto."
+  ],
+  "Modèle occupé": [
+    "Model busy",
+    "Modelo ocupado"
+  ],
+  "Modèle endommagé, téléchargez-le à nouveau": [
+    "Model damaged. Download it again.",
+    "Modelo dañado. Descárgalo de nuevo."
+  ],
+  "Fichier endommagé. Téléchargez-le à nouveau.": [
+    "Damaged file. Download it again.",
+    "Archivo dañado. Descárgalo de nuevo."
+  ],
+  "Télécharger à nouveau ({})": [
+    "Download again ({})",
+    "Descargar de nuevo ({})"
+  ],
+  "Vérification au premier usage": [
+    "Checked on first use",
+    "Se verificará al usarlo por primera vez"
+  ],
+  "Fichier vérifié (SHA-256)": [
+    "File verified (SHA-256)",
+    "Archivo verificado (SHA-256)"
+  ],
+  "Vérification en cours…": [
+    "Verifying…",
+    "Verificando…"
+  ],
+  "Vérifier le fichier": [
+    "Verify file",
+    "Verificar archivo"
+  ],
+  "Impossible de vérifier le fichier du modèle.": [
+    "Could not verify the model file.",
+    "No se pudo verificar el archivo del modelo."
   ]
 }

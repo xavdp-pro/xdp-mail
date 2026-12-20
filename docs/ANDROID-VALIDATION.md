@@ -91,3 +91,11 @@ Save a template from a synthetic reply with a distinct subject, marked signature
 Use synthetic instructions such as “Decline the quote for 450 EUR”, “Demander de suspendre le paiement de 45 EUR” and “Aceptar el presupuesto de 450 EUR”. Check that the draft does not claim a request was already made, change the decision, or offer to negotiate without being asked. Compare the original instruction and preview before opening the draft. The review step remains mandatory.
 
 The local guard compares selected decision words and payment states. It can miss role reversals or additions. It may also block valid synonyms or polite negative constructions. If it blocks the result, the instruction remains editable. No recipient is contacted. This check is separate from the spelling and grammar path.
+
+### Checking a downloaded model (development branch)
+
+Open the local AI settings and choose Verify for a stored model. The check runs locally against the expected size and SHA-256 in the catalog. It works without a connection or enough free RAM for inference. Checking a loaded model releases its inference session, so the next request can take longer.
+
+The status screen uses file metadata and a process-local cache. A fresh process checks a complete file before first use. Manual verification reads all bytes of a correctly sized file even if its timestamp is unchanged. The cache cannot detect every edit between checks.
+
+A damaged model is excluded from inference. You can delete it or confirm a replacement download subject to the usual network, storage and memory checks. The replacement is validated before installation. Check that the other models remain available. Run destructive tests only on disposable copies.

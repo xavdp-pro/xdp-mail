@@ -84,6 +84,13 @@ export async function cancelModelDownload() {
   return LocalAiPlugin.cancelDownload();
 }
 
+export async function verifyLocalModel(modelId) {
+  if (!LocalAiPlugin) throw new Error(tr("Impossible de vérifier le fichier du modèle."));
+  const result=await LocalAiPlugin.verifyModel({modelId});
+  if (typeof result?.verified!=='boolean') throw new Error(tr("Impossible de vérifier le fichier du modèle."));
+  return result.verified;
+}
+
 export async function deleteLocalModel(modelId) {
   if (!LocalAiPlugin) return;
   return LocalAiPlugin.deleteModel({ modelId });

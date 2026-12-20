@@ -38,6 +38,46 @@ final class ModelTransfer {
         return digest.equals(actual.toString());
     }
 
+    // The status screen only reads metadata. An explicit check always reads the file,
+    // even if its length and modification time match an earlier verification.
+    static final class Checks {
+        private static final class Result {
+            final long modified;
+            final boolean valid;
+            Result(long modified, boolean valid) {
+                this.modified = modified;
+                this.valid = valid;
+            }
+        }
+        private final java.util.concurrent.ConcurrentHashMap<File,Result> results =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+        String status(File file, long expected) {
+            if (!file.isFile()) return "missing";
+            if (file.length() != expected) return "damaged";
+            Result last = results.get(file);
+            if (last == null || last.modified != file.lastModified()) return "unchecked";
+            return last.valid ? "verified" : "damaged";
+        }
+
+        boolean check(File file, long expected, String digest) throws Exception {
+            results.remove(file);
+            long modified = file.lastModified();
+            boolean valid = verified(file, expected, digest);
+            if (!file.isFile() || modified != file.lastModified()) return false;
+            results.put(file, new Result(modified, valid));
+            return valid;
+        }
+
+        void installed(File file) {
+            results.put(file, new Result(file.lastModified(), true));
+        }
+
+        void forget(File file) {
+            results.remove(file);
+        }
+    }
+
     private static void discard(File part) throws IOException {
         if (part.exists() && !part.delete()) throw new IOException("Suppression impossible");
     }

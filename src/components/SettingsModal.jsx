@@ -21,6 +21,7 @@ import {
   AI_MODELS,
   cancelModelDownload,
   deleteLocalModel,
+  verifyLocalModel,
   getLocalModelStatus,
   hasNativeModelDownloader,
   loadAiSettings,
@@ -96,6 +97,7 @@ export default function SettingsModal({
   const [modelStatus, setModelStatus] = useState({ available: hasNativeModelDownloader(), networkType: 'unknown', freeBytes: -1, models: {} });
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState(null);
+  const [verifying,setVerifying] = useState(null);
   const recommended = recommendations(modelStatus,language);
   const proofModel = AI_MODELS.find(m=>m.id===recommended.proof);
   const usable = usableModel(modelStatus, ai.modelId);
@@ -176,6 +178,23 @@ export default function SettingsModal({
     }
   }
 
+  async function handleVerify(id) {
+    if (testing || progress || modelStatus.activeModelId) return;
+    setVerifying(id);
+    setTesting(true);
+    setResult(null);
+    try {
+      const verified=await verifyLocalModel(id);
+      if (!verified) notify?.(tr("Fichier endommagé. Téléchargez-le à nouveau."),'error');
+    } catch (error) {
+      notify?.(tr(error?.message || "Impossible de vérifier le fichier du modèle."),'error');
+    } finally {
+      await refreshModels();
+      setVerifying(null);
+      setTesting(false);
+    }
+  }
+
   async function handleConfirmDeleteModel() {
     const model = pendingDeleteModel;
     if (!model) return;
@@ -186,7 +205,8 @@ export default function SettingsModal({
       notify?.(tr("Modèle {} supprimé", model.label));
       await refreshModels();
     } catch (err) {
-      notify?.(err?.message || tr("Suppression impossible"), 'error');
+      notify?.(tr(err?.message || "Suppression impossible"), 'error');
+      await refreshModels();
     }
   }
 
@@ -339,7 +359,7 @@ export default function SettingsModal({
                       : <button type="button" disabled={Boolean(progress || modelStatus.activeModelId || testing)}
                           data-testid="download-recommended-proof" onClick={()=>setPendingDownloadModel(proofModel)}
                           className="w-full rounded-xl bg-indigo-700 text-white font-semibold h-11 disabled:bg-slate-400">
-                          {modelStatus.models[proofModel.id].partialBytes ? tr("Reprendre le téléchargement") : tr("Télécharger ({})",proofModel.sizeLabel)}
+                          {modelStatus.models[proofModel.id].integrity==='damaged' ? tr("Télécharger à nouveau ({})",proofModel.sizeLabel) : modelStatus.models[proofModel.id].partialBytes ? tr("Reprendre le téléchargement") : tr("Télécharger ({})",proofModel.sizeLabel)}
                         </button>}
                   </div>
                 )}
@@ -386,7 +406,7 @@ export default function SettingsModal({
                           }}
                           className="w-full h-11 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3 text-xs font-bold text-white shadow-xs cursor-pointer"
                         >
-                          <Download size={14} /> {recInfo.partialBytes ? tr("Reprendre le téléchargement") : tr("Télécharger le modèle adapté (") + recModel.sizeLabel + ")"}
+                          <Download size={14} /> {recInfo.integrity==='damaged' ? tr("Télécharger à nouveau ({})",recModel.sizeLabel) : recInfo.partialBytes ? tr("Reprendre le téléchargement") : tr("Télécharger le modèle adapté (") + recModel.sizeLabel + ")"}
                         </button>
                       )}
                       {recInstalled && (
@@ -405,9 +425,9 @@ export default function SettingsModal({
                       setTesting(true);
                       setResult(null);
                       try { setResult({id:usable,text:await testModel(usable)}); }
-                      catch (error) { setResult({id:usable,text:error.message || tr("Échec du test")}); }
+                      catch (error) { setResult({id:usable,text:tr(error.message || "Échec du test")}); }
                       finally { setTesting(false); refreshModels(); }
-                    }}>{testing ? tr("Génération locale en cours…") : tr("Tester le modèle actif")}</button>
+                    }}>{testing && !verifying ? tr("Génération locale en cours…") : tr("Tester le modèle actif")}</button>
                   <p role="status">{result?.id === usable ? result.text : tr("Test de correction sur un exemple fictif, sans lire vos e-mails.")}</p>
                 </div>}
                 {/* Disclaimer banner */}
@@ -422,6 +442,8 @@ export default function SettingsModal({
                     const info = modelStatus.models?.[m.id] || {};
                     const isDownloading = progress?.modelId === m.id && progress?.status === 'downloading';
                     const isInstalled = Boolean(info.downloaded);
+                    const damaged = info.integrity==='damaged';
+                    const busy = Boolean(testing || progress || modelStatus.activeModelId);
                     const reason = compatible(modelStatus,m.id) ? "" : info.blockedReason || tr("Compatibilité non vérifiée");
                     return (
                       <div
@@ -464,7 +486,7 @@ export default function SettingsModal({
                           <button type="button" className="py-2 font-semibold" disabled={testing || Boolean(progress)} onClick={async ()=>{
                             setTesting(true);
                             try { setResult({id:m.id,text:await testModel(m.id)}); }
-                            catch(error){setResult({id:m.id,text:error.message});}
+                            catch(error){setResult({id:m.id,text:tr(error.message || "Échec du test")});}
                             finally {setTesting(false);refreshModels();}
                           }}>{tr("Tester la correction automatique")}</button>
                           <p role="status">{result?.id===m.id && result.text}</p>
@@ -495,14 +517,31 @@ export default function SettingsModal({
                           </div>
                         )}
 
-                        {!isDownloading && (isInstalled || info.partialBytes > 0) && (
+                        {!isDownloading && isInstalled && info.integrity && (
+                          <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
+                            <span role="status" data-testid={`integrity-${m.id}`}>
+                              {verifying===m.id ? tr("Vérification en cours…") : info.integrity==='verified'
+                                ? tr("Fichier vérifié (SHA-256)") : tr("Vérification au premier usage")}
+                            </span>
+                            <button type="button" disabled={busy} onClick={()=>handleVerify(m.id)}
+                              data-testid={`verify-model-${m.id}`}
+                              className="min-h-11 font-semibold text-indigo-700 disabled:opacity-50">
+                              {tr("Vérifier le fichier")}
+                            </button>
+                          </div>
+                        )}
+                        {!isDownloading && (isInstalled || damaged || info.partialBytes > 0) && (
                           <div className="flex items-center justify-between gap-2 pt-1">
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-                              {isInstalled ? <><CheckCircle2 size={13} /> {tr("Installé (")}{formatBytes(info.bytes)})</> : tr("{} déjà reçus", formatBytes(info.partialBytes))}
+                            <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${damaged?'text-red-700':'text-emerald-700'}`}>
+                              {damaged ? tr("Fichier endommagé. Téléchargez-le à nouveau.") : isInstalled ? <><CheckCircle2 size={13} /> {tr("Installé (")}{formatBytes(info.bytes)})</> : tr("{} déjà reçus", formatBytes(info.partialBytes))}
                             </span>
                             <button
                               type="button"
-                              onClick={() => setPendingDeleteModel(isInstalled ? m : {...m,partial:true,sizeLabel:formatBytes(info.partialBytes)})}
+                              data-testid={`delete-model-${m.id}`}
+                              disabled={busy}
+                              onClick={() => setPendingDeleteModel(isInstalled || damaged
+                                ? {...m,sizeLabel:formatBytes(info.bytes+(info.partialBytes || 0))}
+                                : {...m,partial:true,sizeLabel:formatBytes(info.partialBytes)})}
                               className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50 cursor-pointer"
                             >
                               <Trash2 size={12} /> {tr("Supprimer")}
@@ -525,7 +564,7 @@ export default function SettingsModal({
                               }}
                               className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-400 disabled:cursor-not-allowed px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer"
                             >
-                              <Download size={12} /> {info.partialBytes ? tr("Reprendre le téléchargement") : tr("Télécharger (") + m.sizeLabel + ")"}
+                              <Download size={12} /> {damaged ? tr("Télécharger à nouveau ({})",m.sizeLabel) : info.partialBytes ? tr("Reprendre le téléchargement") : tr("Télécharger (") + m.sizeLabel + ")"}
                             </button>
                           </div>
                         )}

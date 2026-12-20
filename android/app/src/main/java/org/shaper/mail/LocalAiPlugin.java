@@ -128,7 +128,7 @@ public class LocalAiPlugin extends Plugin {
     private static native boolean engineAvailable();
     private static native byte[] infer(byte[] path, byte[] system, byte[] user, int limit);
     private final AtomicBoolean generating = new AtomicBoolean();
-    private final Map<String,Long> checked = new java.util.concurrent.ConcurrentHashMap<>();
+    private final ModelTransfer.Checks checks = new ModelTransfer.Checks();
 
     // Reserve the Android low-memory threshold before comparing available RAM with model limits.
     private long[] memory() {
@@ -158,7 +158,9 @@ public class LocalAiPlugin extends Plugin {
             File f = new File(dir, e.getValue().fileName);
             File part = new File(dir, e.getValue().fileName + ".part");
             JSObject info = new JSObject();
-            boolean installed = f.isFile() && f.length()==e.getValue().expectedBytes;
+            String integrity = checks.status(f,e.getValue().expectedBytes);
+            boolean installed = "verified".equals(integrity) || "unchecked".equals(integrity);
+            info.put("integrity",integrity);
             String reason=ModelPolicy.blocked(e.getKey(),mem[0],mem[1],ENGINE);
             if (!installed && reason.isEmpty() && free < ModelTransfer.remaining(part,e.getValue().expectedBytes) + 150_000_000L)
                 reason="Stockage libre insuffisant";
@@ -195,6 +197,34 @@ public class LocalAiPlugin extends Plugin {
         call.resolve(res);
     }
 
+    // No network, microphone, inference or minimum model RAM is needed for this read.
+    @PluginMethod
+    public void verifyModel(PluginCall call) {
+        String id = call.getString("modelId", "");
+        ModelSpec spec = CATALOG.get(id);
+        if (spec == null) { call.reject("Modèle inconnu"); return; }
+        if (activeModelId != null || !generating.compareAndSet(false,true)) {
+            call.reject("Modèle occupé");
+            return;
+        }
+        executor.execute(() -> {
+            JSObject result = new JSObject();
+            String error = null;
+            try {
+                if (proof.matches(id)) releaseProofreader();
+                File file = new File(modelsDir(),spec.fileName);
+                if (!file.isFile()) error = "Modèle non installé";
+                else result.put("verified",checks.check(file,spec.expectedBytes,spec.digest));
+            } catch (Exception e) {
+                error = "Impossible de vérifier le fichier du modèle.";
+            } finally {
+                generating.set(false);
+            }
+            if (error == null) call.resolve(result);
+            else call.reject(error);
+        });
+    }
+
     @PluginMethod
     public void deleteModel(PluginCall call) {
         String modelId = call.getString("modelId", "");
@@ -205,9 +235,9 @@ public class LocalAiPlugin extends Plugin {
         }
         if (modelId.equals(activeModelId) || generating.get()) { call.reject("Modèle occupé"); return; }
         if (ModelPolicy.isProofreader(modelId)) executor.execute(this::releaseProofreader);
-        checked.remove(modelId);
         File dir = modelsDir();
         File f = new File(dir, spec.fileName);
+        checks.forget(f);
         File part = new File(dir, spec.fileName + ".part");
         boolean deleted = (!f.exists() || f.delete()) && (!part.exists() || part.delete());
         JSObject res = new JSObject();
@@ -267,7 +297,7 @@ public class LocalAiPlugin extends Plugin {
                         notifyListeners("downloadProgress", ev);
                     });
                 if (!installed) throw new java.io.IOException("Téléchargement annulé");
-                checked.put(modelId,target.lastModified());
+                checks.installed(target);
                 JSObject doneEv = new JSObject();
                 doneEv.put("modelId", modelId);
                 doneEv.put("status", "done");
@@ -310,17 +340,14 @@ public class LocalAiPlugin extends Plugin {
                 File f=new File(modelsDir(),spec.fileName);
                 if (!f.isFile()) {
                     releaseProofreader();
-                    checked.remove(id);
+                    checks.forget(f);
                     throw new Exception("Modèle non installé");
                 }
-                if (f.length()!=spec.expectedBytes || !Long.valueOf(f.lastModified()).equals(checked.get(id))) {
+                String integrity = checks.status(f,spec.expectedBytes);
+                if (!"verified".equals(integrity)) {
                     releaseProofreader();
-                    checked.remove(id);
-                    if (!ModelTransfer.verified(f,spec.expectedBytes,spec.digest)) {
-                        f.delete();
+                    if ("damaged".equals(integrity) || !checks.check(f,spec.expectedBytes,spec.digest))
                         throw new Exception("Modèle endommagé, téléchargez-le à nouveau");
-                    }
-                    checked.put(id,f.lastModified());
                 }
                 reason=blocked(id);
                 if (!reason.isEmpty()) throw new Exception(reason);
