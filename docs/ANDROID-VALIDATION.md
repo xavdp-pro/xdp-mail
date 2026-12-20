@@ -107,3 +107,7 @@ If a transfer stopped after receiving the last byte, open local AI settings and 
 ### Verbatim text in proofreading
 
 Proofreading skips common quoted excerpts, Markdown inline and fenced code, and pasted reply lines beginning with >. For example, in “The code is «she work in London». She work in London.” only the last verb should change. Delimiters are recognized in plain text. Ambiguous apostrophes, nested or unmatched delimiters and rich text without literal markers may not be recognized. Review the proposed edits before applying them. This behavior applies to proofreading. Rewriting remains a separate action.
+
+### Spanish verb accents
+
+In proofreading mode, preserve ambiguous forms such as “pago” and “pagó”. Both can be valid but refer to different speakers and times. The filter rejects a change between accent variants when both forms appear in the bundled Spanish verb table. It also checks final accented é, í and ó when either form is a known verb. This can leave genuine typos for manual review. Other accent corrections such as “reunion” to “reunión” remain available. This filter cannot identify every change of meaning.

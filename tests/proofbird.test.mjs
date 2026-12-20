@@ -86,3 +86,48 @@ test('the same predicted change is skipped in quotations and kept outside them',
     assert.equal(output,frozen+prefix+' '+to);
   }
 });
+
+test('Spanish accent changes cannot silently change the payer or tense',async()=>{
+  const {languageData}=await import('../src/ai/proofbird.js');
+  const {correction}=await import('../src/ai/proofread.js');
+  const model=await languageData('es');
+  for(const [a,b] of [['pago','pagó'],['pagué','pague'],['acepto','aceptó'],['confirmo','confirmó'],
+    ['autorizo','autorizó'],['envío','envió'],['rechazo','rechazó'],['deposito','depositó']]){
+    for(const verbs of [model.verbs,null]){
+      assert.equal(correction(a,b,'es',verbs),null,a);
+      assert.equal(correction(b,a,'es',verbs),null,b);
+    }
+  }
+  assert.equal(correction('cafe','café','es',model.verbs).text,'café');
+  const source='No pago la reunion';
+  const words=[...chunks(source,model)][0].words;
+  const accent=model.labels.indexOf('$TRANSFORM_DIA_1ó');
+  assert.ok(accent>0);
+  let first=true;
+  const actual=await proofread(source,async({starts})=>{
+    const tags=starts.map((_,i)=>first && ['pago','reunion'].includes(words[i].word)?accent:0);
+    first=false;
+    return {tags};
+  },'es');
+  assert.equal(actual,'No pago la reunión');
+});
+
+test('all accent-ambiguous forms in the Spanish verb table stay distinct',async()=>{
+  const {languageData}=await import('../src/ai/proofbird.js');
+  const {correction}=await import('../src/ai/proofread.js');
+  const {verbs}=await languageData('es');
+  const groups=new Map();
+  for(const form of Object.keys(verbs)){
+    const key=form.normalize('NFD').replace(/\p{M}/gu,'');
+    if(!groups.has(key)) groups.set(key,[]);
+    groups.get(key).push(form);
+  }
+  let pairs=0;
+  for(const forms of groups.values()){
+    for(const a of forms) for(const b of forms) if(a!==b){
+      assert.equal(correction(a,b,'es',verbs),null,a+' → '+b);
+      pairs++;
+    }
+  }
+  assert.ok(pairs>=1200);
+});

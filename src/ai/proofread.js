@@ -48,6 +48,13 @@ function allowed(a,b,language,verbs) {
     // Limit foreign-language suggestions to inflections and accent changes.
     const reserved=protectedWords[language];
     if(!reserved || reserved.test(a) || reserved.test(b) || !/^\p{Ll}+$/u.test(a) || !/^\p{Ll}+$/u.test(b)) return false;
+    // Spanish final stress can change the speaker and tense (pago vs pagó).
+    // Check both directions before accepting a verb mapping or an accent edit.
+    if(language==='es' && fold(a)===fold(b)){
+      const known=w=>verbs && Object.hasOwn(verbs,w);
+      if(known(a) && known(b)) return false;
+      if((!verbs || known(a) || known(b)) && (/[éíó]$/u.test(a) || /[éíó]$/u.test(b))) return false;
+    }
     if(verbs && Object.hasOwn(verbs,a) && Object.values(verbs[a]).includes(b)) return true;
     if(language==='en'){
       if(['am is are','have has','do does'].some(group=>group.split(' ').includes(a) && group.split(' ').includes(b))) return true;
