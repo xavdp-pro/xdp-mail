@@ -1,5 +1,5 @@
 import {splitDraft} from './draftText.mjs';
-import { correction, protectedOffsets } from './proofread.js';
+import { allowedWord, correction, protectedOffsets } from './proofread.js';
 import data from './proofbird-data.json' with { type: 'json' };
 
 export async function languageData(lang){
@@ -89,12 +89,12 @@ export async function proofread(source,predict,lang='fr') {
       words.forEach(({word,at},i)=>{
         if(mask[at]) return;
         const to=transform(word,tags[i],model);
-        if(to!==word && /^\p{Ll}+$/u.test(to) && correction(word,to,lang,model.verbs)) edits.push({at,word,to});
+        if(to!==word && /^\p{Ll}+$/u.test(to) && allowedWord(word,to,lang,model.verbs,model.labels,text,at)) edits.push({at,word,to});
       });
     }
     let next=text;
     for(const {at,word,to} of edits.reverse()) next=next.slice(0,at)+to+next.slice(at+word.length);
-    if(seen.has(next) || !correction(source,next,lang,model.verbs)) break;
+    if(seen.has(next) || !correction(source,next,lang,model.verbs,model.labels)) break;
     seen.add(next);
     text=next;
   }

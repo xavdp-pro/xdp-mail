@@ -323,7 +323,7 @@ async function runProofbird(text,lang) {
   const model=await languageData(lang);
   const predict=inputs=>LocalAiPlugin.generate({modelId:'proofbird-'+lang,...inputs});
   const result=await proofread(text,predict,lang);
-  return correction(text,result,lang,model.verbs);
+  return correction(text,result,lang,model.verbs,model.labels);
 }
 
 export async function rewriteDraft(rawText, action = 'fix', settings = DEFAULT_AI_SETTINGS, proofLanguage=language) {

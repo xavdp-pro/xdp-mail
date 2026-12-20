@@ -44,9 +44,35 @@ const protectedWords = {
   es: /^(?:no|sí|nunca|jamás|sin|menos|más|mañana|hoy|ayer|lunes|martes|miércoles|jueves|viernes|sábado|domingo|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)$/iu,
 };
 
-function allowed(a,b,language,verbs) {
+// Some plausible one-letter edits change the strength or owner of a promise.
+const fixedTerms={
+  fr:/^(?:mille|cent|cents|mois|euro|euros|heure|heures|dois|doit|devrais|devrait|pourrais|pourrait)$/iu,
+  en:/^(?:cannot|can|could|will|would|must|might|should|shall|hundred|thousand|million|billion)$/iu,
+  es:/^(?:puedo|podemos|debo|debemos|pago|pagos|cien|mil|millón|millones)$/iu,
+};
+const spanishSubjects={
+  P1S:/\byo$/iu, P1P:/\bnosotr[oa]s$/iu,
+  P2S:/(?:^|\s)tú$/iu, P2P:/\bvosotr[oa]s$/iu,
+  P3S:/(?:^|\s)(?:él|ella|usted|(?:el|la|un|una) +\p{L}+)$/iu,
+  P3P:/(?:^|\s)(?:ellos|ellas|ustedes|(?:los|las|unos|unas) +\p{L}+)$/iu,
+};
+function spanishAgreement(text,at,tag){
+  const target=/^\$TRANSFORM_VERB_P[123][SP]_(P[123][SP])$/.exec(tag)?.[1];
+  if(!target)return false;
+  // A verb alone can be a complete Spanish sentence. Preserve its implicit subject.
+  const context=text.slice(Math.max(0,at-96),at);
+  if(!/[ \t]$/.test(context))return false;
+  return spanishSubjects[target].test(context.replace(/(?:[ \t]+no)?[ \t]+$/iu,''));
+}
+
+export function allowedWord(a,b,language,verbs,labels,text,at) {
   if (a===b) return true;
   if (/[\d@_:/]/.test(a+b) || locked.test(a) || locked.test(b)) return false;
+  if(fixedTerms[language]?.test(a) || fixedTerms[language]?.test(b))return false;
+  if(language==='fr'){
+    if(/rais?$/iu.test(a) && /rais?$/iu.test(b))return false;
+    if(/^(?:confirm|sign|accept|refus|valid|annul|autoris|approuv|pay|livr)(?:e|é)$/iu.test(a) && fold(a)===fold(b))return false;
+  }
   if (language!=='fr') {
     // Limit foreign-language suggestions to inflections and accent changes.
     const reserved=protectedWords[language];
@@ -58,7 +84,12 @@ function allowed(a,b,language,verbs) {
       if(known(a) && known(b)) return false;
       if((!verbs || known(a) || known(b)) && (/[éíó]$/u.test(a) || /[éíó]$/u.test(b))) return false;
     }
-    if(verbs && Object.hasOwn(verbs,a) && Object.values(verbs[a]).includes(b)) return true;
+    if(verbs && Object.hasOwn(verbs,a)){
+      const matches=Object.keys(verbs[a]).filter(tag=>verbs[a][tag]===b);
+      if(matches.length)return language==='en' || matches.some(tag=>spanishAgreement(text,at,labels?.[tag]));
+      if(language==='es' && fold(a)!==fold(b))return false;
+    }
+    if(language==='es' && verbs && Object.hasOwn(verbs,b) && fold(a)!==fold(b))return false;
     if(language==='en'){
       if(['am is are','have has','do does'].some(group=>group.split(' ').includes(a) && group.split(' ').includes(b))) return true;
       return a.length>=3 && (a+'s'===b || b+'s'===a);
@@ -86,7 +117,7 @@ function applyTextEdits(original,edits) {
   return {text,edits};
 }
 
-export function correction(original, candidate, language='fr', verbs=null) {
+export function correction(original, candidate, language='fr', verbs=null, labels=null) {
   if(splitDraft(original).tail!==splitDraft(candidate).tail) return null;
   const before = [...original.matchAll(token)];
   const after = [...candidate.matchAll(token)];
@@ -96,7 +127,7 @@ export function correction(original, candidate, language='fr', verbs=null) {
   for(let i=0;i<before.length;i++){
     const from=before[i][0], to=after[i][0];
     if(from!==to && mask[before[i].index]) return null;
-    if(!allowed(from,to,language,verbs)) return null;
+    if(!allowedWord(from,to,language,verbs,labels,original,before[i].index)) return null;
     if(from!==to) edits.push({at:before[i].index,from,to});
   }
   return applyTextEdits(original,edits);

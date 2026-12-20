@@ -64,7 +64,7 @@ export async function proofWorker({binary,models,timeoutMs=60000}) {
         return {tags};
       },language);
       if(cancelled)throw Error('unavailable');
-      const result=correction(text,proposal,language,model.verbs);
+      const result=correction(text,proposal,language,model.verbs,model.labels);
       if(!result)throw Error('invalid changes');
       return result.text;
     }finally{
