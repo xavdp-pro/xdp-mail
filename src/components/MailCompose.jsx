@@ -37,6 +37,15 @@ function Wording({parts,text}) {
     : part.text);
 }
 
+// Never turn the previous conversation or sender signature into reusable text.
+function templateContent(html) {
+  const copy=document.createElement('div');
+  copy.innerHTML=sanitizeRichHtml(html || '',{allowStyle:true});
+  for(const node of copy.querySelectorAll('blockquote,[data-gbs-sig]')) node.remove();
+  while(copy.lastChild?.nodeName==='BR') copy.lastChild.remove();
+  return copy.innerHTML;
+}
+
 function buildQuoteHtml(msg) {
   if (!msg) return '';
   const sender = msg.from_name
@@ -291,7 +300,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
     if (tpl.assisted!==false) setAssisted(true);
     if (tpl.subject && !subject) setSubject(tpl.subject);
     if (editorRef.current) {
-      const safeTpl = sanitizeRichHtml(tpl.body_html || '', { allowStyle: true });
+      const safeTpl = templateContent(tpl.body_html);
       editorRef.current.innerHTML = `${safeTpl}${editorRef.current.innerHTML}`;
     }
     setShowTemplates(false);
@@ -303,9 +312,9 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
       method: 'POST',
       body: JSON.stringify({
         name,
-        subject,
+        subject: orig ? '' : subject,
         assisted,
-        body_html: editorRef.current?.innerHTML || '',
+        body_html: templateContent(editorRef.current?.innerHTML),
       }),
     });
     const r = await apiFetch('/mail/templates');
@@ -912,7 +921,7 @@ export default function MailCompose({ backRef, context, mailboxes = [], activeMa
         open={showTplModal}
         mode="prompt"
         title={tr("Enregistrer comme modèle")}
-        message={tr("Choisis le nom de ce modèle de réponse (enregistré localement).")}
+        message={tr("Les citations et la signature sont exclues. Pour une réponse ou un transfert, l’objet est aussi exclu.")}
         placeholder={tr("Ex : Réponse client / Devis...")}
         confirmLabel={tr("Enregistrer")}
         onConfirm={(name) => saveCurrentAsTemplate(name).catch(()=>notify?.(tr("Impossible d’enregistrer le modèle sur cet appareil."),'error'))}

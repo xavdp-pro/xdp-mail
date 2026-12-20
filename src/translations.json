@@ -2314,5 +2314,9 @@
   "Impossible de charger ce brouillon. Le texte enregistré reste intact.": [
     "Could not load this draft. The saved text is unchanged.",
     "No se pudo cargar el borrador. El texto guardado sigue intacto."
+  ],
+  "Les citations et la signature sont exclues. Pour une réponse ou un transfert, l’objet est aussi exclu.": [
+    "Quotes and the signature are excluded. The subject is also excluded for replies and forwards.",
+    "Se excluyen las citas y la firma. En respuestas y reenvíos también se excluye el asunto."
   ]
 }

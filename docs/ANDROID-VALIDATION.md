@@ -83,3 +83,5 @@ Use two synthetic mailboxes. Leave the delivery bridge disconnected.
 - Simulate an unreadable draft store. Check that the editor never saves a blank draft over it. Restore the store and retry loading.
 
 These changes are on the development branch. On 1.1.0, select the sender before filling in a message. Recheck all recipients, including Bcc, the subject and attachments whenever changing the sender.
+
+Save a template from a synthetic reply with a distinct subject, marked signature and quoted text. The template must contain only the intended reusable body, with no inherited subject, signature or blockquote. The original draft must retain those elements. Manually pasted excerpts without markup still need review. The update does not edit previously stored templates.
