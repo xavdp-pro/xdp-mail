@@ -32,3 +32,11 @@ The last command restores the direct channel. Gradle rejects a mismatch between 
 - Review every model license, attribution, download host and consent flow. Liquid is omitted from the F-Droid catalogue. Review npm tooling and native binaries, Maven dependencies and the pinned llama.cpp archive against the [F-Droid inclusion policy](https://f-droid.org/en/docs/Inclusion_Policy/). Validate a clean build with fdroidserver and the [metadata reference](https://f-droid.org/en/docs/Build_Metadata_Reference/).
 - Test the generated splits on physical devices, including a [16 KiB environment](https://developer.android.com/guide/practices/page-sizes). Recheck [target SDK requirements](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en), privacy disclosures, permissions and store declarations.
 - Obtain explicit approval before submission. Keep only the direct APK link active while store availability is unconfirmed.
+
+## Optional direct purchase
+
+Checkout is opt-in and limited to a single one-time digital product. Old annual and lifetime link settings do not activate it. Leave VITE_DODO_AI_ENABLED unset for normal development and distribution. The free 1.1.0 release already includes optional local AI. Its existing features do not require a purchase.
+
+For a local test with an actual sandbox product, use Vite development mode with VITE_DODO_AI_ENABLED set to true, VITE_DODO_AI_LINK set to a public test product link and VITE_DODO_AI_EUR_CENTS set to the matching integer price. Never put merchant credentials in Vite configuration. Development requires the test host. Direct production builds require the live host. Both store channels exclude the checkout component.
+
+The proposed purchase delivers a signed multilingual APK and the corresponding GPL source. Models are downloaded separately. The checkout return page cannot grant access. Configure and test [Dodo Digital Files](https://docs.dodopayments.com/features/digital-product-delivery) before enabling any live offer. Confirm price, delivery, compatibility information, customer support and release approval first.
