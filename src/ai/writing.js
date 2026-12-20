@@ -66,13 +66,48 @@ export function compareWording(before,after) {
   return {old,next};
 }
 
+// Limit the imperative cue to simple, quoted requests. Other drafts keep the
+// regular prompt, including questions, conditional requests and reported speech.
+const formalVerbs = new Map([
+  ['conserva','conserve'], ['envía','envíe'], ['confirma','confirme'], ['mantén','mantenga']
+]);
+const simpleQuote = /^(?:«[^«»“”"\r\n]+»|“[^«»“”"\r\n]+”|"[^«»“”"\r\n]+")$/u;
+function singleQuote(text) {
+  const parts=verbatimParts(text);
+  return parts.length===1 && simpleQuote.test(parts[0]) ? parts[0] : '';
+}
+
+export function quotedRequest(text,lang) {
+  if (!singleQuote(text) || /[?!¿¡;\r\n]|\.\s/u.test(text)) return null;
+  if (lang==='en' && /^please\s+(?:keep|retain|preserve)\s/iu.test(text) &&
+      !/\b(?:if|unless|but|and|or|when)\b/iu.test(text)) return {lang};
+  if (lang!=='es' || /(?<!\p{L})(?:si|pero|y|o|cuando|salvo|aunque)(?!\p{L})/iu.test(text)) return null;
+  const verb=formalVerbs.get(text.split(/\s/u,1)[0].toLowerCase());
+  return verb ? {lang,verb} : null;
+}
+
+function checkQuotedRequest(source,text,request) {
+  const original=singleQuote(source), candidate=singleQuote(text);
+  // Restore delimiters only. Do not repair guessed, omitted or reordered words.
+  if (original && candidate && original.slice(1,-1)===candidate.slice(1,-1))
+    text=text.replace(candidate,()=>original);
+  const opening=normalize(text).replace(/^por favor,? /u,'');
+  const preserved=request.lang==='es'
+    ? opening.startsWith(request.verb+' ')
+    : /^please\s+(?:keep|retain|preserve)\s/iu.test(text);
+  if (!preserved)
+    throw new Error(tr("La reformulation risque de modifier une action. Texte conservé."));
+  return text;
+}
+
 // Material details are deliberately compared in order. Human review is still required.
-export function reviewedSuggestion(source, generated, {reply=false}={}) {
+export function reviewedSuggestion(source, generated, {reply=false,request=null}={}) {
   let text=generated.trim();
   if (reply && signature.test(text)) {
     text=text.replace(signature,'').trimEnd().replace(closing,'').trimEnd();
   }
   if (!text || text.includes('\u0000')) throw new Error(tr("Proposition vide. Réessayez."));
+  if (!reply && request) text=checkQuotedRequest(source,text,request);
   if (JSON.stringify(verbatimParts(source))!==JSON.stringify(verbatimParts(text))) {
     throw new Error(tr("La proposition modifie une citation ou un extrait de code. Texte conservé."));
   }

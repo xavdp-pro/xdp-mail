@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compareWording,reviewedSuggestion} from '../src/ai/writing.js';
+import {compareWording,quotedRequest,reviewedSuggestion} from '../src/ai/writing.js';
 
 test('strip trailing placeholder signatures in three languages only on replies',()=>{
   const text='Hi Dana,\n\nI was wondering if Monday at 14:30 works for you? I still need to confirm my availability.';
@@ -353,4 +353,34 @@ test('rewrites and guided replies preserve quoted passages and code verbatim',()
     ['Dice «rojo».','Ella dice «rojo».'],
     ["Dana's note.","Here's Dana's note."]
   ]) for(const reply of [false,true]) assert.equal(reviewedSuggestion(source,output,{reply}),output);
+});
+
+test('formal quoted requests retain exact quoted words and the requested action',()=>{
+  function review(source,output,lang='es'){
+    const request=quotedRequest(source,lang);
+    assert.ok(request);
+    return reviewedSuggestion(source,output,{request});
+  }
+  const es='Conserva la etiqueta «carpeta azul» para el 10 de junio.';
+  const en='Please keep the label “blue folder” for June 10.';
+  assert.equal(review(es,'Por favor, conserve la etiqueta "carpeta azul" para el 10 de junio.'),
+    'Por favor, conserve la etiqueta «carpeta azul» para el 10 de junio.');
+  assert.equal(review(en,'Please retain the label "blue folder" for June 10.','en'),
+    'Please retain the label “blue folder” for June 10.');
+  assert.equal(review('Envía el documento «cuenta verde» antes del 20 de agosto.',
+    'Por favor, envíe el documento «cuenta verde» antes del 20 de agosto.'),
+    'Por favor, envíe el documento «cuenta verde» antes del 20 de agosto.');
+  assert.equal(review('Confirma la recepción de «Factura A» por 450 EUR.',
+    'Por favor, confirme la recepción de la "Factura A" por 450 EUR.'),
+    'Por favor, confirme la recepción de la «Factura A» por 450 EUR.');
+  assert.throws(()=>review('Mantén el título «Informe final» para el lunes.',
+    'Por favor, redacte el título «Informe final» para el lunes.'));
+  assert.throws(()=>review(es,'Por favor, conserve la etiqueta "Carpeta azul" para el 10 de junio.'));
+  assert.throws(()=>review(es,'Por favor, conserve la etiqueta "carpeta azul" para el 11 de junio.'));
+  assert.throws(()=>review(es,'El compromiso está formalizado bajo la etiqueta «carpeta azul» para el 10 de junio.'));
+  assert.throws(()=>review(en,'I kept the label “blue folder” for June 10.','en'));
+  assert.throws(()=>review(en,'Please remove the label “blue folder” for June 10.','en'));
+  for(const sample of ['Si puedes, envía «A».','Envía «A» si puedes.','¿Envía «A»?',
+    'Envía «A» y confirma.','Envía «A» o «B».','Confirma la fecha.','Dice «sí».'])
+    assert.equal(quotedRequest(sample,'es'),null);
 });

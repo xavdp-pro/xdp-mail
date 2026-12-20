@@ -10,7 +10,7 @@ import { compatible, usableModel, isProofreader } from './models.js';
  * Rewriting and reply generation require a compatible installed writing model.
  */
 import { registerPlugin, Capacitor } from '@capacitor/core';
-import { reviewedSuggestion } from './writing.js';
+import { quotedRequest, reviewedSuggestion } from './writing.js';
 import { buildIsolatedPrompt, detectPromptInjection, sanitizeEmailForAi } from './promptShield.js';
 
 const LocalAiPlugin = Capacitor?.isNativePlatform?.() || Capacitor?.isPluginAvailable?.('LocalAi')
@@ -360,12 +360,21 @@ export async function rewriteDraft(rawText, action = 'fix', settings = DEFAULT_A
   }
   const task = action==='short' ? tr("Raccourcis ce texte") : action==='pro' ? tr("Reformule ce texte dans un ton professionnel") : tr("Propose une autre formulation claire et naturelle");
   if(clean.length>1200) throw new Error(tr("Pour reformuler, utilisez un brouillon de 1 200 caractères maximum."));
-  const proposal = await tryNativeGenerate({
-    system: tr("Tu rédiges en français. Conserve les faits, dates, noms, montants et engagements. N’ajoute ni lien ni signature. Réponds uniquement par la proposition."),
-    user:task+' :\n'+clean,
+  let request=null;
+  const proposal = await tryNativeGenerate(modelId=>{
+    if (modelId==='lfm2.5-1.2b' && action==='pro') request=quotedRequest(clean,language);
+    if (request?.lang==='es') return {
+      system:'Reescribe la petición en español formal. Empieza por «Por favor,» y usa el imperativo de usted. Copia las citas con sus comillas, las fechas y los importes sin cambios. Devuelve solo la petición.',
+      user:clean+' →',
+    };
+    const system=tr("Tu rédiges en français. Conserve les faits, dates, noms, montants et engagements. N’ajoute ni lien ni signature. Réponds uniquement par la proposition.");
+    return {
+      system:request?.lang==='en' ? system+' Copy quotations exactly, including their quotation marks. Keep requests as requests.' : system,
+      user:task+' :\n'+clean,
+    };
   },settings,true);
   if (!proposal) throw new Error(tr("Reformulation indisponible. Vérifiez le modèle actif dans Réglages → Assistant IA."));
-  return {text:reviewedSuggestion(clean,proposal),mode:'local-llm'};
+  return {text:reviewedSuggestion(clean,proposal,{request}),mode:'local-llm'};
 }
 
 export function buildMorningBriefing(messages = [], settings = DEFAULT_AI_SETTINGS) {
