@@ -71,3 +71,15 @@ For each model, record the cold start, five warm runs, median latency and peak o
 3. Insert two lines including literal characters such as `<b>Camille</b>`. Verify they appear as plain text between the original message and its signature. Verify the quote and signature remain intact. Do not send.
 4. Change the draft while the dialog is open in the harness. A stale transcript must not overwrite it. Reopen, insert a paragraph, then choose Send. Check that review is required. Choose Edit.
 5. Check references such as `REF-document-123`, `work/example` and `reunion.pdf` alongside valid grammar corrections. The references must stay unchanged.
+
+## Draft isolation and review persistence
+
+Use two synthetic mailboxes. Leave the delivery bridge disconnected.
+
+- In a new draft in A, fill To, Cc, Bcc and Subject, add an attachment and write a paragraph. Switch to B. An empty B draft must have none of A's values. Return to A and verify restoration, including the attachment. Attachments are memory-only while this composer is open. Reattach files after closing the composer.
+- Select messages with identical folder names and UIDs in A and B. Reply to A's message using B as the sender. Reopen B's own message. Its reply must not load the draft written in response to A.
+- Save a dictated paragraph as a template. Reuse it in a fresh draft. Require final review. Older templates and drafts without an explicit review flag also require review. New, entirely manual templates keep the ordinary workflow.
+- Simulate a full draft store. The close button and Android Back must keep unsaved text visible, with retry and an explicit discard confirmation. Cancel discard and retry after restoring space. Reopen the draft and verify that the review requirement survives.
+- Simulate an unreadable draft store. Check that the editor never saves a blank draft over it. Restore the store and retry loading.
+
+These changes are on the development branch. On 1.1.0, select the sender before filling in a message. Recheck all recipients, including Bcc, the subject and attachments whenever changing the sender.
