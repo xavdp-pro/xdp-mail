@@ -197,7 +197,8 @@ export default function App() {
   const [composeCtx, setComposeCtx] = useState(null);
   const [replyRequest,setReplyRequest]=useState(null);
   // Read flags and tags change without changing the message being answered.
-  useEffect(()=>setReplyRequest(null),[activeMsg?.uid,activeMsg?.folder,activeMailbox,composeCtx]);
+  // Clear the old reply before the new message can accept a tap.
+  React.useLayoutEffect(()=>setReplyRequest(null),[activeMsg?.uid,activeMsg?.folder,activeMailbox,composeCtx]);
   const [showAccountsModal, setShowAccountsModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [briefing, setBriefing] = useState(null);
