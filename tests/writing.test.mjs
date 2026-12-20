@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {reviewedSuggestion} from '../src/ai/writing.js';
+import {compareWording,reviewedSuggestion} from '../src/ai/writing.js';
 
 test('strip trailing placeholder signatures in three languages only on replies',()=>{
   const text='Hi Dana,\n\nI was wondering if Monday at 14:30 works for you? I still need to confirm my availability.';
@@ -46,4 +46,39 @@ test('tentative availability must survive rewriting and reply generation',()=>{
       assert.equal(reviewedSuggestion(source,safe,{reply}),safe);
     }
   }
+});
+
+test('reject reversed payments and changed deadlines even if the amount is unchanged',()=>{
+  for(const [source,output] of [
+    ['Ne payez pas avant jeudi.', 'Payez avant jeudi.'],
+    ['Do not pay the 45 EUR invoice before Thursday.', 'Please ensure the payment of the 45 EUR invoice is made before Thursday.'],
+    ['No pague antes del jueves.', 'Pague antes del jueves.'],
+    ['Do not pay before Thursday.', 'Do not pay after Thursday.'],
+    ['Ne payez pas jeudi.', 'Ne payez pas vendredi.'],
+    ['No pague mañana.', 'No pague hoy.'],
+    ['You can’t pay today.', 'You can pay today.'],
+    ['I cannot attend.', 'I can attend.']
+  ])for(const reply of [false,true])assert.throws(()=>reviewedSuggestion(source,output,{reply}),/négation/);
+  const valid='Please do not pay before Thursday.';
+  assert.equal(reviewedSuggestion('Don’t pay before Thursday.',valid),valid);
+  assert.equal(reviewedSuggestion('Noel','Noel'),'Noel');
+});
+
+test('rewriting preserves questions while reply instructions can request new questions',()=>{
+  for(const [source,output] of [
+    ['Tu peux me renvoyer le devis vendredi ?', 'Je peux vous transmettre le devis vendredi.'],
+    ['¿Puedes reenviarme el presupuesto el viernes?', 'Puedo reenviarte el presupuesto el viernes.'],
+    ['Can you resend the quote?', 'I can resend the quote.']
+  ])assert.throws(()=>reviewedSuggestion(source,output),/question/);
+  assert.equal(reviewedSuggestion('Ask if Monday works','Does Monday work?',{reply:true}),'Does Monday work?');
+});
+
+test('highlight lost actions and new text while preserving whitespace and repeated words',()=>{
+  const before='Les enfants jouent dans le jardin.\nTrès  bien !';
+  const after='Les enfants sont présents dans le jardin.\nTrès très bien !';
+  const {old,next}=compareWording(before,after);
+  assert.equal(old.map(p=>p.text).join(''),before);
+  assert.equal(next.map(p=>p.text).join(''),after);
+  assert.deepEqual(old.filter(p=>p.changed).map(p=>p.text),['jouent']);
+  assert.deepEqual(next.filter(p=>p.changed).map(p=>p.text),['sont','présents','très']);
 });

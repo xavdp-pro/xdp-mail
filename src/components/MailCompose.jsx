@@ -21,10 +21,18 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { apiFetch } from '../api';
+import { compareWording } from '../ai/writing.js';
 import { rewriteDraft } from '../ai/localAi';
 import { escapeHtmlText, sanitizeRichHtml } from '../sanitize';
 import NiceSelect from './NiceSelect';
 import UiDialogModal from './UiDialogModal';
+
+function Wording({parts,text}) {
+  if(!parts)return text;
+  return parts.map((part,i)=>part.changed
+    ? <mark key={i} className="bg-amber-200 text-slate-950 underline">{part.text}</mark>
+    : part.text);
+}
 
 function buildQuoteHtml(msg) {
   if (!msg) return '';
@@ -336,7 +344,8 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
         notify?.(res.notice || (res.rejected ? tr("La proposition modifiait trop le texte. Brouillon conservé.") : tr("Aucune modification proposée.")));
         return;
       }
-      setProposal({...res,raw,previous,action});
+      const wording=action==='fix' ? null : compareWording(raw,res.text);
+      setProposal({...res,raw,previous,action,wording});
     } catch (error) { notify?.(error.message,'error'); }
     finally { setRewriting(false); }
   }
@@ -754,9 +763,10 @@ export default function MailCompose({ context, mailboxes = [], activeMailbox, ai
             <h2 id="suggestion-title" className="p-4 font-bold text-slate-900">{proposal.action==='fix' ? tr("Orthographe et grammaire") : tr("Proposition de reformulation")}</h2>
             <div className="overflow-auto px-4 text-sm space-y-3">
               <p className="font-semibold text-slate-500">{tr("Votre texte")}</p>
-              <p className="whitespace-pre-wrap break-words">{proposal.raw}</p>
+              <p className="whitespace-pre-wrap break-words"><Wording parts={proposal.wording?.old} text={proposal.raw}/></p>
               <p className="font-semibold text-indigo-800">{proposal.mode==='proofbird' ? 'Proofbird · '+proposal.proofLanguage.toUpperCase() : proposal.mode==='local-llm' ? tr("Proposition de l’IA locale") : tr("Correction par règles locales")}</p>
-              <p className="whitespace-pre-wrap break-words bg-indigo-50 rounded-xl p-3">{proposal.text}</p>
+              <p className="whitespace-pre-wrap break-words bg-indigo-50 rounded-xl p-3"><Wording parts={proposal.wording?.next} text={proposal.text}/></p>
+              {proposal.wording && <p className="text-sm text-amber-900">{tr("Vérifiez les passages surlignés. Une action ou une condition peut avoir changé.")}</p>}
               {proposal.edits && <ul className="space-y-1">{proposal.edits.map(e=><li key={e.at}><del className="text-red-700">{e.from}</del> → <strong className="text-emerald-800">{e.to}</strong></li>)}</ul>}
               <p className="text-xs text-slate-600">{tr("Vérifiez le sens avant de valider. La signature et les messages cités restent inchangés.")}</p>
             </div>

@@ -2202,5 +2202,17 @@
   "La proposition ne respecte pas votre réserve. Texte conservé.": [
     "The suggestion changed a tentative statement. Your text is unchanged.",
     "La propuesta cambió una condición pendiente de confirmación. Se conserva tu texto."
+  ],
+  "La proposition change une négation ou une échéance. Texte conservé.": [
+    "The suggestion changed a negative statement or deadline. Your text is unchanged.",
+    "La propuesta cambia una negación o un plazo. Se conserva tu texto."
+  ],
+  "Vérifiez les passages surlignés. Une action ou une condition peut avoir changé.": [
+    "Check the highlighted passages. An action or condition may have changed.",
+    "Revisa los fragmentos resaltados. Puede haber cambiado una acción o una condición."
+  ],
+  "La proposition supprime une question. Texte conservé.": [
+    "The suggestion removed a question. Your text is unchanged.",
+    "La propuesta elimina una pregunta. Se conserva tu texto."
   ]
 }

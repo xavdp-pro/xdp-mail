@@ -19,6 +19,50 @@ function facts(text) {
   return (text.match(details) || []).map(x=>x.replace(/[.,!?;)]+$/,''));
 }
 
+// Treat changes in polarity and deadlines as unsafe even when all numbers match.
+const protectedTerms = new Set((
+  'pas jamais sans aucun aucune ni avant après demain hier aujourd’hui lundi mardi mercredi jeudi vendredi samedi dimanche '+
+  'not no never without neither nor before after tomorrow yesterday today monday tuesday wednesday thursday friday saturday sunday '+
+  'nunca jamás sin ningún ninguna antes después mañana ayer hoy lunes martes miércoles jueves viernes sábado domingo'
+).replaceAll('’',"'").split(' '));
+
+function questionCount(text) {
+  return text.replace(details,' ').match(/\?+/g)?.length || 0;
+}
+
+function conditions(text) {
+  const clean=normalize(text).replace(details,' ').replace(/\b(?:cannot|[a-z]+n't)\b/g,'not');
+  return (clean.match(/[\p{L}\p{M}]+(?:'[\p{L}\p{M}]+)*/gu) || [])
+    .filter(word=>protectedTerms.has(word));
+}
+
+// Mark changed words in both versions, keeping the original punctuation and spacing.
+// Inputs are bounded by the 1200-character draft and the native generation limit.
+export function compareWording(before,after) {
+  const split=text=>text.match(/[\p{L}\p{M}\d]+|\s+|[^\s]/gu) || [];
+  const left=split(before),right=split(after);
+  const a=left.map(normalize),b=right.map(normalize);
+  const lengths=Array.from({length:a.length+1},()=>new Uint16Array(b.length+1));
+  for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--){
+    lengths[i][j]=a[i]===b[j] ? 1+lengths[i+1][j+1] : Math.max(lengths[i+1][j],lengths[i][j+1]);
+  }
+  const old=[],next=[];
+  let i=0,j=0;
+  while(i<a.length || j<b.length){
+    if(i<a.length && j<b.length && a[i]===b[j]){
+      old.push({text:left[i++],changed:false});
+      next.push({text:right[j++],changed:false});
+    }else if(j===b.length || (i<a.length && lengths[i+1][j]>=lengths[i][j+1])){
+      old.push({text:left[i],changed:!!a[i].trim()});
+      i++;
+    }else{
+      next.push({text:right[j],changed:!!b[j].trim()});
+      j++;
+    }
+  }
+  return {old,next};
+}
+
 // Material details are deliberately compared in order. Human review is still required.
 export function reviewedSuggestion(source, generated, {reply=false}={}) {
   let text=generated.trim();
@@ -31,6 +75,12 @@ export function reviewedSuggestion(source, generated, {reply=false}={}) {
   }
   if (losesReservation(source,text)) {
     throw new Error(tr("La proposition ne respecte pas votre réserve. Texte conservé."));
+  }
+  if (JSON.stringify(conditions(source))!==JSON.stringify(conditions(text))) {
+    throw new Error(tr("La proposition change une négation ou une échéance. Texte conservé."));
+  }
+  if (!reply && questionCount(source)>questionCount(text)) {
+    throw new Error(tr("La proposition supprime une question. Texte conservé."));
   }
   return text;
 }
