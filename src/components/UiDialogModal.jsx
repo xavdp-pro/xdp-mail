@@ -7,6 +7,7 @@ export default function UiDialogModal({
   mode = 'confirm', // 'confirm' | 'prompt' | 'alert'
   title = '',
   message = '',
+  details = null,
   placeholder = '',
   initialValue = '',
   confirmLabel = tr("Confirmer"),
@@ -52,7 +53,7 @@ export default function UiDialogModal({
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden"
+        className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-slate-200 max-h-[90dvh] overflow-y-auto"
       >
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 bg-slate-50/70">
           <div className="flex items-center gap-2">
@@ -73,7 +74,8 @@ export default function UiDialogModal({
         </div>
 
         <div className="p-5 space-y-3">
-          {message && <p className="text-xs leading-relaxed text-slate-600">{message}</p>}
+          {message && <p className="text-xs leading-relaxed whitespace-pre-line text-slate-600">{message}</p>}
+          {details}
           {mode === 'prompt' && (
             <input
               type="text"
