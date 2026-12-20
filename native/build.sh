@@ -39,7 +39,10 @@ else
  build="$cache/arm"
  if [[ ${1:-} == fdroid ]]; then
   build="$cache/arm-fdroid"
-  options+=(-DLLAMA_BUILD_APP=OFF)
+  # The extracted library belongs to the pinned upstream tag, not the parent Git repository.
+  map="-ffile-prefix-map=$src=llama.cpp-b13540"
+  options+=(-DLLAMA_BUILD_APP=OFF -DGIT_EXE=OFF -DGGML_BUILD_COMMIT=b13540
+    -DCMAKE_DISABLE_FIND_PACKAGE_Git=ON "-DCMAKE_C_FLAGS=$map" "-DCMAKE_CXX_FLAGS=$map")
  fi
  ndk="${ANDROID_NDK_HOME:-${ANDROID_HOME:-$HOME/Android/Sdk}/ndk/27.2.12479018}"
  if ! grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*27\.2\.12479018[[:space:]]*$' "$ndk/source.properties"; then
