@@ -33,6 +33,8 @@ import {
 import NiceSelect from './NiceSelect';
 import UiDialogModal from './UiDialogModal';
 
+const channel=typeof __MAIL_CHANNEL__==='undefined'?'direct':__MAIL_CHANNEL__;
+
 function formatBytes(bytes) {
   const b = Number(bytes || 0);
   if (b <= 0) return tr("0 Mo");
@@ -697,12 +699,12 @@ export default function SettingsModal({
                 <p className="text-[11px] text-slate-500">
                   Proofbird <a className="underline" href="./proofbird-notice.txt">FR</a> · <a className="underline" href="./proofbird-en-notice.txt">EN</a> · Qwen 2.5 · <a className="underline" href="./apache-license.txt">Apache-2.0</a><br/>
                   <a className="underline" href="./proofbird-es-notice.txt">Proofbird ES</a> · <a className="underline" href="./proofbird-es-license.txt">CC BY 4.0</a><br/>
-                  Liquid AI · <a className="underline" href="./liquid-license.txt">LFM Open License</a> · Hugging Face.
+                  {channel!=='fdroid' && <>Liquid AI · <a className="underline" href="./liquid-license.txt">LFM Open License</a> · </>}Hugging Face.
                 </p>
                 <details><summary>{tr("Licence llama.cpp")}</summary><pre className="whitespace-pre-wrap">{llamaLicense}</pre></details>
               </div>
-              <div className="text-xs px-4 py-2"><a className="underline" href="./gpl-3.txt">XDP Mail · GPL-3.0-or-later</a> · <a className="underline" href="https://mail.xavdp.pro/XDP-Mail-1.1.0-source.zip">Source 1.1.0</a></div>
-              <XdpPayment />
+              <div className="text-xs px-4 py-2"><a className="underline" href="./gpl-3.txt">XDP Mail · GPL-3.0-or-later</a> · <a className="underline" href="https://github.com/xavdp-pro/xdp-mail">Source</a></div>
+              {channel==='direct' && <XdpPayment />}
             </div>
           )}
         </div>

@@ -45,7 +45,7 @@ public class LocalAiPlugin extends Plugin {
 
     private static final Map<String, ModelSpec> CATALOG = new HashMap<>();
     static {
-        CATALOG.put(ModelPolicy.LIQUID, new ModelSpec("LFM2.5-1.2B.gguf",
+        if (BuildConfig.ALLOW_LIQUID) CATALOG.put(ModelPolicy.LIQUID, new ModelSpec("LFM2.5-1.2B.gguf",
             "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct-GGUF/resolve/8ed288026e23958ad9dfa92d53ed773a8eee7125/LFM2.5-1.2B-Instruct-QAD-Q4_0.gguf",
             695755488L,"bb741ebb106d543e9de114b843a3d3d73d51c74b5801e69da2abde821a0cb3e1"));
         CATALOG.put(ModelPolicy.PROOF_EN, new ModelSpec("proofbird-en.onnx",

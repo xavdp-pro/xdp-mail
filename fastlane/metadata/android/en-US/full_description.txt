@@ -1,0 +1,5 @@
+Read and send email from multiple accounts using IMAP and SMTP. Write drafts, add attachments and manage signatures. Choose a French, English or Spanish interface.
+
+Email works without AI models. On compatible devices, download optional models to check French spelling and grammar, rewrite text or draft a reply from your instructions. Review the result before sending. Text generation runs on the device.
+
+Mail connects to your provider. Automatic setup may query configuration services. Optional models are downloaded from Hugging Face and require additional storage.

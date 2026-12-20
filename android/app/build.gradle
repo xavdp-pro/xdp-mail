@@ -1,8 +1,11 @@
 apply plugin: 'com.android.application'
 
+def mailChannel = providers.gradleProperty('mailChannel').getOrElse('direct')
+if (!(mailChannel in ['direct','play','fdroid'])) throw new GradleException('Unknown Mail distribution')
+def directBuild = mailChannel == 'direct'
 def keystoreProps = new Properties()
 def keystorePropsFile = rootProject.file('xdp-keystore.properties')
-if (keystorePropsFile.exists()) {
+if (directBuild && keystorePropsFile.exists()) {
     keystorePropsFile.withInputStream { keystoreProps.load(it) }
 }
 
@@ -11,7 +14,7 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
     signingConfigs {
         release {
-            if (keystorePropsFile.exists()) {
+            if (directBuild && keystorePropsFile.exists()) {
                 storeFile file(keystoreProps['storeFile'])
                 storePassword keystoreProps['storePassword']
                 keyAlias keystoreProps['keyAlias']
@@ -19,7 +22,9 @@ android {
             }
         }
     }
+    buildFeatures { buildConfig true }
     defaultConfig {
+        buildConfigField 'boolean', 'ALLOW_LIQUID', (mailChannel != 'fdroid').toString()
         applicationId "pro.xavdp.mail"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
@@ -39,7 +44,7 @@ android {
     }
     buildTypes {
         release {
-            if (keystorePropsFile.exists()) {
+            if (directBuild && keystorePropsFile.exists()) {
                 signingConfig signingConfigs.release
             }
             minifyEnabled false
@@ -85,4 +90,12 @@ tasks.register("buildMailAi", Exec) {
     inputs.files '../../native/capability.cpp', '../../native/mail.cpp', '../../native/build.sh'
     outputs.dir "$buildDir/generated/mailJni"
 }
-preBuild.dependsOn buildMailAi
+tasks.register('verifyMailChannel') {
+    doLast {
+        def marker = file('src/main/assets/public/mail-channel.txt')
+        if (!marker.exists() || marker.text.trim() != mailChannel) {
+            throw new GradleException('Run the matching Vite build and Capacitor sync before packaging')
+        }
+    }
+}
+preBuild.dependsOn buildMailAi, verifyMailChannel

@@ -15,6 +15,8 @@ const LocalAiPlugin = Capacitor?.isNativePlatform?.() || Capacitor?.isPluginAvai
   ? registerPlugin('LocalAi')
   : null;
 
+const freeCatalogue=typeof __MAIL_CHANNEL__!=='undefined' && __MAIL_CHANNEL__==='fdroid';
+
 export const AI_MODELS = [
   { id:'proofbird-fr', label:tr("Proofbird · Correction française"), sizeLabel:tr("420 Mo"),
     ramAdvice:tr("Orthographe et grammaire uniquement · 2,6 Go de RAM minimum. Automatique après installation."), license:'Apache-2.0' },
@@ -22,8 +24,8 @@ export const AI_MODELS = [
     ramAdvice:tr("Correction uniquement · 2,6 Go de RAM minimum. Choisissez la langue dans le brouillon."), license:'Apache-2.0' },
   { id:'proofbird-es', label:tr("Proofbird · Correction espagnole"), sizeLabel:tr("438 Mo"),
     ramAdvice:tr("Correction uniquement · 2,6 Go de RAM minimum. Choisissez la langue dans le brouillon."), license:'CC BY 4.0' },
-  { id:'lfm2.5-1.2b', label:tr("Liquid AI · LFM2.5 1,2B"), sizeLabel:tr("696 Mo"),
-    ramAdvice:tr("Réponses et reformulations · 3,5 Go de RAM minimum."), license:'LFM Open License v1.0' },
+  ...(freeCatalogue ? [] : [{ id:'lfm2.5-1.2b', label:tr("Liquid AI · LFM2.5 1,2B"), sizeLabel:tr("696 Mo"),
+    ramAdvice:tr("Réponses et reformulations · 3,5 Go de RAM minimum."), license:'LFM Open License v1.0' }]),
   {
     id: 'qwen2.5-0.5b',
     label: 'Qwen 2.5 0.5B (Q4_K_M)',
@@ -42,7 +44,7 @@ export const AI_MODELS = [
 
 export const DEFAULT_AI_SETTINGS = {
   enabled: true,
-  modelId: 'lfm2.5-1.2b',
+  modelId: freeCatalogue ? 'qwen2.5-1.5b' : 'lfm2.5-1.2b',
   systemPrompt: tr("Réponds toujours en français, de manière concise, claire et professionnelle. Signale en priorité les urgences, échéances et montants."),
   promptShieldEnabled: true,
   antiPhishingEnabled: true,

@@ -4,7 +4,8 @@ import { ExternalLink, CreditCard } from 'lucide-react';
 import { plans } from '../payment.mjs';
 
 export default function XdpPayment(){
-  const offers = plans(import.meta.env);
+  const offers = plans(import.meta.env).filter(offer=>offer.url);
+  if (!offers.length) return null;
   return <section className="rounded-xl border border-slate-200 p-4 space-y-3">
     <strong className="flex items-center gap-2 text-sm text-slate-900"><CreditCard size={18}/>{tr("Paiement")}</strong>
     <p>XDP Mail Pro · {offers.some(o=>o.url) ? tr("Paiement sur Dodo Payments") : tr("Tarifs envisagés · ventes non ouvertes")}</p>

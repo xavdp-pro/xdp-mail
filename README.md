@@ -4,7 +4,7 @@ This development branch adds optional English and Spanish proofreading. The sign
 
 XDP Mail is a multi-account IMAP and SMTP client for Android 8 and later. The interface supports English, French and Spanish. Email works without AI models. Optional models run on the device.
 
-[Download the signed APK](https://mail.xavdp.pro/XDP-Mail-1.1.0.apk) · [Check the release digest](https://mail.xavdp.pro/SHA256SUMS) · [Read the Android test guide](docs/ANDROID-VALIDATION.md)
+[Download the signed APK](https://mail.xavdp.pro/XDP-Mail-1.1.0.apk) · [Check the release digest](https://mail.xavdp.pro/SHA256SUMS) · [Read the Android test guide](docs/ANDROID-VALIDATION.md) · [Check store builds](docs/DISTRIBUTION.md)
 
 ## Get started
 

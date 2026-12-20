@@ -1,0 +1,1 @@
+Manage multiple IMAP accounts and draft replies with optional on-device AI
