@@ -12,6 +12,15 @@ const run=(cmd,...args)=>execFileSync(cmd,args,{maxBuffer:48*1024*1024});
 const entries=run('unzip','-Z1',path).toString().trim().split('\n');
 const asset=name=>run('unzip','-p',path,name);
 const play=channel==='play';
+const gradle=readFileSync('android/app/build.gradle','utf8');
+const code=gradle.match(/versionCode\s+(\d+)/)?.[1];
+const version=JSON.parse(readFileSync('package.json','utf8')).version;
+assert.ok(Number(code)>7 && version!=='1.1.0','Do not reuse the direct release version');
+assert.equal(gradle.match(/versionName\s+"([^"]+)"/)?.[1],version);
+for(const locale of ['en-US','fr-FR','es-ES']){
+  const notes=readFileSync('fastlane/metadata/android/'+locale+'/changelogs/'+code+'.txt','utf8').trim();
+  assert.ok(notes.length>0 && notes.length<=500,locale+' changelog');
+}
 const base=play?'base/':'';
 const web=base+'assets/public/';
 assert.equal(asset(web+'mail-channel.txt').toString(),channel);
@@ -29,11 +38,14 @@ if(play){
   const bundle=(cmd,...args)=>run(process.env.BUNDLETOOL||'bundletool',cmd,...args,'--bundle='+path).toString();
   bundle('validate');
   const manifest=bundle('dump','manifest','--module=base');
+  assert.ok(manifest.includes('android:versionCode="'+code+'"'));
+  assert.ok(manifest.includes('android:versionName="'+version+'"'));
   assert.match(manifest,/package="pro\.xavdp\.mail"/);
   assert.match(manifest,/android:targetSdkVersion="36"/);
   assert.match(bundle('dump','config'),/PAGE_ALIGNMENT_16K/);
 }else{
   const badging=run(join(tools,'aapt'),'dump','badging',path).toString();
+  assert.ok(badging.includes("versionCode='"+code+"' versionName='"+version+"'"));
   assert.match(badging,/package: name='pro\.xavdp\.mail'/);
   assert.match(badging,/targetSdkVersion:'36'/);
   run(join(tools,'zipalign'),'-c','-P','16','4',path);

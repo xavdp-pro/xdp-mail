@@ -28,8 +28,8 @@ android {
         applicationId "pro.xavdp.mail"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 7
-        versionName "1.1.0"
+        versionCode 8
+        versionName "1.2.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -87,6 +87,9 @@ android.sourceSets.main.jniLibs.srcDir "$buildDir/generated/mailJni"
 tasks.register("buildMailAi", Exec) {
     workingDir rootProject.projectDir.parentFile
     commandLine 'bash', 'native/build.sh'
+    def offlineNative = mailChannel == 'fdroid' || gradle.startParameter.offline
+    if (offlineNative) environment 'MAIL_BUILD_OFFLINE', '1'
+    inputs.property 'offlineNative', offlineNative
     inputs.files '../../native/capability.cpp', '../../native/mail.cpp', '../../native/build.sh'
     outputs.dir "$buildDir/generated/mailJni"
 }

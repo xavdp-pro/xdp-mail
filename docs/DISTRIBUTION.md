@@ -1,6 +1,6 @@
 # Android distribution checks
 
-The direct APK from tag v1.1.0 is the public release. The store builds below are unsigned development artifacts. They still use pro.xavdp.mail and version code 7. Do not install them over a signed package, upload them or replace the published APK.
+The direct APK from tag v1.1.0 is the public release. The store builds below are unsigned development artifacts. They use pro.xavdp.mail, candidate version 1.2.0 and provisional version code 8. Do not install them over a signed package, upload them or replace the published APK.
 
 | Build | Output | Optional model downloads | External checkout |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ The last command restores the direct channel. Gradle rejects a mismatch between 
 
 ## Before submission
 
-- Allocate a new version code, freeze a reviewed revision and match all localized listings, changelogs, source links and checksums to that revision. Confirm the signing and update path for each channel.
+- Confirm that version code 8 is available in each store, freeze a reviewed revision and match all localized listings, changelogs, source links and checksums to that revision. Confirm the signing and update path for each channel.
 - Review every model license, attribution, download host and consent flow. Liquid is omitted from the F-Droid catalogue. Review npm tooling and native binaries, Maven dependencies and the pinned llama.cpp archive against the [F-Droid inclusion policy](https://f-droid.org/en/docs/Inclusion_Policy/). Validate a clean build with fdroidserver and the [metadata reference](https://f-droid.org/en/docs/Build_Metadata_Reference/).
 - Test the generated splits on physical devices, including a [16 KiB environment](https://developer.android.com/guide/practices/page-sizes). Recheck [target SDK requirements](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en), privacy disclosures, permissions and store declarations.
 - Obtain explicit approval before submission. Keep only the direct APK link active while store availability is unconfirmed.
@@ -40,3 +40,9 @@ Checkout is opt-in and limited to a single one-time digital product. Old annual 
 For a local test with an actual sandbox product, use Vite development mode with VITE_DODO_AI_ENABLED set to true, VITE_DODO_AI_LINK set to a public test product link and VITE_DODO_AI_EUR_CENTS set to the matching integer price. Never put merchant credentials in Vite configuration. Development requires the test host. Direct production builds require the live host. Both store channels exclude the checkout component.
 
 The proposed purchase delivers a signed multilingual APK and the corresponding GPL source. Models are downloaded separately. The checkout return page cannot grant access. Configure and test [Dodo Digital Files](https://docs.dodopayments.com/features/digital-product-delivery) before enabling any live offer. Confirm price, delivery, compatibility information, customer support and release approval first.
+
+## Preparing native sources for an offline build
+
+Run `bash native/build.sh prepare` during dependency preparation. It obtains the llama.cpp b13540 source archive and checks its pinned SHA-256. A builder can instead supply the same file at `$MAIL_BUILD_DIR/llama.tar.gz`. Use a clean, dedicated build directory for each independent build. Set ANDROID_NDK_HOME to the NDK 27.2.12479018 directory if it is outside the SDK.
+
+Once npm packages, the Gradle wrapper and Gradle dependencies are cached, run `MAIL_BUILD_OFFLINE=1 bash scripts/store-build.sh fdroid` or use `play` for the bundle. This sets Gradle offline mode and disables the source download. The F-Droid native Gradle task always requires the prepared archive when it runs. The wrapper and npm dependencies still require separate provisioning. Testing with a warm local cache does not establish a clean F-Droid build.

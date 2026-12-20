@@ -49,7 +49,7 @@ Email analysis processes the selected message on the phone. The reply generator 
 
 The main branch contains the latest documentation. Use the v1.1.0 tag to retrieve the published source snapshot. Keep code comments, documentation, tests and commit messages in English. Preserve localized user-facing text and language-specific test samples. Include regression tests with changes to model selection or draft handling.
 
-## Build 1.1.0 (version code 7)
+## Build the 1.2.0 development candidate (version code 8)
 
 Use Linux x86_64, Node 22, npm, JDK 21, Android SDK 36, NDK 27.2.12479018, CMake, Ninja, Bash, curl, tar and sha256sum. Export JAVA_HOME and ANDROID_HOME. The Gradle wrapper downloads Gradle 8.11.1. The native build downloads and checks llama.cpp b13540. Its cache can be pre-seeded by placing the pinned llama.tar.gz in MAIL_BUILD_DIR as specified in native/build.sh. No payment settings or developer credentials are needed.
 

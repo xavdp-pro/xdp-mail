@@ -7,7 +7,11 @@ case "${1:-}" in
   play) task=bundleRelease ;;
   *) echo 'Usage: bash scripts/store-build.sh fdroid|play' >&2;exit 2 ;;
 esac
+# Fetch and verify the pinned source separately from the native compilation.
+bash native/build.sh prepare
+gradle_flags=()
+if [[ ${MAIL_BUILD_OFFLINE:-0} == 1 ]]; then gradle_flags+=(--offline); fi
 ./node_modules/.bin/vite build --mode "$1"
 ./node_modules/.bin/cap sync android
 cd android
-./gradlew --max-workers=2 -PmailChannel="$1" ":app:$task"
+./gradlew "${gradle_flags[@]}" --max-workers=2 -PmailChannel="$1" ":app:$task"
