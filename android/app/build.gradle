@@ -108,3 +108,19 @@ tasks.register('verifyMailChannel') {
     }
 }
 preBuild.dependsOn buildMailAi, verifyMailChannel
+
+// Keep binary-only dependencies out of the source-built F-Droid channel.
+if (mailChannel != 'fdroid') {
+    android.sourceSets.main.java.srcDir 'src/reader/java'
+    android.sourceSets.main.assets.srcDir 'src/reader/assets'
+    def frontend = new File(gradle.gradleUserHomeDir, 'caches/xdp-mail/piper-phonemize-1.6.1.aar')
+    def prepareVoice = tasks.register('prepareVoice', Exec) {
+        workingDir rootProject.projectDir.parentFile
+        commandLine 'bash', 'native/phonemizer.sh', frontend.absolutePath
+        if (gradle.startParameter.offline) environment 'MAIL_BUILD_OFFLINE', '1'
+    }
+    dependencies { implementation files(frontend).builtBy(prepareVoice) }
+    preBuild.dependsOn prepareVoice
+} else {
+    android.sourceSets.main.java.srcDir 'src/readerDisabled/java'
+}

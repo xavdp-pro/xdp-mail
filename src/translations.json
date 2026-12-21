@@ -2674,5 +2674,73 @@
   "Garder le texte": [
     "Keep text",
     "Conservar texto"
+  ],
+  "Écouter": [
+    "Listen",
+    "Escuchar"
+  ],
+  "Arrêter": [
+    "Stop",
+    "Detener"
+  ],
+  "Pause": [
+    "Pause",
+    "Pausa"
+  ],
+  "Reprendre": [
+    "Resume",
+    "Reanudar"
+  ],
+  "Lecture à voix haute": [
+    "Read aloud",
+    "Lectura en voz alta"
+  ],
+  "Voix de lecture": [
+    "Reading voice",
+    "Voz de lectura"
+  ],
+  "Voix indisponible.": [
+    "Voice unavailable.",
+    "Voz no disponible."
+  ],
+  "Aucun texte à lire.": [
+    "No text to read.",
+    "No hay texto que leer."
+  ],
+  "Téléchargement interrompu. Vérifiez le Wi-Fi et réessayez.": [
+    "Download interrupted. Check Wi-Fi and try again.",
+    "Descarga interrumpida. Comprueba el wifi e inténtalo de nuevo."
+  ],
+  "Lecture impossible. Vérifiez la voix et la mémoire disponible.": [
+    "Cannot play. Check the voice and available memory.",
+    "No se puede reproducir. Comprueba la voz y la memoria disponible."
+  ],
+  "Téléchargez la voix une fois sur un réseau non facturé au volume. Le texte reste sur le téléphone.": [
+    "Download the voice once on an unmetered network. Text stays on your phone.",
+    "Descarga la voz una vez en una red sin límite de datos. El texto se queda en el teléfono."
+  ],
+  "Téléchargement de la voix…": [
+    "Downloading voice…",
+    "Descargando la voz…"
+  ],
+  "Télécharger la voix · {} Mo": [
+    "Download voice · {} MB",
+    "Descargar voz · {} MB"
+  ],
+  "Voix hors ligne prête": [
+    "Offline voice ready",
+    "Voz sin conexión lista"
+  ],
+  "Supprimer la voix": [
+    "Delete voice",
+    "Eliminar voz"
+  ],
+  "Confirmer la suppression": [
+    "Confirm deletion",
+    "Confirmar eliminación"
+  ],
+  "Mémoire insuffisante pour la lecture.": [
+    "Not enough memory for playback.",
+    "Memoria insuficiente para la lectura."
   ]
 }

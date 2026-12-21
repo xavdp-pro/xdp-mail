@@ -46,6 +46,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MailEnginePlugin.class);
         registerPlugin(LocalAiPlugin.class);
         registerPlugin(OfflineVoicePlugin.class);
+        ReaderRegistration.register(this::registerPlugin);
         super.onCreate(savedInstanceState);
 
         // Enforce consistent edge-to-edge + IME inset handling across Android 10–15+

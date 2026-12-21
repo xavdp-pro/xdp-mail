@@ -1,3 +1,4 @@
+import ReadAloud from './ReadAloud.jsx';
 import {readingSize} from '../textSize.js';
 import {tr} from '../locale.js';
 import React, { useEffect, useMemo, useState, useRef } from 'react';
@@ -501,6 +502,7 @@ function MessageView({
           <h1 className="text-base font-bold text-slate-900 leading-snug min-w-0 [overflow-wrap:anywhere]">{message.subject || tr("(Sans objet)")}</h1>
           <span className="text-xs text-slate-600 shrink-0">{formatFullDate(message.date)}</span>
         </div>
+        <ReadAloud plain={message.text} html={rendered.html}/>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
