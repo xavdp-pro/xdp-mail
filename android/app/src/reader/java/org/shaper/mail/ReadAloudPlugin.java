@@ -29,37 +29,84 @@ public final class ReadAloudPlugin extends Plugin {
             }
         }
     }
-    private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor();
+    // Model access, reuse and destruction are serialized on this worker.
+    private PiperReader cached;
+    private Voice loaded;
+    private ScheduledFuture<?> expiry;
+    private volatile Voice selected;
+    private volatile boolean destroyed;
+
+    private void releaseVoice(){
+        if(expiry!=null){expiry.cancel(false);expiry=null;}
+        if(cached!=null){
+            try{cached.close();}catch(Exception ignored){}
+            cached=null;
+            loaded=null;
+        }
+    }
+    private void expireVoice(){
+        if(cached==null)return;
+        if(!foreground || destroyed || !memory()){releaseVoice();return;}
+        if(expiry!=null)expiry.cancel(false);
+        try{expiry=worker.schedule(this::releaseVoice,45,TimeUnit.SECONDS);}
+        catch(RejectedExecutionException stopped){releaseVoice();}
+    }
+    private PiperReader engine(Voice v)throws Exception{
+        if(expiry!=null){expiry.cancel(false);expiry=null;}
+        if(loaded!=v){
+            releaseVoice();
+            cached=new PiperReader(file(v),getContext().getAssets().open("voices/"+v.name+".json"),getContext());
+            loaded=v;
+        }
+        return cached;
+    }
+    private void warm(Voice v){
+        if(!foreground || destroyed || selected!=v || current!=null || download!=null)return;
+        try{
+            if(loaded!=v)releaseVoice();
+            if((cached!=null || memory(950_000_000L)) && verified(v)){
+                engine(v);
+                expireVoice();
+            }
+        }catch(Exception|LinkageError failure){releaseVoice();}
+    }
     private final ModelTransfer.Checks checks=new ModelTransfer.Checks();
     private volatile ModelTransfer.Cancellation download;
     private volatile boolean foreground;
     private volatile Playback current;
     private File file(Voice v){return new File(getContext().getFilesDir(),v.name+".onnx");}
 
-    private boolean memory(){
+    private boolean memory(){return memory(500_000_000L);}
+    private boolean memory(long reserve){
         ActivityManager.MemoryInfo m=new ActivityManager.MemoryInfo();
         getContext().getSystemService(ActivityManager.class).getMemoryInfo(m);
-        return !m.lowMemory && m.availMem-m.threshold>=500_000_000L;
+        return !m.lowMemory && m.availMem-m.threshold>=reserve;
     }
     private boolean verified(Voice v) throws Exception {
         File f=file(v);
         return "verified".equals(checks.status(f,v.size)) || (f.length()==v.size && checks.check(f,v.size,v.hash));
     }
     @PluginMethod public void status(PluginCall call){
+        selected=Voice.from(call);
         worker.execute(()->{
             try{
                 Voice v=Voice.from(call);
                 JSObject state=new JSObject();
-                state.put("ready",verified(v));
+                if(loaded!=v)releaseVoice();
+                boolean ready=verified(v);
+                state.put("ready",ready);
                 state.put("memory",memory());
                 state.put("bytes",v.size);
                 call.resolve(state);
+                if(ready)warm(v);
             }catch(Exception e){call.reject("voice");}
         });
     }
     @PluginMethod public void remove(PluginCall call){
         worker.execute(()->{
             try{
+                releaseVoice();
                 File f=file(Voice.from(call));
                 for(File item:new File[]{f,new File(f+".part")})if(item.exists()&&!item.delete())throw new IOException();
                 checks.forget(f);
@@ -74,6 +121,7 @@ public final class ReadAloudPlugin extends Plugin {
         worker.execute(()->{
             String error=null;
             try{
+                releaseVoice();
                 Voice v=Voice.from(call);
                 ConnectivityManager cm=getContext().getSystemService(ConnectivityManager.class);
                 Network route=cm.getActiveNetwork();
@@ -131,7 +179,10 @@ public final class ReadAloudPlugin extends Plugin {
             track=new AudioTrack.Builder().setAudioAttributes(ATTR).setAudioFormat(new AudioFormat.Builder()
                 .setSampleRate(22050).setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                 .setEncoding(AudioFormat.ENCODING_PCM_FLOAT).build())
-                .setBufferSizeInBytes(Math.max(min,22050*4*2)).setTransferMode(AudioTrack.MODE_STREAM).build();
+                .setBufferSizeInBytes(Math.max(min,Build.VERSION.SDK_INT>=31 ? 22050*4*2 : 2205*4))
+                .setTransferMode(AudioTrack.MODE_STREAM).build();
+            // The default start threshold can be the entire two-second buffer.
+            if(Build.VERSION.SDK_INT>=31)track.setStartThresholdInFrames(2205);
             track.play();
         }
         void play(float[] pcm)throws Exception{
@@ -151,6 +202,7 @@ public final class ReadAloudPlugin extends Plugin {
         }
         void drain()throws Exception{
             if(samples==0)throw new IOException();
+            if(Build.VERSION.SDK_INT>=31 && samples<2205)track.setStartThresholdInFrames((int)samples);
             while(Integer.toUnsignedLong(track.getPlaybackHeadPosition())<samples){ready();Thread.sleep(30);}
         }
         synchronized void close(){
@@ -167,25 +219,17 @@ public final class ReadAloudPlugin extends Plugin {
             String error=null;
             try{
                 Voice v=Voice.from(call);
-                if(!verified(v)||!memory())throw new IOException();
+                if(!verified(v)||!memory()){releaseVoice();throw new IOException();}
                 p.ready();
-                try(PiperReader reader=new PiperReader(file(v),getContext().getAssets().open("voices/"+v.name+".json"),getContext())){
-                    for(String part:call.getString("text","").split("(?<=[.!?…])\\s+|[\\r\\n]+")){
-                        String rest=part.trim();
-                        while(!rest.isEmpty()){
-                            p.ready();
-                            int end=rest.length();
-                            if(end>125){end=rest.lastIndexOf(' ',125);if(end<30)end=125;}
-                            reader.speak(rest.substring(0,end),p::play);
-                            rest=rest.substring(end).trim();
-                        }
-                    }
-                    p.drain();
-                }
+                PiperReader reader=engine(v);
+                p.ready();
+                SpeechStream.run(call.getString("text",""),
+                    (part,sink)->reader.speak(part,sink::write),p::play,p::ready);
+                p.drain();
             }catch(InterruptedException ignored){
                 // Stop and lifecycle changes are normal exits.
-            }catch(Exception|LinkageError e){error="voice";}
-            finally{p.close();current=null;}
+            }catch(Exception|LinkageError e){error="voice";releaseVoice();}
+            finally{p.close();current=null;expireVoice();}
             if(error==null)call.resolve();else call.reject(error);
         });
     }
@@ -200,9 +244,19 @@ public final class ReadAloudPlugin extends Plugin {
         }
         call.resolve();
     }
-    @Override protected void handleOnResume(){foreground=true;}
-    @Override protected void handleOnPause(){foreground=false;Playback p=current;if(p!=null)p.stop();}
+    @Override protected void handleOnResume(){
+        foreground=true;
+        Voice v=selected;
+        if(v!=null && !destroyed)worker.execute(()->warm(v));
+    }
+    @Override protected void handleOnPause(){
+        foreground=false;
+        Playback p=current;
+        if(p!=null)p.stop();
+        if(!worker.isShutdown())worker.execute(this::releaseVoice);
+    }
     @Override protected void handleOnDestroy(){
+        destroyed=true;
         handleOnPause();
         ModelTransfer.Cancellation token=download;
         if(token!=null)token.interrupt();

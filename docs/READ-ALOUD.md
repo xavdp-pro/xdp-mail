@@ -4,6 +4,10 @@ Open a message, tap **Listen** and select a voice using the language control. Do
 
 Downloads contact the pinned Hugging Face model host and its delivery network. The request contains a fixed voice path, never message text. No speech service or cloud fallback is used. Synthesis uses the message body and may include quoted text. Plain text is preferred. The HTML fallback uses an inert template. Audio is streamed to the Android media output and is not saved by the reader. Choose a private output before playing confidential mail.
 
+## Local streaming
+
+When the reader checks an installed voice in the foreground, it can preload the model if memory allows. Synthesis starts only on Listen. Piper generates short text segments while a second thread sends earlier audio to Android. The queue holds at most two waiting segments. Pause suspends playback and further generation at segment boundaries. Stop discards queued audio. The reader releases the model after 45 seconds of inactivity, on a voice change or when the app leaves the foreground. An immediate first tap or a cold restart can still incur model loading time.
+
 ## Build and attribution
 
 The direct and Play configurations use the existing ONNX Runtime for Android and [piper-phonemize 1.6.1](https://github.com/csukuangfj/piper-phonemize/tree/v1.6.1), including eSpeak NG. The frontend is GPL-3.0-or-later. The Gradle preparation task pins the AAR by SHA-256. For an offline build, populate the cache while online first.
